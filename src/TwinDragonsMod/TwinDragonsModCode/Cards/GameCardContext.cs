@@ -1,9 +1,11 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using TwinDragons.Rules;
 using TwinDragonsMod.TwinDragonsModCode.Ki;
+using TwinDragonsMod.TwinDragonsModCode.Powers;
 
 namespace TwinDragonsMod.TwinDragonsModCode.Cards;
 
@@ -14,6 +16,7 @@ internal class GameCardState(DragonCard card) : ICardState
     public int this[string var] => Card.DynamicVars[var].IntValue;
     public int Ki(KiColor color) => KiActions.Amount(Card.Owner, color);
     public int CrossingsThisTurn => KiActions.CrossingsThisTurn(Card.Owner);
+    public int OtherAttacksThisTurn => KiActions.AttacksThisTurn(Card.Owner, except: Card);
 }
 
 /// <summary>カードの効果をゲーム本体の命令に置き換える。</summary>
@@ -22,10 +25,17 @@ internal sealed class GameCardContext(DragonCard card, PlayerChoiceContext choic
 {
     public async Task Attack(int damage, int hits = 1)
     {
-        ArgumentNullException.ThrowIfNull(play.Target);
-        await DamageCmd.Attack(damage)
-            .FromCard(Card, play)
-            .Targeting(play.Target)
+        var attack = DamageCmd.Attack(damage).FromCard(Card, play);
+        if (Card.Spec.TargetsAll)
+        {
+            attack = attack.TargetingAllOpponents(Card.CombatState!);
+        }
+        else
+        {
+            ArgumentNullException.ThrowIfNull(play.Target);
+            attack = attack.Targeting(play.Target);
+        }
+        await attack
             .WithHitCount(hits)
             .WithHitFx(hits == 1 ? "vfx/vfx_heavy_blunt" : "vfx/vfx_attack_blunt")
             .Execute(choice);
@@ -42,6 +52,19 @@ internal sealed class GameCardContext(DragonCard card, PlayerChoiceContext choic
 
     public Task<bool> TrySpendKi(KiColor color, int amount) =>
         KiActions.TrySpend(Card.Owner, color, amount, Card);
+
+    public int AttacksThisTurn => KiActions.AttacksThisTurn(Card.Owner);
+
+    public Task Draw(int amount) => CardPileCmd.Draw(choice, amount, Card.Owner);
+
+    public async Task GainVigor(int amount) =>
+        await PowerCmd.Apply<VigorPower>(choice, Card.Owner.Creature, amount, Card.Owner.Creature, Card);
+
+    public async Task LoseHp(int amount) =>
+        await CreatureCmd.Damage(choice, Card.Owner.Creature, amount, DamageProps.cardHpLoss, Card, play);
+
+    public Task GainPower(PowerSpec power, int amount) =>
+        DragonPowers.Apply(power, choice, Card.Owner.Creature, amount, Card);
 
     public Task GainEnergy(int amount) => PlayerCmd.GainEnergy(amount, Card.Owner);
 }

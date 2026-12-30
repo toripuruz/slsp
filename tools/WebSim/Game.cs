@@ -47,9 +47,13 @@ public sealed class Game
     public void Play(int index)
     {
         if (_phase != "battle" || index < 0 || index >= _battle.Hand.Count || !_battle.CanPlay(_battle.Hand[index])) return;
-        _undo.Push(_battle.Clone());
+        var before = _battle.Clone();
         _battle.Play(index);
+        // 引いたカードを見た後は戻せない
+        if (_battle.CardsDrawnByEffects > before.CardsDrawnByEffects) _undo.Clear();
+        else _undo.Push(before);
         if (_battle.Won) FinishFight();
+        else if (_battle.Lost) Lose(); // HPを失うカードで力尽きた時
     }
 
     public void EndTurn()
@@ -58,11 +62,14 @@ public sealed class Game
         _undo.Clear(); // 次の手札を見た後は戻せない
         _battle.LastHits = [];
         _battle.EndTurn();
-        if (_battle.Lost)
-        {
-            Note("負け");
-            _phase = "lost";
-        }
+        if (_battle.Lost) Lose();
+    }
+
+    private void Lose()
+    {
+        _undo.Clear();
+        Note("負け");
+        _phase = "lost";
     }
 
     public void Undo()
@@ -130,6 +137,8 @@ public sealed class Game
             ["red"] = b.Red,
             ["blue"] = b.Blue,
             ["kiCap"] = Balance.KiCap,
+            ["vigor"] = b.Vigor,
+            ["powers"] = Array(b.Powers.Select(p => Power(p))),
             ["crossings"] = b.Cross.CountOn(b.Turn),
             ["draw"] = b.Draw.Count,
             ["discard"] = b.Discard.Count,
@@ -152,17 +161,32 @@ public sealed class Game
 
     private static JsonArray Array(IEnumerable<JsonNode> items) => new([.. items]);
 
+    private static JsonNode Power(SimPower p)
+    {
+        var card = Balance.All.First(c => c.Power == p.Spec);
+        var text = CardText.PowerDescription(p);
+        if (card == Balance.EndlessCombo) text += $"（今{p.Counter}回）";
+        return new JsonObject
+        {
+            ["name"] = CardText.Name(new SimCard(card)),
+            ["type"] = card.Type.ToString().ToLowerInvariant(),
+            ["amount"] = p.Amount,
+            ["text"] = text,
+        };
+    }
+
     private static JsonNode Card(SimCard c, Battle? b = null) => new JsonObject
     {
         ["name"] = CardText.Name(c),
         ["type"] = c.Spec.Type.ToString().ToLowerInvariant(),
         ["typeName"] = CardText.TypeName(c.Spec.Type),
         ["attack"] = c.Spec.Kind == SpecKind.Attack,
-        ["cost"] = c.Spec.Cost,
+        ["cost"] = c.Cost,
         ["redCost"] = c.Spec.RedCost,
         ["blueCost"] = c.Spec.BlueCost,
         ["text"] = CardText.Description(c),
-        ["retain"] = c.Spec.Retain,
+        ["tags"] = (c.Spec.Kind == SpecKind.Power ? " ・ パワー" : "") + (c.Spec.Retain ? " ・ 保留" : "") + (c.Spec.Exhaust ? " ・ 廃棄" : ""),
+        ["rare"] = c.Spec.Rarity.ToString().ToLowerInvariant(),
         ["upgraded"] = c.Upgraded,
         ["upgradedText"] = c.Upgraded ? null : CardText.Description(c with { Upgraded = true }),
         ["summary"] = Summary(c),
@@ -176,6 +200,8 @@ public sealed class Game
         var has = c.Spec.Vars.ContainsKey;
         if (has(V.Damage)) return c.Var(V.Damage) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
         if (has(V.Block) && c.Var(V.Block) > 0) return "盾" + c.Var(V.Block) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
+        if (has(V.Vigor)) return "活力" + c.Var(V.Vigor);
+        if (c.Spec.Kind == SpecKind.Power) return "パワー";
         return has(V.RedKi) ? "気" : "";
     }
 }

@@ -21,5 +21,6 @@
     <Compile Include="../../src/TwinDragons.Rules/*.cs" LinkBase="Rules"/>
     <Compile Include="../Simulator/*.cs" Exclude="../Simulator/Program.cs" LinkBase="Simulator"/>
     <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/cards.json" LogicalName="cards.json"/>
+    <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/powers.json" LogicalName="powers.json"/>
   </ItemGroup>
 </Project>

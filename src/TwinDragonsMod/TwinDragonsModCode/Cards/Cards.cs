@@ -23,11 +23,25 @@ public sealed class FlowingStrikes() : DragonCard(Balance.FlowingStrikes);
 public sealed class CoiledPunch() : DragonCard(Balance.CoiledPunch);
 public sealed class IronStance() : DragonCard(Balance.IronStance);
 public sealed class RedDragonSkybreaker() : DragonCard(Balance.RedDragonSkybreaker);
+public sealed class BattleCry() : DragonCard(Balance.BattleCry);
+public sealed class ChargeUp() : DragonCard(Balance.ChargeUp);
+public sealed class PiercingForce() : DragonCard(Balance.PiercingForce);
+public sealed class MountainStance() : DragonCard(Balance.MountainStance);
+public sealed class OneBlowCreed() : DragonCard(Balance.OneBlowCreed);
+public sealed class Unyielding() : DragonCard(Balance.Unyielding);
+public sealed class RedDragonSunset() : DragonCard(Balance.RedDragonSunset);
+public sealed class DragonBlood() : DragonCard(Balance.DragonBlood);
 
 // 青龍
 public sealed class SwallowTriple() : DragonCard(Balance.SwallowTriple);
 public sealed class FlowingParry() : DragonCard(Balance.FlowingParry);
 public sealed class BlueDragonFlurry() : DragonCard(Balance.BlueDragonFlurry);
+public sealed class DoublePalm() : DragonCard(Balance.DoublePalm);
+public sealed class CalmMind() : DragonCard(Balance.CalmMind);
+public sealed class FlowingForm() : DragonCard(Balance.FlowingForm);
+public sealed class BlueMastery() : DragonCard(Balance.BlueMastery);
+public sealed class EndlessCombo() : DragonCard(Balance.EndlessCombo);
+public sealed class BlueDragonShadowless() : DragonCard(Balance.BlueDragonShadowless);
 
 // 紫龍
 public sealed class TwinDragonPalm() : DragonCard(Balance.TwinDragonPalm);
@@ -37,10 +51,25 @@ public sealed class CrimsonAzureCombo : DragonCard
     public CrimsonAzureCombo() : base(Balance.CrimsonAzureCombo) => WithTip(DragonKeywords.Crossing);
 }
 
+public sealed class CrimsonAzureFlow : DragonCard
+{
+    public CrimsonAzureFlow() : base(Balance.CrimsonAzureFlow) => WithTip(DragonKeywords.Crossing);
+}
+
+public sealed class InStride() : DragonCard(Balance.InStride);
+public sealed class SpiralThrust() : DragonCard(Balance.SpiralThrust);
+public sealed class VioletBreath() : DragonCard(Balance.VioletBreath);
+public sealed class VioletDragonAscension() : DragonCard(Balance.VioletDragonAscension);
+
 // 共通
 public sealed class InSync() : DragonCard(Balance.InSync);
 
 public sealed class BackToBack : DragonCard
 {
     public BackToBack() : base(Balance.BackToBack) => WithTip(DragonKeywords.Harmony);
+}
+
+public sealed class AUn : DragonCard
+{
+    public AUn() : base(Balance.AUn) => WithTip(DragonKeywords.Crossing);
 }

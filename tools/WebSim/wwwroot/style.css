@@ -76,3 +76,7 @@ textarea{width:100%;min-height:88px;font:inherit;padding:10px;border-radius:8px;
 #notes{font-size:14px}
 @media(max-height:700px){#detail{min-height:92px;padding-block:5px}#hand{min-height:122px;padding-block:6px}#hand button{height:112px;font-size:16px}#stage{min-height:140px}.side svg{max-height:104px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+#powers{display:flex;gap:6px;padding:6px 10px;overflow-x:auto;flex:none}#powers[hidden]{display:none}
+#powers button{flex:none;min-height:32px;padding:2px 10px;border:0;border-radius:4px;color:#fff;font:700 14px/1.2 inherit;font-family:inherit;background:#6b5a66}
+#powers .red{background:#b32f28}#powers .blue{background:#1f5da8}#powers .purple{background:#74409c}#powers b{margin-left:6px}
+#hand .name.xl{font-size:11.5px;letter-spacing:0;line-height:1.05}

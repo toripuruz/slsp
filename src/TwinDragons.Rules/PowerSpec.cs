@@ -1,0 +1,29 @@
+namespace TwinDragons.Rules;
+
+/// <summary>使い終わったカード。双龍以外のカードはTypeがNeutralになる。</summary>
+/// <param name="BaseCost">書かれている元のコスト。戦闘中の増減は含めない。</param>
+/// <param name="Crossed">このカードで交差したか。</param>
+public readonly record struct PlayedCard(DragonType Type, bool IsAttack, int BaseCost, bool Crossed);
+
+/// <summary>
+/// パワー1種の定義。カードと同じく、MODとシミュレーターの両方で同じものを使う。
+/// カードを使う前から付いていた分だけが働き、自分を付けたカードには反応しない。
+/// </summary>
+public sealed record PowerSpec(string Name)
+{
+    /// <summary>自分のアタックの、1回ごとのダメージに足す量。</summary>
+    public Func<int, PlayedCard, int>? DamageBonus { get; init; }
+    public Func<IPowerContext, PlayedCard, Task>? AfterCard { get; init; }
+    /// <summary>自分のアタックが1回当たるたび。</summary>
+    public Func<IPowerContext, Task>? AfterHit { get; init; }
+    public Func<IPowerContext, Task>? TurnEnd { get; init; }
+}
+
+public interface IPowerContext : IEffects
+{
+    int Amount { get; }
+    /// <summary>このパワーだけの数え場所。戦闘が終わるまで残る。</summary>
+    int Counter { get; set; }
+    /// <summary>敵全体に与える。アタックではないので、当てた回数には入らない。</summary>
+    Task DamageAllEnemies(int amount);
+}

@@ -9,24 +9,27 @@ public static class CardText
 {
     private static readonly Dictionary<string, string> Loc = Load();
 
-    private static Dictionary<string, string> Load()
+    private static Dictionary<string, string> Load() => new[] { "cards.json", "powers.json" }.SelectMany(file =>
     {
-        using var doc = JsonDocument.Parse(typeof(CardText).Assembly.GetManifestResourceStream("cards.json")!);
-        return doc.RootElement.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!);
-    }
+        using var doc = JsonDocument.Parse(typeof(CardText).Assembly.GetManifestResourceStream(file)!);
+        return doc.RootElement.EnumerateObject().Select(p => (p.Name, Text: p.Value.GetString()!)).ToArray();
+    }).ToDictionary(p => p.Name, p => p.Text);
 
-    private static string Id(CardSpec spec) =>
-        "TWINDRAGONSMOD-" + Regex.Replace(spec.Name, "(?<!^)([A-Z])", "_$1").ToUpperInvariant();
+    private static string Id(string name) =>
+        "TWINDRAGONSMOD-" + Regex.Replace(name, "(?<!^)([A-Z])", "_$1").ToUpperInvariant();
 
-    public static string Name(SimCard card) => Loc[Id(card.Spec) + ".title"] + (card.Upgraded ? "+" : "");
+    public static string Name(SimCard card) => Loc[Id(card.Spec.Name) + ".title"] + (card.Upgraded ? "+" : "");
 
     /// <summary>[gold]…[/gold] は残す。</summary>
     public static string Description(SimCard card)
     {
-        var text = Regex.Replace(Loc[Id(card.Spec) + ".description"], @"\{(\w+):(diff|energyIcons)\(\)\}", m =>
+        var text = Regex.Replace(Loc[Id(card.Spec.Name) + ".description"], @"\{(\w+):(diff|energyIcons)\(\)\}", m =>
             card.Var(m.Groups[1].Value) + (m.Groups[2].Value == "energyIcons" ? "エナジー" : ""));
         return Regex.Replace(text, @"\{IfUpgraded:show:([^|}]*)\|([^}]*)\}", m => m.Groups[card.Upgraded ? 1 : 2].Value);
     }
+
+    public static string PowerDescription(SimPower power) =>
+        Regex.Replace(Loc[Id(power.Spec.Name) + ".smartDescription"], @"\[/?blue\]", "").Replace("{Amount}", power.Amount.ToString());
 
     public static string TypeName(DragonType type) => type switch
     {

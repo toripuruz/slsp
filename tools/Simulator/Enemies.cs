@@ -10,13 +10,16 @@ public static class Scenarios
     public static readonly EnemyPlan Boss = new("ボス", 190, [(12, 1), (0, 0), (18, 1), (5, 4)], Ramp: 3);
     public static readonly EnemyPlan[] Enemies = [Mob, Elite, Boss];
 
-    /// <summary>初期デッキに、その軸のカードを4枚足したもの。</summary>
+    /// <summary>初期デッキに、その軸のカードを8枚足したもの。中盤のデッキの目安。</summary>
     public static readonly (string Name, CardSpec[] Added)[] Decks =
     [
         ("初期", []),
-        ("赤龍", [Balance.CoiledPunch, Balance.CoiledPunch, Balance.IronStance, Balance.RedDragonSkybreaker]),
-        ("青龍", [Balance.SwallowTriple, Balance.SwallowTriple, Balance.FlowingParry, Balance.BlueDragonFlurry]),
-        ("紫龍", [Balance.TwinDragonPalm, Balance.TwinDragonPalm, Balance.CrimsonAzureCombo, Balance.InSync]),
+        ("赤龍", [Balance.CoiledPunch, Balance.IronStance, Balance.BattleCry, Balance.PiercingForce,
+            Balance.ChargeUp, Balance.OneBlowCreed, Balance.RedDragonSkybreaker, Balance.BackToBack]),
+        ("青龍", [Balance.SwallowTriple, Balance.FlowingParry, Balance.DoublePalm, Balance.CalmMind,
+            Balance.BlueMastery, Balance.FlowingForm, Balance.BlueDragonFlurry, Balance.BackToBack]),
+        ("紫龍", [Balance.TwinDragonPalm, Balance.CrimsonAzureCombo, Balance.InStride, Balance.SpiralThrust,
+            Balance.VioletBreath, Balance.InSync, Balance.TwinDragonPalm, Balance.BackToBack]),
     ];
 }
 

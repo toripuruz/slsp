@@ -97,7 +97,7 @@ public class CardTests
     [Fact] public void FlowingParry() => Check(Use(Balance.FlowingParry), block: 8, blue: 1);
     [Fact] public void Flurry_spends_all_blue() => Check(Use(Balance.BlueDragonFlurry, blue: 4), damage: 24, blue: 1);
 
-    [Fact] public void Palm_pays_both_and_gains_none() => Check(Use(Balance.TwinDragonPalm, 2, 1), damage: 15, red: 1);
+    [Fact] public void Palm_pays_both_and_gains_none() => Check(Use(Balance.TwinDragonPalm, 2, 1), damage: 18, red: 1);
     [Fact] public void Purple_is_unplayable_without_both() =>
         Assert.Throws<InvalidOperationException>(() => Use(Balance.TwinDragonPalm, red: 6));
 
@@ -129,6 +129,109 @@ public class CardTests
         var b = Use(Balance.Strike);
         b.EndTurn();
         Assert.Equal(1, b.Red);
+    }
+
+    [Fact] public void BattleCry() => Assert.Equal(4, Use(Balance.BattleCry).Vigor);
+    [Fact] public void PiercingForce_doubles_with_hakkei() => Check(Use(Balance.PiercingForce, red: 3), damage: 28, red: 1);
+    [Fact] public void PiercingForce_plain() => Check(Use(Balance.PiercingForce, red: 2), damage: 14, red: 3);
+    [Fact] public void SpiralThrust() => Check(Use(Balance.SpiralThrust, 1, 1), damage: 12);
+    [Fact] public void Ascension() => Check(Use(Balance.VioletDragonAscension, 3, 3), damage: 42, red: 1, blue: 1);
+
+    [Fact]
+    public void DragonBlood_costs_hp_and_is_exhausted()
+    {
+        var b = Use(Balance.DragonBlood);
+        Assert.Equal((71, 5, 3), (b.Hp, b.Red, b.Energy));
+        Assert.Empty(b.Discard);
+    }
+
+    [Fact]
+    public void Every_power_has_readable_text() => Assert.All(Balance.All.Where(c => c.Power != null), c =>
+        Assert.Contains("7", CardText.PowerDescription(new SimPower(c.Power!, 7))));
+
+    /// <summary>気が十分ある状態から、手札を左から順に使う。</summary>
+    private static Battle UseAll(params CardSpec[] cards)
+    {
+        var b = new Battle(Dummy, [], 74, 6, 1) { Energy = 99 };
+        b.Hand = [.. cards.Select(s => new SimCard(s))];
+        for (var i = 0; i < cards.Length; i++) b.Play(0);
+        return b;
+    }
+
+    [Fact]
+    public void Vigor_boosts_every_hit_of_the_next_attack_only()
+    {
+        var b = UseAll(Balance.BattleCry, Balance.SwallowTriple, Balance.Strike);
+        Assert.Equal((4 + 3) * 3 + 6, 200 - b.EnemyHp);
+    }
+
+    [Fact]
+    public void OneBlowCreed_only_helps_heavy_red_attacks() =>
+        Assert.Equal(12 + 5 + 6 + 9, 200 - UseAll(Balance.OneBlowCreed, Balance.CoiledPunch, Balance.Strike, Balance.SwallowTriple).EnemyHp);
+
+    [Fact]
+    public void BlueMastery_helps_each_blue_hit() =>
+        Assert.Equal(5 * 3 + 6, 200 - UseAll(Balance.BlueMastery, Balance.SwallowTriple, Balance.Strike).EnemyHp);
+
+    [Fact]
+    public void Shadowless_counts_other_attacks() =>
+        Assert.Equal(6 + 2 * 5, 200 - UseAll(Balance.Strike, Balance.Defend, Balance.BlueDragonShadowless).EnemyHp);
+
+    [Fact] public void FlowingForm_blocks_per_hit() => Assert.Equal(3, UseAll(Balance.FlowingForm, Balance.SwallowTriple).Block);
+    [Fact] public void Unyielding_reacts_to_heavy_cards() => Assert.Equal(5, UseAll(Balance.Unyielding, Balance.CoiledPunch, Balance.Strike).Block);
+
+    [Fact]
+    public void Powers_do_not_react_to_the_card_that_grants_them()
+    {
+        Assert.Equal(0, UseAll(Balance.VioletBreath).Block);
+        Assert.Equal(4, UseAll(Balance.VioletBreath, Balance.VioletBreath).Block);
+    }
+
+    [Fact]
+    public void EndlessCombo_fires_every_ten_hits()
+    {
+        var b = UseAll(Balance.EndlessCombo, Balance.SwallowTriple, Balance.SwallowTriple, Balance.SwallowTriple, Balance.SwallowTriple);
+        Assert.Equal(12 * 3 + 12, 200 - b.EnemyHp);
+    }
+
+    [Fact]
+    public void CrimsonAzureFlow_works_twice_a_turn()
+    {
+        // 赤赤青赤青: 交差は3回、気が増えるのは最初の2回だけ
+        var b = new Battle(Dummy, [], 74, 2, 1) { Energy = 99 };
+        b.Hand = [.. new[] { Balance.CrimsonAzureFlow, Balance.Strike, Balance.Defend, Balance.Strike, Balance.Defend }.Select(s => new SimCard(s))];
+        for (var i = 0; i < 5; i++) b.Play(0);
+        Assert.Equal((1 + 2 + 2, 1 + 2 + 2, 3), (b.Red, b.Blue, b.CrossTotal));
+    }
+
+    [Fact]
+    public void AUn_pays_once_a_turn()
+    {
+        var b = UseAll(Balance.AUn, Balance.Strike, Balance.Defend, Balance.Strike);
+        Assert.Equal(99 - 2 - 3 + 1, b.Energy);
+        Assert.Equal(1, b.CardsDrawnByEffects);
+    }
+
+    [Fact]
+    public void MountainStance_needs_a_turn_without_attacks()
+    {
+        var calm = UseAll(Balance.MountainStance, Balance.Defend);
+        calm.EndTurn();
+        Assert.Equal(4, calm.Vigor);
+        var busy = UseAll(Balance.MountainStance, Balance.Strike);
+        busy.EndTurn();
+        Assert.Equal(0, busy.Vigor);
+    }
+
+    [Fact]
+    public void Sunset_gets_cheaper_when_retained()
+    {
+        var b = new Battle(Dummy, [new SimCard(Balance.RedDragonSunset)], 74, 0, 1);
+        Assert.False(b.CanPlay(b.Hand[0]));
+        b.EndTurn();
+        Assert.Equal(3, b.Hand[0].Cost);
+        b.Play(0);
+        Check(b, damage: 45, red: 1);
     }
 
     [Fact]

@@ -72,11 +72,19 @@ function draw() {
   $('cross').innerHTML = `交差<b>${s.crossings}</b>`;
   $('hand').classList.toggle('many', s.hand.length > 5);
   $('hand').innerHTML = s.hand.map((c, i) =>
-    `<button class="${c.type} ${c.canPlay ? '' : 'off'} ${c.primed ? 'primed' : ''}" data-cost="${esc(c.redCost ? `${c.cost} 赤青` : c.cost)}" aria-pressed="${i === picked}" aria-label="${esc(`${c.name} コスト${costOf(c)}`)}"><span class="name ${c.name.length > 4 ? 'long' : ''}">${esc(c.name)}</span><span class="num">${esc(c.summary)}</span></button>`).join('');
+    `<button class="${c.type} ${c.canPlay ? '' : 'off'} ${c.primed ? 'primed' : ''}" data-cost="${esc(c.redCost ? `${c.cost} 赤青` : c.cost)}" aria-pressed="${i === picked}" aria-label="${esc(`${c.name} コスト${costOf(c)}`)}"><span class="name ${c.name.length > 5 ? 'long xl' : c.name.length > 4 ? 'long' : ''}">${esc(c.name)}</span><span class="num">${esc(c.summary)}</span></button>`).join('');
   [...$('hand').children].forEach((el, i) => el.addEventListener('click', () => {
     if (picked === i && state.hand[i].canPlay) return act('play', i);
     picked = i;
     draw();
+  }));
+  const shown = [...(s.vigor ? [{ name: '活力', type: 'red', amount: s.vigor, text: '次に使うアタックの1回ごとのダメージが、この数だけ増えます。' }] : []), ...s.powers];
+  $('powers').innerHTML = shown.map(p => `<button class="${p.type}">${esc(p.name)}<b>${p.amount}</b></button>`).join('');
+  $('powers').hidden = !shown.length;
+  [...$('powers').children].forEach((el, i) => el.addEventListener('click', () => {
+    picked = -1;
+    draw();
+    $('detail').innerHTML = `<div class="txt"><h2>${esc(shown[i].name)}</h2>${rich(shown[i].text)}</div>`;
   }));
   drawDetail();
   $('undoBtn').disabled = !s.canUndo;
@@ -91,7 +99,7 @@ function drawDetail() {
     $('detail').innerHTML = '<p class="txt">カードを選ぶと、ここに効果が出ます。もう一度押すと使えます。</p>';
     return;
   }
-  $('detail').innerHTML = `<div class="txt"><h2>${esc(c.name)}</h2><small>${esc(c.typeName)} ・ コスト${esc(costOf(c))}${c.retain ? ' ・ 保留' : ''}</small><br>${rich(c.text)}</div><button class="go ${c.type}" ${c.canPlay ? '' : 'disabled'}>${c.canPlay ? '使う' : '使えない'}</button>`;
+  $('detail').innerHTML = `<div class="txt"><h2>${esc(c.name)}</h2><small>${esc(c.typeName)} ・ コスト${esc(costOf(c))}${esc(c.tags)}</small><br>${rich(c.text)}</div><button class="go ${c.type}" ${c.canPlay ? '' : 'disabled'}>${c.canPlay ? '使う' : '使えない'}</button>`;
   $('detail').querySelector('.go').addEventListener('click', () => act('play', picked));
 }
 
@@ -127,7 +135,7 @@ function animate(name) {
 }
 
 const cardHtml = (c, tag = 'button', attrs = '', text = c.text) =>
-  `<${tag} class="card ${c.type}" ${attrs}><strong>${esc(c.name)}</strong><small>${esc(c.typeName)} ・ コスト${esc(costOf(c))}${c.retain ? ' ・ 保留' : ''}</small><br>${rich(text)}</${tag}>`;
+  `<${tag} class="card ${c.type}" ${attrs}><strong>${esc(c.name)}</strong><small>${esc(c.typeName)} ・ コスト${esc(costOf(c))}${esc(c.tags)}</small><br>${rich(text)}</${tag}>`;
 
 function showReward() {
   show(`<h1>勝ち！</h1><p>HPが15回復して${state.hp}になりました。1枚もらうか、デッキの1枚を強化します。</p>
@@ -198,6 +206,9 @@ const showHelp = () => show(`<h1>遊び方</h1><ul>
   <li><b>紫龍</b>のカードは、エナジーに加えて赤と青の気を払います。</li>
   <li><b>交差</b>：同じターンに赤龍の次に青龍、または青龍の次に赤龍を使うこと。</li>
   <li><b>調和</b>：少ない方の気を1得ます。同じ数なら両方です。</li>
+  <li><b>活力</b>：次に使うアタックの、1回ごとのダメージが増えます。連撃なら全部の打撃に乗ります。</li>
+  <li><b>パワー</b>：使うと戦闘が終わるまで効果が続きます。気の下に並ぶ名前を押すと説明が出ます。</li>
+  <li><b>廃棄</b>：使うと、この戦闘ではもう出てきません。</li>
   <li><b>保留</b>：ターンが終わっても手札に残ります。</li>
   <li><b>盾</b>（ブロック）は敵の攻撃を防ぎ、次の自分のターンに消えます。</li>
   <li>金色に縁取られたカードは、追加の効果が出る状態です。</li></ul>

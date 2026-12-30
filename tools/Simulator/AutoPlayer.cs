@@ -8,11 +8,23 @@ namespace TwinDragons.Simulator;
 /// </summary>
 public static class AutoPlayer
 {
-    public static (bool Won, int Turns, int HpLeft) Run(Battle b, int maxTurns = 40)
+    /// <summary>自動プレイの癖。Powerはパワーをどれだけ優先するか、Damageは守りに比べて攻撃をどれだけ優先するか。</summary>
+    public sealed record Taste(double Power, double Damage);
+
+    /// <summary>見積もりの偏りでカードが弱く見えないよう、比べる時は一番良かった癖の結果を使う。</summary>
+    public static readonly Taste[] Tastes = [new(0.25, 1), new(0.5, 1), new(1, 1), new(0.25, 0.6), new(0.5, 0.6), new(0.5, 1.5)];
+
+    /// <summary>同じ条件の戦闘を癖ごとに繰り返し、失うHPの平均が一番少なかった癖の結果を返す。</summary>
+    public static (bool Won, int Turns, int HpLeft)[] RunBest(Func<int, Battle> newBattle, int fights) =>
+        Tastes.Select(taste => Enumerable.Range(0, fights).AsParallel().AsOrdered()
+            .Select(seed => Run(newBattle(seed), taste)).ToArray())
+            .MaxBy(rs => rs.Average(r => r.Won ? 1000.0 + r.HpLeft : 0))!;
+
+    public static (bool Won, int Turns, int HpLeft) Run(Battle b, Taste? taste = null, int maxTurns = 40)
     {
         while (b.Turn <= maxTurns)
         {
-            foreach (var index in BestLine(b)) b.Play(index);
+            PlayTurn(b, taste ?? Tastes[1]);
             if (b.Won) return (true, b.Turn, b.Hp);
             b.EndTurn();
             if (b.Lost) break;
@@ -20,9 +32,28 @@ public static class AutoPlayer
         return (false, b.Turn, Math.Max(0, b.Hp));
     }
 
-    private static List<int> BestLine(Battle start)
+    /// <summary>引く効果があったら、新しい手札を見て考え直す。</summary>
+    private static void PlayTurn(Battle b, Taste taste)
     {
-        var best = Score(start);
+        while (!b.Won && !b.Lost)
+        {
+            var line = BestLine(b, taste);
+            if (line.Count == 0) return;
+            foreach (var index in line)
+            {
+                var drawn = b.CardsDrawnByEffects;
+                b.Play(index);
+                if (b.Won || b.Lost || b.CardsDrawnByEffects > drawn) break;
+            }
+        }
+    }
+
+    private static List<int> BestLine(Battle real, Taste taste)
+    {
+        var start = real.Clone();
+        start.HidesDraws = true;
+        start.CardsDrawnByEffects = 0;
+        var best = Score(start, taste);
         List<int> bestLine = [], line = [];
         var seen = new HashSet<string>();
         Visit(start);
@@ -38,27 +69,55 @@ public static class AutoPlayer
                 next.Play(i);
                 if (!seen.Add(Key(next))) continue;
                 line.Add(i);
-                var score = Score(next);
+                var score = Score(next, taste);
                 if (score > best) (best, bestLine) = (score, [.. line]);
-                if (!next.Won) Visit(next);
+                if (!next.Won && !next.Lost) Visit(next);
                 line.RemoveAt(line.Count - 1);
             }
         }
     }
 
     private static string Key(Battle b) =>
-        string.Join(',', b.Hand.Select(c => $"{c.Spec.Name}{c.Upgraded}{c.Growth}").Order())
-        + $"|{b.EnemyHp}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{LastColor(b)}";
+        string.Join(',', b.Hand.Select(c => $"{c.Spec.Name}{c.Upgraded}{c.Growth}{c.Discount}").Order())
+        + $"|{b.Hp}|{b.Vigor}|{b.AttacksThisTurn}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{LastColor(b)}";
 
     // 交差は「次に何色を使うと成立するか」だけが先の結果に影響する
     private static bool LastColor(Battle b) => b.Cross.Clone().Record(b.Turn, DragonType.Red);
 
-    private static double Score(Battle b)
+    private static double Score(Battle b, Taste taste)
     {
         if (b.Won) return 1_000_000 + b.Hp;
-        var lost = Math.Max(0, b.IncomingDamage - b.Block);
+        if (b.Lost) return -2_000_000;
+        // ターン終了時に働くパワー(山の構え)の分も見込む
+        var stance = b.AttacksThisTurn == 0 ? AmountOf(b, Balance.MountainStance) : 0;
+        var lost = Math.Max(0, b.IncomingDamage - b.Block - stance);
         if (lost >= b.Hp) return -1_000_000 - b.EnemyHp;
-        var kept = b.Hand.Where(c => c.Spec.Vars.ContainsKey(V.RetainGrowth)).Sum(c => 0.5 * c.Var(V.RetainGrowth));
-        return -b.EnemyHp - 1.2 * lost + 1.0 * (b.Red + b.Blue) + kept;
+
+        var held = b.Hand.Sum(c => c.Spec.Vars.ContainsKey(V.RetainGrowth) ? 0.5 * c.Var(V.RetainGrowth)
+            : c.Spec.Vars.ContainsKey(V.RetainDiscount) ? 8 : c.Spec.Retain ? 3 : 0);
+        // 引いたカードは、エナジーが残っているほど役に立つ
+        var draws = b.CardsDrawnByEffects * (b.Energy > 0 ? 4.0 : 1.5);
+        var turnsLeft = Math.Clamp(b.EnemyHp / 18.0, 0.5, 6);
+        var powers = b.Powers.Sum(p => p.Amount * PowerValue(p.Spec)) * turnsLeft * taste.Power * taste.Damage;
+        return -taste.Damage * b.EnemyHp + 1.2 * (b.Hp - lost) + 1.0 * (b.Red + b.Blue) + 1.1 * (b.Vigor + stance) + held + draws + powers;
     }
+
+    private static int AmountOf(Battle b, CardSpec card) =>
+        b.Powers.FirstOrDefault(p => p.Spec == card.Power)?.Amount ?? 0;
+
+    /// <summary>パワー1あたり、1ターンにダメージ何点分の働きをするかの見積もり。</summary>
+    private static readonly Dictionary<PowerSpec, double> PowerValues = new()
+    {
+        [Balance.MountainStance.Power!] = 0.3,
+        [Balance.OneBlowCreed.Power!] = 0.9,
+        [Balance.Unyielding.Power!] = 0.8,
+        [Balance.FlowingForm.Power!] = 4,
+        [Balance.BlueMastery.Power!] = 3.5,
+        [Balance.EndlessCombo.Power!] = 0.45,
+        [Balance.VioletBreath.Power!] = 0.8,
+        [Balance.CrimsonAzureFlow.Power!] = 4,
+        [Balance.AUn.Power!] = 6,
+    };
+
+    private static double PowerValue(PowerSpec power) => PowerValues.GetValueOrDefault(power, 1);
 }
