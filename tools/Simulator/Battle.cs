@@ -28,7 +28,7 @@ public sealed class Battle
     public const int HandSize = 5, MaxHand = 10, EnergyPerTurn = 3;
 
     public EnemyPlan Enemy { get; }
-    public int EnemyHp, Hp, Block, Energy, Red, Blue, Turn, AttacksThisTurn;
+    public int EnemyHp, Hp, Block, Energy, Red, Blue, Turn, AttacksThisTurn, EnemyVulnerable, EnemyWeak;
     public CrossTracker Cross = new();
     public List<SimCard> Hand = [], Draw = [], Discard = [];
     public List<SimPower> Powers = [];
@@ -59,6 +59,7 @@ public sealed class Battle
             (b.Enemy, b.EnemyHp, b.Hp, b.Block, b.Energy, b.Red, b.Blue, b.Turn);
         (WastedKi, HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent) = (b.WastedKi, b.HakkeiCount, b.CrossTotal, b.HitTotal, b.KiGained, b.KiSpent);
         (AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
+        (EnemyVulnerable, EnemyWeak) = (b.EnemyVulnerable, b.EnemyWeak);
         Powers = [.. b.Powers];
         _rng = b._rng.Clone();
         LastHits = [.. b.LastHits];
@@ -72,7 +73,16 @@ public sealed class Battle
 
     public bool Won => EnemyHp <= 0;
     public bool Lost => Hp <= 0;
-    public int IncomingDamage { get { var (d, h) = Enemy.On(Turn); return d * h; } }
+    /// <summary>このターンの敵の攻撃。脱力を反映する。</summary>
+    public (int Damage, int Hits) EnemyAttack
+    {
+        get
+        {
+            var (damage, hits) = Enemy.On(Turn);
+            return (EnemyWeak > 0 ? damage * 3 / 4 : damage, hits);
+        }
+    }
+    public int IncomingDamage => EnemyAttack.Damage * EnemyAttack.Hits;
 
     public bool CanPlay(SimCard card) =>
         !Won && card.Cost <= Energy && card.Spec.RedCost <= Red && card.Spec.BlueCost <= Blue;
@@ -113,7 +123,7 @@ public sealed class Battle
         foreach (var power in Powers.ToArray())
             power.Spec.TurnEnd?.Invoke(new PowerContext(this, power.Spec, power.Amount)).GetAwaiter().GetResult();
 
-        var (damage, hits) = Enemy.On(Turn);
+        var (damage, hits) = EnemyAttack;
         for (var i = 0; i < hits; i++)
         {
             var blocked = Math.Min(Block, damage);
@@ -121,6 +131,8 @@ public sealed class Battle
             Hp -= damage - blocked;
         }
         if (Lost) return;
+        EnemyVulnerable = Math.Max(0, EnemyVulnerable - 1);
+        EnemyWeak = Math.Max(0, EnemyWeak - 1);
 
         var kept = Hand.Where(c => c.Spec.Retain).ToList();
         Discard.AddRange(Hand.Where(c => !c.Spec.Retain));
@@ -230,6 +242,7 @@ public sealed class Battle
         {
             var played = new PlayedCard(card.Spec.Type, true, card.Spec.Cost, false);
             damage += B.Powers.Sum(p => p.Spec.DamageBonus?.Invoke(p.Amount, played) ?? 0);
+            if (B.EnemyVulnerable > 0) damage = damage * 3 / 2;
             for (var i = 0; i < hits && !B.Won; i++)
             {
                 B.HitEnemy(damage);
@@ -248,6 +261,8 @@ public sealed class Battle
             return Task.FromResult(true);
         }
 
+        public Task ApplyVulnerable(int amount) { B.EnemyVulnerable += amount; return Task.CompletedTask; }
+        public Task ApplyWeak(int amount) { B.EnemyWeak += amount; return Task.CompletedTask; }
         public Task LoseHp(int amount) { B.Hp -= amount; return Task.CompletedTask; }
     }
 }

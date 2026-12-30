@@ -121,7 +121,7 @@ public sealed class Game
     public string ToJson()
     {
         var b = _battle;
-        var (damage, hits) = b.Enemy.On(b.Turn);
+        var (damage, hits) = b.EnemyAttack;
         return new JsonObject
         {
             ["phase"] = _phase,
@@ -137,7 +137,10 @@ public sealed class Game
             ["red"] = b.Red,
             ["blue"] = b.Blue,
             ["kiCap"] = Balance.KiCap,
-            ["powers"] = Array(b.Powers.Select(p => Power(p))),
+            ["powers"] = Array([
+                .. Debuff("敵の弱体", b.EnemyVulnerable, "敵が受けるアタックのダメージが1.5倍になる。数字は残りターン。"),
+                .. Debuff("敵の脱力", b.EnemyWeak, "敵のアタックのダメージが0.75倍になる。数字は残りターン。"),
+                .. b.Powers.Select(Power)]),
             ["crossings"] = b.Cross.CountOn(b.Turn),
             ["draw"] = b.Draw.Count,
             ["discard"] = b.Discard.Count,
@@ -159,6 +162,9 @@ public sealed class Game
     }
 
     private static JsonArray Array(IEnumerable<JsonNode> items) => new([.. items]);
+
+    private static JsonNode[] Debuff(string name, int amount, string text) => amount == 0 ? [] :
+        [new JsonObject { ["name"] = name, ["type"] = "neutral", ["amount"] = amount, ["text"] = text }];
 
     private static JsonNode Power(SimPower p)
     {
@@ -202,6 +208,8 @@ public sealed class Game
         if (has(V.Block) && c.Var(V.Block) > 0) return "盾" + c.Var(V.Block) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
         if (has(V.Force)) return "剛勁" + c.Var(V.Force);
         if (c.Spec.Kind == SpecKind.Power) return "パワー";
+        if (has(V.Energy)) return $"力+{c.Var(V.Energy)}";
+        if (has(V.Draw)) return $"{c.Var(V.Draw)}枚引く";
         return has(V.RedKi) ? "気" : "";
     }
 }

@@ -34,5 +34,8 @@
   "TWINDRAGONSMOD-RESONANCE_POWER.smartDescription": "[gold]交差[/gold]するたび、[gold]高まり[/gold]を[blue]{Amount}[/blue]得る。",
   "TWINDRAGONSMOD-RISING_VIOLET_POWER.title": "高まり",
   "TWINDRAGONSMOD-RISING_VIOLET_POWER.description": "[gold]紫龍[/gold]のアタックの1回ごとのダメージがX増える。",
-  "TWINDRAGONSMOD-RISING_VIOLET_POWER.smartDescription": "[gold]紫龍[/gold]のアタックの1回ごとのダメージが[blue]{Amount}[/blue]増える。"
+  "TWINDRAGONSMOD-RISING_VIOLET_POWER.smartDescription": "[gold]紫龍[/gold]のアタックの1回ごとのダメージが[blue]{Amount}[/blue]増える。",
+  "TWINDRAGONSMOD-IRON_SHIRT_POWER.title": "鉄布衫",
+  "TWINDRAGONSMOD-IRON_SHIRT_POWER.description": "ターン終了時、[gold]ブロック[/gold]をX得る。",
+  "TWINDRAGONSMOD-IRON_SHIRT_POWER.smartDescription": "ターン終了時、[gold]ブロック[/gold]を[blue]{Amount}[/blue]得る。"
 }

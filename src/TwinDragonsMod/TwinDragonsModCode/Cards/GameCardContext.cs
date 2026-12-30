@@ -1,6 +1,9 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using TwinDragons.Rules;
 using TwinDragonsMod.TwinDragonsModCode.Ki;
@@ -56,6 +59,16 @@ internal sealed class GameCardContext(DragonCard card, PlayerChoiceContext choic
     public int AttacksThisTurn => KiActions.AttacksThisTurn(Card.Owner);
 
     public Task Draw(int amount) => CardPileCmd.Draw(choice, amount, Card.Owner);
+
+    public Task ApplyVulnerable(int amount) => ApplyToTargets<VulnerablePower>(amount);
+    public Task ApplyWeak(int amount) => ApplyToTargets<WeakPower>(amount);
+
+    private async Task ApplyToTargets<T>(int amount) where T : PowerModel
+    {
+        IEnumerable<Creature> targets = Card.Spec.TargetsAll ? Card.CombatState!.HittableEnemies : [play.Target!];
+        foreach (var target in targets.ToArray())
+            await PowerCmd.Apply<T>(choice, target, amount, Card.Owner.Creature, Card);
+    }
 
     public async Task LoseHp(int amount) =>
         await CreatureCmd.Damage(choice, Card.Owner.Creature, amount, DamageProps.cardHpLoss, Card, play);

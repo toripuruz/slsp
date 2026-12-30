@@ -61,6 +61,10 @@ public static class V
     public const string RetainDiscount = "RetainDiscount";
     public const string Draw = "Cards";
     public const string Force = "Force";
+    /// <summary>弱体。受けるアタックのダメージが1.5倍になるターン数。</summary>
+    public const string Vulnerable = "Vulnerable";
+    /// <summary>脱力。与えるアタックのダメージが0.75倍になるターン数。</summary>
+    public const string Weak = "Weak";
     public const string HpLoss = "HpLoss";
     /// <summary>付けるパワーの量。</summary>
     public const string Power = "Power";
@@ -98,6 +102,9 @@ public interface ICardContext : ICardState, IEffects
     /// <summary>気がamount以上ある時だけ消費する。足りなければ何も減らさずfalse。</summary>
     Task<bool> TrySpendKi(KiColor color, int amount);
     Task LoseHp(int amount);
+    /// <summary>このカードの対象に付ける。</summary>
+    Task ApplyVulnerable(int amount);
+    Task ApplyWeak(int amount);
 }
 
 public static class CardContextExtensions

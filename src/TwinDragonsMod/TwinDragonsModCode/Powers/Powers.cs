@@ -18,6 +18,7 @@ public sealed class ResonancePower() : DragonPower(Balance.Resonance.Power!);
 public sealed class RisingVioletPower() : DragonPower(Balance.RisingViolet);
 public sealed class VioletBreathPower() : DragonPower(Balance.VioletBreath.Power!);
 public sealed class CrimsonAzureFlowPower() : DragonPower(Balance.CrimsonAzureFlow.Power!);
+public sealed class IronShirtPower() : DragonPower(Balance.IronShirt.Power!);
 public sealed class AUnPower() : DragonPower(Balance.AUn.Power!);
 
 public static class DragonPowers
@@ -37,6 +38,7 @@ public static class DragonPowers
         [Balance.RisingViolet] = Apply<RisingVioletPower>,
         [Balance.VioletBreath.Power!] = Apply<VioletBreathPower>,
         [Balance.CrimsonAzureFlow.Power!] = Apply<CrimsonAzureFlowPower>,
+        [Balance.IronShirt.Power!] = Apply<IronShirtPower>,
         [Balance.AUn.Power!] = Apply<AUnPower>,
     };
 

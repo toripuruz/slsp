@@ -83,3 +83,16 @@ public sealed class AUn : DragonCard
 {
     public AUn() : base(Balance.AUn) => WithTip(DragonKeywords.Crossing);
 }
+
+// 軸に関係ないカード
+public sealed class StraightPunch() : DragonCard(Balance.StraightPunch);
+public sealed class RoundhouseKick() : DragonCard(Balance.RoundhouseKick);
+public sealed class LeapBack() : DragonCard(Balance.LeapBack);
+public sealed class SelfDefense() : DragonCard(Balance.SelfDefense);
+public sealed class DeepBreath() : DragonCard(Balance.DeepBreath);
+public sealed class IronShirt() : DragonCard(Balance.IronShirt);
+public sealed class SecretPill() : DragonCard(Balance.SecretPill);
+public sealed class QuakeStomp() : DragonCard(Balance.QuakeStomp);
+public sealed class IronShoulder() : DragonCard(Balance.IronShoulder);
+public sealed class LowSweep() : DragonCard(Balance.LowSweep);
+public sealed class PressurePoints() : DragonCard(Balance.PressurePoints);

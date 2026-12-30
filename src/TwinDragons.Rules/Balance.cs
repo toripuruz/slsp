@@ -345,6 +345,86 @@ public static class Balance
             },
         }, upgradeCostBy: -1);
 
+    // ---- 軸に関係ないカード。気も交差も使わず、どのデッキに入れても同じように働く ----
+
+    /// <summary>正拳</summary>
+    public static readonly CardSpec StraightPunch = new("StraightPunch", Neutral, Attack, Common, 1,
+        new Vars { [V.Damage] = new(10, 14) },
+        c => c.Attack(c[V.Damage]));
+
+    /// <summary>回し蹴り</summary>
+    public static readonly CardSpec RoundhouseKick = new("RoundhouseKick", Neutral, Attack, Common, 1,
+        new Vars { [V.Damage] = new(7, 10) },
+        c => c.Attack(c[V.Damage]))
+    { TargetsAll = true };
+
+    /// <summary>飛び退き</summary>
+    public static readonly CardSpec LeapBack = new("LeapBack", Neutral, Skill, Common, 0,
+        new Vars { [V.Block] = new(4, 7) },
+        c => c.GainBlock(c[V.Block]));
+
+    /// <summary>護身</summary>
+    public static readonly CardSpec SelfDefense = new("SelfDefense", Neutral, Skill, Common, 2,
+        new Vars { [V.Block] = new(16, 21) },
+        c => c.GainBlock(c[V.Block]));
+
+    /// <summary>深呼吸</summary>
+    public static readonly CardSpec DeepBreath = new("DeepBreath", Neutral, Skill, Uncommon, 1,
+        new Vars { [V.Draw] = new(3, 4) },
+        c => c.Draw(c[V.Draw]));
+
+    /// <summary>鉄布衫</summary>
+    public static readonly CardSpec IronShirt = PowerCard("IronShirt", Neutral, Uncommon, 1, new(4, 6),
+        new("IronShirtPower") { TurnEnd = p => p.GainBlock(p.Amount) });
+
+    /// <summary>秘伝の丸薬</summary>
+    public static readonly CardSpec SecretPill = new("SecretPill", Neutral, Skill, Rare, 0,
+        new Vars { [V.Energy] = 2, [V.Draw] = new(1, 2) },
+        async c =>
+        {
+            await c.GainEnergy(c[V.Energy]);
+            await c.Draw(c[V.Draw]);
+        })
+    { Exhaust = true };
+
+    /// <summary>震脚</summary>
+    public static readonly CardSpec QuakeStomp = new("QuakeStomp", Red, Attack, Common, 2,
+        new Vars { [V.Damage] = new(9, 13), [V.Vulnerable] = 1 },
+        async c =>
+        {
+            await c.Attack(c[V.Damage]);
+            await c.ApplyVulnerable(c[V.Vulnerable]);
+        })
+    { TargetsAll = true };
+
+    /// <summary>鉄山靠</summary>
+    public static readonly CardSpec IronShoulder = new("IronShoulder", Red, Attack, Common, 2,
+        new Vars { [V.Damage] = new(12, 15), [V.Block] = new(6, 8) },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.Attack(c[V.Damage]);
+        });
+
+    /// <summary>足払い</summary>
+    public static readonly CardSpec LowSweep = new("LowSweep", Blue, Attack, Common, 1,
+        new Vars { [V.Damage] = new(6, 9), [V.Weak] = 1 },
+        async c =>
+        {
+            await c.Attack(c[V.Damage]);
+            await c.ApplyWeak(c[V.Weak]);
+        });
+
+    /// <summary>急所突き</summary>
+    public static readonly CardSpec PressurePoints = new("PressurePoints", Blue, Attack, Uncommon, 1,
+        new Vars { [V.Damage] = new(3, 4), [V.Hits] = 2, [V.Weak] = new(1, 2), [V.Vulnerable] = new(1, 2) },
+        async c =>
+        {
+            await c.Attack(c[V.Damage], c[V.Hits]);
+            await c.ApplyWeak(c[V.Weak]);
+            await c.ApplyVulnerable(c[V.Vulnerable]);
+        });
+
     private static CardSpec PowerCard(string name, DragonType type, SpecRarity rarity, int cost, Num amount,
         PowerSpec power, int ki = 0, int upgradeCostBy = 0) =>
         new(name, type, Power, rarity, cost, new Vars { [V.Power] = amount }, c => c.GainPower(power, c[V.Power]))
@@ -360,6 +440,8 @@ public static class Balance
         TwinDragonPalm, CrimsonAzureCombo, InStride, SpiralThrust,
         YinYangPalm, Resonance, VioletBreath, CrimsonAzureFlow, VioletDragonAscension,
         InSync, BackToBack, AUn,
+        StraightPunch, RoundhouseKick, LeapBack, SelfDefense, DeepBreath, IronShirt, SecretPill,
+        QuakeStomp, IronShoulder, LowSweep, PressurePoints,
     ];
 
     public static readonly IReadOnlyList<CardSpec> StartingDeck =

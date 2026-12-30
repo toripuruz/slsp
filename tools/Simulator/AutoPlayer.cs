@@ -79,7 +79,7 @@ public static class AutoPlayer
 
     private static string Key(Battle b) =>
         string.Join(',', b.Hand.Select(c => $"{c.Spec.Name}{c.Upgraded}{c.Growth}{c.Discount}").Order())
-        + $"|{b.Hp}|{b.AttacksThisTurn}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{b.Cross.Total}|{LastColor(b)}";
+        + $"|{b.Hp}|{b.AttacksThisTurn}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.EnemyVulnerable}|{b.EnemyWeak}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{b.Cross.Total}|{LastColor(b)}";
 
     // 交差は「次に何色を使うと成立するか」だけが先の結果に影響する
     private static bool LastColor(Battle b) => b.Cross.Clone().Record(b.Turn, DragonType.Red);
@@ -99,7 +99,9 @@ public static class AutoPlayer
         var draws = b.CardsDrawnByEffects * (b.Energy > 0 ? 4.0 : 1.5);
         var turnsLeft = Math.Clamp(b.EnemyHp / 18.0, 0.5, 6);
         var powers = b.Powers.Sum(p => p.Amount * PowerValue(p.Spec)) * turnsLeft * taste.Power * taste.Damage;
-        return -taste.Damage * b.EnemyHp + 1.2 * (b.Hp - lost) + 1.0 * (b.Red + b.Blue) + 1.1 * (AmountOf(b, Balance.CoiledForce) + stance) + held + draws + powers;
+        return -taste.Damage * b.EnemyHp + 1.2 * (b.Hp - lost) + 1.0 * (b.Red + b.Blue) + 1.1 * (AmountOf(b, Balance.CoiledForce) + stance) + held + draws + powers
+            // 次のターン以降にも残る弱体と脱力
+            + 6 * Math.Max(0, b.EnemyVulnerable - 1) + 4 * Math.Max(0, b.EnemyWeak - 1);
     }
 
     private static int AmountOf(Battle b, PowerSpec power) =>
@@ -119,6 +121,7 @@ public static class AutoPlayer
         [Balance.RisingViolet] = 2.5,
         [Balance.VioletBreath.Power!] = 0.8,
         [Balance.CrimsonAzureFlow.Power!] = 4,
+        [Balance.IronShirt.Power!] = 1,
         [Balance.AUn.Power!] = 6,
     };
 

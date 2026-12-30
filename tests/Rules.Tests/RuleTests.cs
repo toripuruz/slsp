@@ -149,6 +149,49 @@ public class CardTests
     public void Every_power_has_readable_text() => Assert.All(Balance.All.Where(c => c.Power != null), c =>
         Assert.Contains("7", CardText.PowerDescription(new SimPower(c.Power!, 7))));
 
+    [Theory]
+    [InlineData("StraightPunch", 10, 0)]
+    [InlineData("RoundhouseKick", 7, 0)]
+    [InlineData("LeapBack", 0, 4)]
+    [InlineData("SelfDefense", 0, 16)]
+    [InlineData("QuakeStomp", 9, 0)]
+    [InlineData("IronShoulder", 12, 6)]
+    [InlineData("LowSweep", 6, 0)]
+    [InlineData("PressurePoints", 6, 0)]
+    public void Generic_cards_need_no_ki(string name, int damage, int block) =>
+        Check(Use(Balance.All.Single(c => c.Name == name)), damage, block);
+
+    [Fact]
+    public void SecretPill_gives_energy_and_a_card()
+    {
+        var b = Use(Balance.SecretPill);
+        Assert.Equal((5, 1), (b.Energy, b.CardsDrawnByEffects));
+        Assert.Empty(b.Discard);
+    }
+
+    [Fact] public void DeepBreath() => Assert.Equal(3, Use(Balance.DeepBreath).CardsDrawnByEffects);
+
+    [Fact]
+    public void Vulnerable_multiplies_later_attacks_this_turn_and_wears_off()
+    {
+        var b = UseAll(Balance.QuakeStomp, Balance.Strike);
+        Assert.Equal(9 + 9, 200 - b.EnemyHp);
+        b.EndTurn();
+        Assert.Equal(0, b.EnemyVulnerable);
+    }
+
+    [Fact]
+    public void Weak_and_IronShirt_reduce_the_next_attack()
+    {
+        var b = new Battle(new("敵", 200, [(20, 1)]), [], 74, 0, 1) { Energy = 9 };
+        b.Hand = [new SimCard(Balance.LowSweep), new SimCard(Balance.IronShirt)];
+        b.Play(0);
+        b.Play(0);
+        b.EndTurn();
+        Assert.Equal(74 - (15 - 4), b.Hp);
+        Assert.Equal(20, b.IncomingDamage);
+    }
+
     /// <summary>気が十分ある状態から、手札を左から順に使う。</summary>
     private static Battle UseAll(params CardSpec[] cards)
     {

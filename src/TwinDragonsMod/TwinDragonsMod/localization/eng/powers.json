@@ -34,5 +34,8 @@
   "TWINDRAGONSMOD-RESONANCE_POWER.smartDescription": "Whenever you [gold]Cross[/gold], gain [blue]{Amount}[/blue] [gold]Rising Violet[/gold].",
   "TWINDRAGONSMOD-RISING_VIOLET_POWER.title": "Rising Violet",
   "TWINDRAGONSMOD-RISING_VIOLET_POWER.description": "[gold]Purple Dragon[/gold] Attacks deal X more damage per hit.",
-  "TWINDRAGONSMOD-RISING_VIOLET_POWER.smartDescription": "[gold]Purple Dragon[/gold] Attacks deal [blue]{Amount}[/blue] more damage per hit."
+  "TWINDRAGONSMOD-RISING_VIOLET_POWER.smartDescription": "[gold]Purple Dragon[/gold] Attacks deal [blue]{Amount}[/blue] more damage per hit.",
+  "TWINDRAGONSMOD-IRON_SHIRT_POWER.title": "Iron Shirt",
+  "TWINDRAGONSMOD-IRON_SHIRT_POWER.description": "At the end of your turn, gain X [gold]Block[/gold].",
+  "TWINDRAGONSMOD-IRON_SHIRT_POWER.smartDescription": "At the end of your turn, gain [blue]{Amount}[/blue] [gold]Block[/gold]."
 }

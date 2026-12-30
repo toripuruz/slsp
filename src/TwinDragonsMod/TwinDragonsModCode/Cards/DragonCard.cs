@@ -4,6 +4,7 @@ using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using TwinDragons.Rules;
 using TwinDragonsMod.TwinDragonsModCode.Character;
 using TwinDragonsMod.TwinDragonsModCode.Extensions;
@@ -46,6 +47,8 @@ public abstract class DragonCard : ConstructedCardModel
             else if (name == V.Energy) WithEnergy(num.Base, num.Delta);
             else if (name == V.Draw) WithCards(num.Base, num.Delta);
             else if (name == V.Force) WithPower<CoiledForcePower>(name, num.Base, num.Delta);
+            else if (name == V.Vulnerable) WithPower<VulnerablePower>(name, num.Base, num.Delta);
+            else if (name == V.Weak) WithPower<WeakPower>(name, num.Base, num.Delta);
             else WithVar(name, num.Base, num.Delta);
         }
 
