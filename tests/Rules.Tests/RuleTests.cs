@@ -111,8 +111,8 @@ public class CardTests
         }), damage: 18, red: 1, blue: 1);
     }
 
-    [Fact] public void InSync() => Check(Use(Balance.InSync), block: 4, red: 1, blue: 1);
-    [Fact] public void InSync_upgraded() => Check(Use(Balance.InSync, upgraded: true), block: 7, red: 1, blue: 1);
+    [Fact] public void InSync() => Check(Use(Balance.InSync), block: 6, red: 1, blue: 1);
+    [Fact] public void InSync_upgraded() => Check(Use(Balance.InSync, upgraded: true), block: 9, red: 1, blue: 1);
     [Fact] public void BackToBack() => Check(Use(Balance.BackToBack, red: 2), block: 8, red: 2, blue: 1);
 
     [Fact]

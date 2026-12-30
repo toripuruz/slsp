@@ -129,15 +129,10 @@ after_fool("sts2-wire/src/emit/names.rs", '        CharacterId::Fool => "Fool",\
 after_fool(T + "potions/all.rs", "        CharacterId::Fool => &PotionKind::V0113_ONLY,\n", "        CharacterId::Twin => &[],\n")
 edit(T + "events/act3_glory.rs", ("C::Regent | C::Fool => 3", "C::Regent | C::Fool | C::Twin => 3"))
 after_fool("sts2-cli/src/sim/scenario/starter.rs", "        fool: None,\n", "        twin: None,\n")
-# カード報酬の下見に使う点数。ほかのキャラと同じくカードの表から出し、連撃の回数だけ足す
+# カード報酬の下見に使う点数。サイレントなどと同じく、カードの表のダメージとブロックだけから出す。
+# 双龍だけ詳しくすると選び方が変わり、キャラどうしを比べられなくなる
 edit("sts2-runai/src/eval/card_stats.rs",
-     ("            CharacterId::Necrobinder,\n        ]\n", "            CharacterId::Necrobinder,\n            CharacterId::Twin,\n        ]\n"),
-     ("    match card_id {\n        // Multi-hit attacks", "    if let Some(c) = sts2_core::twin::card(card_id) {\n"
-      "        o.hits = f64::from(c.var(sts2_core::twin::Var::Hits, upgraded).max(1));\n"
-      "        o.draw = f64::from(c.var(sts2_core::twin::Var::Cards, upgraded));\n"
-      "        o.energy = f64::from(c.var(sts2_core::twin::Var::Energy, upgraded));\n"
-      "        o.scaling = c.var(sts2_core::twin::Var::Power, upgraded) > 0;\n    }\n"
-      "    match card_id {\n        // Multi-hit attacks"))
+     ("            CharacterId::Necrobinder,\n        ]\n", "            CharacterId::Necrobinder,\n            CharacterId::Twin,\n        ]\n"))
 h = T + "cards/colorless/helpers.rs"
 after_fool(h, "        CharacterId::Fool => &POOLS[5],\n", "        CharacterId::Twin => &POOLS[6],\n")
 after_fool(h, "        CharacterId::Fool => &pools[5],\n", "        CharacterId::Twin => &pools[6],\n")

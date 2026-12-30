@@ -14,8 +14,8 @@ public static class Balance
     public const int KiCap = 6;
     public const int StartingHp = 74;
     public const int StartingGold = 99;
-    public const int PendantKi = 1; // 対の龍佩
-    public const int PearlKi = 2;   // 双龍の宝珠
+    public const int PendantKi = 2; // 対の龍佩
+    public const int PearlKi = 3;   // 双龍の宝珠
     public const int HeavyCost = 2; // 「重いカード」とみなすコスト
     public const int EndlessComboHits = 10;
 
@@ -322,7 +322,7 @@ public static class Balance
 
     /// <summary>息合わせ</summary>
     public static readonly CardSpec InSync = new("InSync", Neutral, Skill, Basic, 1,
-        new Vars { [V.Block] = new(4, 7), [V.RedKi] = 1, [V.BlueKi] = 1 },
+        new Vars { [V.Block] = new(6, 9), [V.RedKi] = 1, [V.BlueKi] = 1 },
         async c =>
         {
             await c.GainBlock(c[V.Block]);
