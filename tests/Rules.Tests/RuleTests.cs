@@ -167,6 +167,24 @@ public class CardTests
     }
 
     [Fact]
+    public void YinYangPalm_grows_with_crossings_of_the_whole_combat()
+    {
+        var b = UseAll(Balance.Strike, Balance.Defend);
+        b.EndTurn();
+        (b.Red, b.Blue) = (1, 1);
+        b.Hand = [new SimCard(Balance.YinYangPalm)];
+        b.Play(0);
+        Assert.Equal(6 + 10 + 3, 200 - b.EnemyHp);
+    }
+
+    [Fact]
+    public void Resonance_adds_to_every_purple_hit_after_each_crossing()
+    {
+        var b = UseAll(Balance.Resonance, Balance.Strike, Balance.Defend, Balance.Strike, Balance.TwinDragonPalm);
+        Assert.Equal(6 + 6 + (6 + 2) * 3, 200 - b.EnemyHp);
+    }
+
+    [Fact]
     public void OneBlowCreed_only_helps_heavy_red_attacks() =>
         Assert.Equal(12 + 5 + 6 + 9, 200 - UseAll(Balance.OneBlowCreed, Balance.CoiledPunch, Balance.Strike, Balance.SwallowTriple).EnemyHp);
 

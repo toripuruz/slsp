@@ -267,6 +267,25 @@ public static class Balance
             AfterCard = (p, card) => card.Type == Purple ? p.GainBlock(p.Amount) : Task.CompletedTask,
         }, ki: 1);
 
+    /// <summary>陰陽掌。戦闘が長引くほど重くなる。</summary>
+    public static readonly CardSpec YinYangPalm = new("YinYangPalm", Purple, Attack, Uncommon, 1,
+        new Vars { [V.Damage] = new(10, 12), [V.PerCross] = new(3, 4) },
+        c => c.Attack(c[V.Damage] + c[V.PerCross] * c.CrossingsThisCombat))
+    { RedCost = 1, BlueCost = 1 };
+
+    /// <summary>高まり。共鳴で増え、戦闘が終わるまで残る。</summary>
+    public static readonly PowerSpec RisingViolet = new("RisingVioletPower")
+    {
+        DamageBonus = (amount, card) => card is { Type: Purple, IsAttack: true } ? amount : 0,
+    };
+
+    /// <summary>共鳴</summary>
+    public static readonly CardSpec Resonance = PowerCard("Resonance", Purple, Uncommon, 1, new(1, 2),
+        new("ResonancePower")
+        {
+            AfterCard = (p, card) => card.Crossed ? p.GainPower(RisingViolet, p.Amount) : Task.CompletedTask,
+        }, ki: 1);
+
     /// <summary>紅蒼流転</summary>
     public static readonly CardSpec CrimsonAzureFlow = PowerCard("CrimsonAzureFlow", Purple, Rare, 1, 1,
         new("CrimsonAzureFlowPower")
@@ -331,7 +350,7 @@ public static class Balance
         SwallowTriple, FlowingParry, BlueDragonFlurry, DoublePalm, CalmMind,
         FlowingForm, BlueMastery, EndlessCombo, BlueDragonShadowless,
         TwinDragonPalm, CrimsonAzureCombo, InStride, SpiralThrust,
-        VioletBreath, CrimsonAzureFlow, VioletDragonAscension,
+        YinYangPalm, Resonance, VioletBreath, CrimsonAzureFlow, VioletDragonAscension,
         InSync, BackToBack, AUn,
     ];
 

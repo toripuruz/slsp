@@ -66,5 +66,9 @@
   "TWINDRAGONSMOD-VIOLET_DRAGON_ASCENSION.title": "Violet Dragon: Ascension",
   "TWINDRAGONSMOD-VIOLET_DRAGON_ASCENSION.description": "Deal {Damage:diff()} damage to ALL enemies {Hits:diff()} times.",
   "TWINDRAGONSMOD-A_UN.title": "A-Un",
-  "TWINDRAGONSMOD-A_UN.description": "The first time you [gold]Cross[/gold] each turn, gain {Power:energyIcons()} and draw {Power:diff()} card."
+  "TWINDRAGONSMOD-A_UN.description": "The first time you [gold]Cross[/gold] each turn, gain {Power:energyIcons()} and draw {Power:diff()} card.",
+  "TWINDRAGONSMOD-YIN_YANG_PALM.title": "Yin-Yang Palm",
+  "TWINDRAGONSMOD-YIN_YANG_PALM.description": "Deal {Damage:diff()} damage.\nDeals {PerCross:diff()} more for each time you have [gold]Crossed[/gold] this combat.",
+  "TWINDRAGONSMOD-RESONANCE.title": "Resonance",
+  "TWINDRAGONSMOD-RESONANCE.description": "Whenever you [gold]Cross[/gold], [gold]Purple Dragon[/gold] Attacks deal {Power:diff()} more damage per hit this combat."
 }

@@ -28,5 +28,11 @@
   "TWINDRAGONSMOD-A_UN_POWER.smartDescription": "各ターン最初に[gold]交差[/gold]した時、エナジーを[blue]{Amount}[/blue]得て、カードを[blue]{Amount}[/blue]枚引く。",
   "TWINDRAGONSMOD-COILED_FORCE_POWER.title": "剛勁",
   "TWINDRAGONSMOD-COILED_FORCE_POWER.description": "次に使う[gold]赤龍[/gold]のアタックのダメージがX増える。",
-  "TWINDRAGONSMOD-COILED_FORCE_POWER.smartDescription": "次に使う[gold]赤龍[/gold]のアタックのダメージが[blue]{Amount}[/blue]増える。"
+  "TWINDRAGONSMOD-COILED_FORCE_POWER.smartDescription": "次に使う[gold]赤龍[/gold]のアタックのダメージが[blue]{Amount}[/blue]増える。",
+  "TWINDRAGONSMOD-RESONANCE_POWER.title": "共鳴",
+  "TWINDRAGONSMOD-RESONANCE_POWER.description": "[gold]交差[/gold]するたび、[gold]高まり[/gold]をX得る。",
+  "TWINDRAGONSMOD-RESONANCE_POWER.smartDescription": "[gold]交差[/gold]するたび、[gold]高まり[/gold]を[blue]{Amount}[/blue]得る。",
+  "TWINDRAGONSMOD-RISING_VIOLET_POWER.title": "高まり",
+  "TWINDRAGONSMOD-RISING_VIOLET_POWER.description": "[gold]紫龍[/gold]のアタックの1回ごとのダメージがX増える。",
+  "TWINDRAGONSMOD-RISING_VIOLET_POWER.smartDescription": "[gold]紫龍[/gold]のアタックの1回ごとのダメージが[blue]{Amount}[/blue]増える。"
 }

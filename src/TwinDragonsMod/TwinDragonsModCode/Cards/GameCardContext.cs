@@ -15,6 +15,7 @@ internal class GameCardState(DragonCard card) : ICardState
     public int this[string var] => Card.DynamicVars[var].IntValue;
     public int Ki(KiColor color) => KiActions.Amount(Card.Owner, color);
     public int CrossingsThisTurn => KiActions.CrossingsThisTurn(Card.Owner);
+    public int CrossingsThisCombat => KiActions.CrossingsThisCombat(Card.Owner);
     public int OtherAttacksThisTurn => KiActions.AttacksThisTurn(Card.Owner, except: Card);
 }
 

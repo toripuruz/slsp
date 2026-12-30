@@ -28,5 +28,11 @@
   "TWINDRAGONSMOD-A_UN_POWER.smartDescription": "The first time you [gold]Cross[/gold] each turn, gain [blue]{Amount}[/blue] Energy and draw [blue]{Amount}[/blue] card(s).",
   "TWINDRAGONSMOD-COILED_FORCE_POWER.title": "Coiled Force",
   "TWINDRAGONSMOD-COILED_FORCE_POWER.description": "Your next [gold]Red Dragon[/gold] Attack deals X more damage.",
-  "TWINDRAGONSMOD-COILED_FORCE_POWER.smartDescription": "Your next [gold]Red Dragon[/gold] Attack deals [blue]{Amount}[/blue] more damage."
+  "TWINDRAGONSMOD-COILED_FORCE_POWER.smartDescription": "Your next [gold]Red Dragon[/gold] Attack deals [blue]{Amount}[/blue] more damage.",
+  "TWINDRAGONSMOD-RESONANCE_POWER.title": "Resonance",
+  "TWINDRAGONSMOD-RESONANCE_POWER.description": "Whenever you [gold]Cross[/gold], gain X [gold]Rising Violet[/gold].",
+  "TWINDRAGONSMOD-RESONANCE_POWER.smartDescription": "Whenever you [gold]Cross[/gold], gain [blue]{Amount}[/blue] [gold]Rising Violet[/gold].",
+  "TWINDRAGONSMOD-RISING_VIOLET_POWER.title": "Rising Violet",
+  "TWINDRAGONSMOD-RISING_VIOLET_POWER.description": "[gold]Purple Dragon[/gold] Attacks deal X more damage per hit.",
+  "TWINDRAGONSMOD-RISING_VIOLET_POWER.smartDescription": "[gold]Purple Dragon[/gold] Attacks deal [blue]{Amount}[/blue] more damage per hit."
 }

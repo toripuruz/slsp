@@ -66,5 +66,9 @@
   "TWINDRAGONSMOD-VIOLET_DRAGON_ASCENSION.title": "紫龍・天衝",
   "TWINDRAGONSMOD-VIOLET_DRAGON_ASCENSION.description": "敵全体に{Damage:diff()}ダメージを{Hits:diff()}回与える。",
   "TWINDRAGONSMOD-A_UN.title": "阿吽",
-  "TWINDRAGONSMOD-A_UN.description": "各ターン最初に[gold]交差[/gold]した時、{Power:energyIcons()}を得て、カードを{Power:diff()}枚引く。"
+  "TWINDRAGONSMOD-A_UN.description": "各ターン最初に[gold]交差[/gold]した時、{Power:energyIcons()}を得て、カードを{Power:diff()}枚引く。",
+  "TWINDRAGONSMOD-YIN_YANG_PALM.title": "陰陽掌",
+  "TWINDRAGONSMOD-YIN_YANG_PALM.description": "{Damage:diff()}ダメージを与える。\nこの戦闘で[gold]交差[/gold]した回数1回につき、ダメージ+{PerCross:diff()}。",
+  "TWINDRAGONSMOD-RESONANCE.title": "共鳴",
+  "TWINDRAGONSMOD-RESONANCE.description": "[gold]交差[/gold]するたび、この戦闘中、[gold]紫龍[/gold]のアタックの1回ごとのダメージ+{Power:diff()}。"
 }

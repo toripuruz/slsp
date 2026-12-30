@@ -168,7 +168,7 @@ public sealed class Game
         return new JsonObject
         {
             ["name"] = CardText.PowerName(p),
-            ["type"] = (card?.Type ?? DragonType.Red).ToString().ToLowerInvariant(),
+            ["type"] = (card?.Type ?? (p.Spec == Balance.RisingViolet ? DragonType.Purple : DragonType.Red)).ToString().ToLowerInvariant(),
             ["amount"] = p.Amount,
             ["text"] = text,
         };
@@ -183,7 +183,8 @@ public sealed class Game
         ["cost"] = c.Cost,
         ["redCost"] = c.Spec.RedCost,
         ["blueCost"] = c.Spec.BlueCost,
-        ["text"] = CardText.Description(c),
+        ["text"] = CardText.Description(c)
+            + (b != null && c.Spec.Vars.ContainsKey(V.PerCross) ? $"（今+{c.Var(V.PerCross) * b.Cross.Total}）" : ""),
         ["tags"] = (c.Spec.Kind == SpecKind.Power ? " ・ パワー" : "") + (c.Spec.Retain ? " ・ 保留" : "") + (c.Spec.Exhaust ? " ・ 廃棄" : ""),
         ["rare"] = c.Spec.Rarity.ToString().ToLowerInvariant(),
         ["upgraded"] = c.Upgraded,

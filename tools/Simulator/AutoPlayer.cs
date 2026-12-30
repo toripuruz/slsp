@@ -79,7 +79,7 @@ public static class AutoPlayer
 
     private static string Key(Battle b) =>
         string.Join(',', b.Hand.Select(c => $"{c.Spec.Name}{c.Upgraded}{c.Growth}{c.Discount}").Order())
-        + $"|{b.Hp}|{b.AttacksThisTurn}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{LastColor(b)}";
+        + $"|{b.Hp}|{b.AttacksThisTurn}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{b.Cross.Total}|{LastColor(b)}";
 
     // 交差は「次に何色を使うと成立するか」だけが先の結果に影響する
     private static bool LastColor(Battle b) => b.Cross.Clone().Record(b.Turn, DragonType.Red);
@@ -115,6 +115,8 @@ public static class AutoPlayer
         [Balance.FlowingForm.Power!] = 4,
         [Balance.BlueMastery.Power!] = 3.5,
         [Balance.EndlessCombo.Power!] = 0.45,
+        [Balance.Resonance.Power!] = 5,
+        [Balance.RisingViolet] = 2.5,
         [Balance.VioletBreath.Power!] = 0.8,
         [Balance.CrimsonAzureFlow.Power!] = 4,
         [Balance.AUn.Power!] = 6,

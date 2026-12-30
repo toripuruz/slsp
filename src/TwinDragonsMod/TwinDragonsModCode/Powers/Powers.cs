@@ -14,6 +14,8 @@ public sealed class UnyieldingPower() : DragonPower(Balance.Unyielding.Power!);
 public sealed class FlowingFormPower() : DragonPower(Balance.FlowingForm.Power!);
 public sealed class BlueMasteryPower() : DragonPower(Balance.BlueMastery.Power!);
 public sealed class EndlessComboPower() : DragonPower(Balance.EndlessCombo.Power!);
+public sealed class ResonancePower() : DragonPower(Balance.Resonance.Power!);
+public sealed class RisingVioletPower() : DragonPower(Balance.RisingViolet);
 public sealed class VioletBreathPower() : DragonPower(Balance.VioletBreath.Power!);
 public sealed class CrimsonAzureFlowPower() : DragonPower(Balance.CrimsonAzureFlow.Power!);
 public sealed class AUnPower() : DragonPower(Balance.AUn.Power!);
@@ -31,6 +33,8 @@ public static class DragonPowers
         [Balance.FlowingForm.Power!] = Apply<FlowingFormPower>,
         [Balance.BlueMastery.Power!] = Apply<BlueMasteryPower>,
         [Balance.EndlessCombo.Power!] = Apply<EndlessComboPower>,
+        [Balance.Resonance.Power!] = Apply<ResonancePower>,
+        [Balance.RisingViolet] = Apply<RisingVioletPower>,
         [Balance.VioletBreath.Power!] = Apply<VioletBreathPower>,
         [Balance.CrimsonAzureFlow.Power!] = Apply<CrimsonAzureFlowPower>,
         [Balance.AUn.Power!] = Apply<AUnPower>,

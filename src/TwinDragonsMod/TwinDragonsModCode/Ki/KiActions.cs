@@ -32,6 +32,9 @@ public static class KiActions
     public static int CrossingsThisTurn(Player player) =>
         player.PlayerCombatState is { } state ? Trackers[state]!.CountOn(state.TurnNumber) : 0;
 
+    public static int CrossingsThisCombat(Player player) =>
+        player.PlayerCombatState is { } state ? Trackers[state]!.Total : 0;
+
     public static void RecordPlay(CardPlay play, DragonType type)
     {
         if (play.Player.PlayerCombatState is { } state)

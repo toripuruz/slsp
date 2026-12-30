@@ -51,6 +51,16 @@ public sealed class CrimsonAzureCombo : DragonCard
     public CrimsonAzureCombo() : base(Balance.CrimsonAzureCombo) => WithTip(DragonKeywords.Crossing);
 }
 
+public sealed class YinYangPalm : DragonCard
+{
+    public YinYangPalm() : base(Balance.YinYangPalm) => WithTip(DragonKeywords.Crossing);
+}
+
+public sealed class Resonance : DragonCard
+{
+    public Resonance() : base(Balance.Resonance) => WithTip(DragonKeywords.Crossing);
+}
+
 public sealed class CrimsonAzureFlow : DragonCard
 {
     public CrimsonAzureFlow() : base(Balance.CrimsonAzureFlow) => WithTip(DragonKeywords.Crossing);

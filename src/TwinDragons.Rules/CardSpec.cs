@@ -50,6 +50,8 @@ public static class V
     /// <summary>発勁や条件達成で増える量。</summary>
     public const string Bonus = "Bonus";
     public const string PerKi = "PerKi";
+    /// <summary>この戦闘で交差した回数ごとに増えるダメージ。</summary>
+    public const string PerCross = "PerCross";
     public const string RedKi = "RedKi";
     public const string BlueKi = "BlueKi";
     public const string Energy = "Energy";
@@ -71,6 +73,7 @@ public interface ICardState
     int this[string var] { get; }
     int Ki(KiColor color);
     int CrossingsThisTurn { get; }
+    int CrossingsThisCombat { get; }
     /// <summary>このターンに使った他のアタックの枚数。今使っているカードは数えない。</summary>
     int OtherAttacksThisTurn { get; }
 }

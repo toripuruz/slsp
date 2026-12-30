@@ -25,6 +25,9 @@ public sealed class CrossTracker
     private DragonType? _last;
     private int _count;
 
+    /// <summary>この戦闘で交差した回数。</summary>
+    public int Total { get; private set; }
+
     public int CountOn(int turn) => turn == _turn ? _count : 0;
 
     /// <returns>今回のカードで交差したらtrue。リプレイの2回目以降はfirstInSeriesをfalseにする。</returns>
@@ -40,7 +43,11 @@ public sealed class CrossTracker
 
         var crossed = _last != null && _last != type;
         _last = type;
-        if (crossed) _count++;
+        if (crossed)
+        {
+            _count++;
+            Total++;
+        }
         return crossed;
     }
 
