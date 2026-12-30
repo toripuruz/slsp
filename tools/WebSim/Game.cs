@@ -5,7 +5,7 @@ using TwinDragons.Simulator;
 namespace TwinDragons.Web;
 
 /// <summary>
-/// 1回の挑戦。連戦はカードを増やしながら5戦、練習は決まったデッキで1戦。
+/// 1回の挑戦。連戦はカードを増やしながら5戦(戦闘の後は回復せず、休憩所で回復か強化を選ぶ)、練習は決まったデッキで1戦。
 /// 同じ乱数の種と同じ操作からは必ず同じ結果になるので、画面側は操作だけを保存して続きから再開できる。
 /// </summary>
 public sealed class Game
@@ -18,7 +18,12 @@ public sealed class Game
         Scenarios.Mob with { Hp = 72, Attacks = [(4, 3), (13, 1), (9, 1)], Ramp = 1 },
         Scenarios.Boss,
     ];
-    private const int HealAfterFight = 15;
+    /// <summary>本編の休憩所と同じく、最大HPの30%。</summary>
+    private const int RestHeal = Balance.StartingHp * 30 / 100;
+    /// <summary>この番号の戦闘の前に休憩所がある。エリートとボスの直前。</summary>
+    private static readonly int[] RestBefore = [2, 4];
+    /// <summary>1勝ごとにカードを選ぶ回数。5戦でボス前のデッキに近づけるため、本編より多い。</summary>
+    private const int PicksPerWin = 2;
 
     private readonly bool _isRun;
     private readonly EnemyPlan[] _enemies;
@@ -30,7 +35,8 @@ public sealed class Game
     private int _fight;
     private int _hp = Balance.StartingHp;
     private List<CardSpec> _rewards = [];
-    private string _phase = "battle"; // battle, reward, won, lost
+    private int _picksLeft;
+    private string _phase = "battle"; // battle, reward, rest, won, lost
 
     public Game(string deck, string enemy, int seed)
     {
@@ -87,10 +93,13 @@ public sealed class Game
             _phase = "won";
             return;
         }
-        _hp = Math.Min(Balance.StartingHp, _hp + HealAfterFight);
-        _rewards = [.. _rng.Shuffled(Balance.All.Where(s => s.Rarity != SpecRarity.Basic)).Take(3)];
+        _picksLeft = PicksPerWin;
         _phase = "reward";
+        OfferCards();
     }
+
+    private void OfferCards() =>
+        _rewards = [.. _rng.Shuffled(Balance.All.Where(s => s.Rarity != SpecRarity.Basic)).Take(3)];
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
@@ -101,12 +110,23 @@ public sealed class Game
     {
         if (_phase != "reward" || index >= _rewards.Count) return;
         if (index >= 0) _deck.Add(new SimCard(_rewards[index]));
+        if (--_picksLeft > 0) OfferCards();
+        else if (RestBefore.Contains(_fight + 1)) _phase = "rest";
+        else NextFight();
+    }
+
+    public void Rest()
+    {
+        if (_phase != "rest") return;
+        _notes.Add($"休憩所 回復 HP{_hp}→{Math.Min(Balance.StartingHp, _hp + RestHeal)}");
+        _hp = Math.Min(Balance.StartingHp, _hp + RestHeal);
         NextFight();
     }
 
     public void UpgradeCard(int index)
     {
-        if (_phase != "reward" || index < 0 || index >= _deck.Count || _deck[index].Upgraded) return;
+        if (_phase != "rest" || index < 0 || index >= _deck.Count || _deck[index].Upgraded) return;
+        _notes.Add($"休憩所 {CardText.Name(_deck[index])}を強化 HP{_hp}");
         _deck[index] = _deck[index] with { Upgraded = true };
         NextFight();
     }
@@ -126,11 +146,13 @@ public sealed class Game
         {
             ["phase"] = _phase,
             ["isRun"] = _isRun,
+            ["picksLeft"] = _picksLeft,
+            ["restHeal"] = Math.Min(RestHeal, Balance.StartingHp - _hp),
             ["fight"] = _fight,
             ["fights"] = _enemies.Length,
             ["turn"] = b.Turn,
             ["maxHp"] = Balance.StartingHp,
-            ["hp"] = Math.Max(0, _phase is "reward" ? _hp : b.Hp),
+            ["hp"] = Math.Max(0, _phase is "reward" or "rest" ? _hp : b.Hp),
             ["block"] = b.Block,
             ["energy"] = b.Energy,
             ["maxEnergy"] = Battle.EnergyPerTurn,

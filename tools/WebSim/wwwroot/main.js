@@ -90,6 +90,7 @@ function draw() {
   $('undoBtn').disabled = !s.canUndo;
   $('deckBtn').textContent = `山${s.draw} 捨${s.discard}`;
   if (s.phase === 'reward') showReward();
+  if (s.phase === 'rest') showRest();
   if (s.phase === 'won' || s.phase === 'lost') showResult();
 }
 
@@ -138,12 +139,24 @@ const cardHtml = (c, tag = 'button', attrs = '', text = c.text) =>
   `<${tag} class="card ${c.type}" ${attrs}><strong>${esc(c.name)}</strong><small>${esc(c.typeName)} ・ コスト${esc(costOf(c))}${esc(c.tags)}</small><br>${rich(text)}</${tag}>`;
 
 function showReward() {
-  show(`<h1>勝ち！</h1><p>HPが15回復して${state.hp}になりました。1枚もらうか、デッキの1枚を強化します。</p>
+  show(`<h1>勝ち！</h1><p>残りHP ${state.hp}/${state.maxHp}。戦闘の後は回復しません。欲しいカードを選んでください（あと${state.picksLeft}回）。</p>
     <div class="list">${state.rewards.map(c => cardHtml(c, 'button', 'data-r')).join('')}</div>
-    <button class="sub" data-up>代わりにデッキの1枚を強化する</button><button class="sub" data-skip>何ももらわずに進む</button>`, {
+    <button class="sub" data-deck>今のデッキを見る</button><button class="sub" data-skip>何ももらわない</button>`, {
     '[data-r]': i => { hide(); act('take', i); },
     '[data-skip]': () => { hide(); act('take', -1); },
+    '[data-deck]': showDeck,
+  });
+}
+
+function showRest() {
+  const next = state.fight + 1 === state.fights - 1 ? 'ボス' : 'エリート';
+  show(`<h1>休憩所</h1><p>残りHP ${state.hp}/${state.maxHp}。次は${next}です。どちらか1つを選びます。</p>
+    <button class="big" data-rest>休む（HPを${state.restHeal}回復）</button>
+    <button class="big" data-up>鍛える（カードを1枚強化）</button>
+    <button class="sub" data-deck>今のデッキを見る</button>`, {
+    '[data-rest]': () => { hide(); act('rest'); },
     '[data-up]': showUpgrade,
+    '[data-deck]': showDeck,
   });
 }
 
@@ -152,9 +165,9 @@ function showUpgrade() {
     .filter((x, n, all) => all.findIndex(y => y.c.name === x.c.name) === n);
   show(`<h1>強化する</h1><p>強化した後の効果を表示しています。</p>
     <div class="list">${cards.map(x => cardHtml(x.c, 'button', 'data-u', x.c.upgradedText)).join('')}</div>
-    <button class="sub" data-back>報酬に戻る</button>`, {
+    <button class="sub" data-back>休憩所に戻る</button>`, {
     '[data-u]': n => { hide(); act('upgrade', cards[n].i); },
-    '[data-back]': showReward,
+    '[data-back]': showRest,
   });
 }
 
@@ -183,16 +196,16 @@ function showResult() {
 }
 
 function showMenu() {
-  const going = state && log && state.phase === 'battle';
+  const going = state && log && ['battle', 'reward', 'rest'].includes(state.phase);
   const row = (key, items, cls) => `<div class="row ${cls}" data-row="${key}">${items.map(x => `<button data-pick="${key}" data-v="${x}" aria-pressed="${practice[key] === x}">${x}</button>`).join('')}</div>`;
   show(`<h1>双龍の稽古場</h1>
     <p>重い一撃の赤龍、連撃の青龍、二つを合わせる紫龍。3つの戦い方を試せます。</p>
     ${going ? '<button class="big" data-go>続きから</button>' : ''}
-    <button class="${going ? 'sub' : 'big'}" data-run>連戦を始める（5戦、カードが増える）</button>
+    <button class="${going ? 'sub' : 'big'}" data-run>連戦を始める（5戦、休憩所2回）</button>
     <h2>練習</h2>${row('deck', ['初期', '赤龍', '青龍', '紫龍'], '')}${row('enemy', ['雑魚', 'エリート', 'ボス'], 'three')}
     <button class="sub" data-train>この組み合わせで1戦</button>
     <p id="notes">敵の強さは本編の1層が目安で、固有の能力はありません。途中でやめても、続きから遊べます。</p>`, {
-    '[data-go]': hide,
+    '[data-go]': () => { hide(); draw(); },
     '[data-run]': () => start('', ''),
     '[data-train]': () => start(practice.deck, practice.enemy),
     '[data-pick]': (_, el) => { practice[el.dataset.pick] = el.dataset.v; store.save(); showMenu(); },
@@ -211,6 +224,7 @@ const showHelp = () => show(`<h1>遊び方</h1><ul>
   <li><b>弱体</b>：受けるアタックのダメージが1.5倍になります。<b>脱力</b>：与えるアタックのダメージが0.75倍になります。</li>
   <li><b>廃棄</b>：使うと、この戦闘ではもう出てきません。</li>
   <li><b>保留</b>：ターンが終わっても手札に残ります。</li>
+  <li><b>連戦</b>では、戦闘の後に回復しません。エリートとボスの前に休憩所があり、回復か強化のどちらかを選びます。</li>
   <li><b>盾</b>（ブロック）は敵の攻撃を防ぎ、次の自分のターンに消えます。</li>
   <li>金色に縁取られたカードは、追加の効果が出る状態です。</li></ul>
   <button class="big" data-x>閉じる</button>`, { '[data-x]': () => state ? hide() : showMenu() });
@@ -218,7 +232,7 @@ const showHelp = () => show(`<h1>遊び方</h1><ul>
 const showDeck = () => show(`<h1>デッキ</h1><p>${state.deck.length}枚</p><div class="list">${state.deck
   .filter((c, i, a) => a.findIndex(y => y.name === c.name) === i)
   .map(c => cardHtml({ ...c, name: `${c.name} ×${state.deck.filter(y => y.name === c.name).length}` }, 'div')).join('')}</div>
-  <button class="big" data-x>閉じる</button>`, { '[data-x]': hide });
+  <button class="big" data-x>閉じる</button>`, { '[data-x]': () => { hide(); if (state.phase === 'reward') showReward(); if (state.phase === 'rest') showRest(); } });
 
 $('menuBtn').addEventListener('click', showMenu);
 $('helpBtn').addEventListener('click', showHelp);
