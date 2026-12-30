@@ -191,7 +191,7 @@ function showMenu() {
     <button class="${going ? 'sub' : 'big'}" data-run>連戦を始める（5戦、カードが増える）</button>
     <h2>練習</h2>${row('deck', ['初期', '赤龍', '青龍', '紫龍'], '')}${row('enemy', ['雑魚', 'エリート', 'ボス'], 'three')}
     <button class="sub" data-train>この組み合わせで1戦</button>
-    <p id="notes">敵は仮のもので、本編とは違います。途中でやめても、続きから遊べます。</p>`, {
+    <p id="notes">敵の強さは本編の1層が目安で、固有の能力はありません。途中でやめても、続きから遊べます。</p>`, {
     '[data-go]': hide,
     '[data-run]': () => start('', ''),
     '[data-train]': () => start(practice.deck, practice.enemy),

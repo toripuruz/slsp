@@ -2,12 +2,14 @@ using TwinDragons.Rules;
 
 namespace TwinDragons.Simulator;
 
-/// <summary>試すための敵とデッキ。敵は本編のデータではなく、強さの目安として作ったもの。</summary>
+/// <summary>試すための敵とデッキ。敵は本編の1層を目安に作ったもので、固有の能力は入れていない。</summary>
 public static class Scenarios
 {
     public static readonly EnemyPlan Mob = new("雑魚", 48, [(7, 1), (11, 1), (5, 2)]);
-    public static readonly EnemyPlan Elite = new("エリート", 95, [(9, 1), (15, 1), (6, 3)], Ramp: 2);
-    public static readonly EnemyPlan Boss = new("ボス", 190, [(12, 1), (0, 0), (18, 1), (5, 4)], Ramp: 3);
+    /// <summary>本編のByrdonis(HP81〜84、16の一撃か3×3、毎ターン筋力+1)が目安。実際の戦闘は平均4〜5ターン。</summary>
+    public static readonly EnemyPlan Elite = new("エリート", 90, [(16, 1), (3, 3)], Ramp: 2);
+    /// <summary>本編のVantomの攻撃の順番。HPは173だが、最初の8回を1ダメージに抑える能力の分を足した。実際の戦闘は平均8.4ターン。</summary>
+    public static readonly EnemyPlan Boss = new("ボス", 190, [(7, 1), (6, 2), (26, 1), (0, 0)], Ramp: 2);
     public static readonly EnemyPlan[] Enemies = [Mob, Elite, Boss];
 
     /// <summary>初期デッキに、その軸のカードを8枚足したもの。中盤のデッキの目安。</summary>

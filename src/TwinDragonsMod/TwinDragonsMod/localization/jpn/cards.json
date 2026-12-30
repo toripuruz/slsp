@@ -70,5 +70,5 @@
   "TWINDRAGONSMOD-YIN_YANG_PALM.title": "陰陽掌",
   "TWINDRAGONSMOD-YIN_YANG_PALM.description": "{Damage:diff()}ダメージを与える。\nこの戦闘で[gold]交差[/gold]した回数1回につき、ダメージ+{PerCross:diff()}。",
   "TWINDRAGONSMOD-RESONANCE.title": "共鳴",
-  "TWINDRAGONSMOD-RESONANCE.description": "[gold]交差[/gold]するたび、この戦闘中、[gold]紫龍[/gold]のアタックの1回ごとのダメージ+{Power:diff()}。"
+  "TWINDRAGONSMOD-RESONANCE.description": "[gold]紫龍[/gold]のアタックの1回ごとのダメージが{Bonus:diff()}増える。\nこの戦闘中、[gold]交差[/gold]するたびにさらに{Power:diff()}増える。"
 }

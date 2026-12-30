@@ -103,12 +103,12 @@ public class CardTests
     [Fact]
     public void Combo_refunds_ki_only_after_crossing()
     {
-        Check(Use(Balance.CrimsonAzureCombo, 1, 1), damage: 14);
+        Check(Use(Balance.CrimsonAzureCombo, 1, 1), damage: 18);
         Check(Use(Balance.CrimsonAzureCombo, 1, 1, setup: b =>
         {
             b.Cross.Record(b.Turn, Red);
             b.Cross.Record(b.Turn, Blue);
-        }), damage: 14, red: 1, blue: 1);
+        }), damage: 18, red: 1, blue: 1);
     }
 
     [Fact] public void InSync() => Check(Use(Balance.InSync), block: 4, red: 1, blue: 1);
@@ -174,14 +174,14 @@ public class CardTests
         (b.Red, b.Blue) = (1, 1);
         b.Hand = [new SimCard(Balance.YinYangPalm)];
         b.Play(0);
-        Assert.Equal(6 + 10 + 3, 200 - b.EnemyHp);
+        Assert.Equal(6 + 14 + 3, 200 - b.EnemyHp);
     }
 
     [Fact]
-    public void Resonance_adds_to_every_purple_hit_after_each_crossing()
+    public void Resonance_helps_at_once_and_grows_with_each_crossing()
     {
         var b = UseAll(Balance.Resonance, Balance.Strike, Balance.Defend, Balance.Strike, Balance.TwinDragonPalm);
-        Assert.Equal(6 + 6 + (6 + 2) * 3, 200 - b.EnemyHp);
+        Assert.Equal(6 + 6 + (6 + 3 + 2) * 3, 200 - b.EnemyHp);
     }
 
     [Fact]

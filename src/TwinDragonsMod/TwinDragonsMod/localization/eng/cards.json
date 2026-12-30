@@ -70,5 +70,5 @@
   "TWINDRAGONSMOD-YIN_YANG_PALM.title": "Yin-Yang Palm",
   "TWINDRAGONSMOD-YIN_YANG_PALM.description": "Deal {Damage:diff()} damage.\nDeals {PerCross:diff()} more for each time you have [gold]Crossed[/gold] this combat.",
   "TWINDRAGONSMOD-RESONANCE.title": "Resonance",
-  "TWINDRAGONSMOD-RESONANCE.description": "Whenever you [gold]Cross[/gold], [gold]Purple Dragon[/gold] Attacks deal {Power:diff()} more damage per hit this combat."
+  "TWINDRAGONSMOD-RESONANCE.description": "[gold]Purple Dragon[/gold] Attacks deal {Bonus:diff()} more damage per hit.\nThis increases by {Power:diff()} whenever you [gold]Cross[/gold] this combat."
 }

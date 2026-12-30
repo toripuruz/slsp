@@ -234,7 +234,7 @@ public static class Balance
 
     /// <summary>紅蒼連打</summary>
     public static readonly CardSpec CrimsonAzureCombo = new("CrimsonAzureCombo", Purple, Attack, Common, 1,
-        new Vars { [V.Damage] = new(7, 9), [V.Hits] = 2, [V.RedKi] = 1, [V.BlueKi] = 1 },
+        new Vars { [V.Damage] = new(9, 11), [V.Hits] = 2, [V.RedKi] = 1, [V.BlueKi] = 1 },
         async c =>
         {
             await c.Attack(c[V.Damage], c[V.Hits]);
@@ -269,7 +269,7 @@ public static class Balance
 
     /// <summary>陰陽掌。戦闘が長引くほど重くなる。</summary>
     public static readonly CardSpec YinYangPalm = new("YinYangPalm", Purple, Attack, Uncommon, 1,
-        new Vars { [V.Damage] = new(10, 12), [V.PerCross] = new(3, 4) },
+        new Vars { [V.Damage] = new(14, 17), [V.PerCross] = new(3, 4) },
         c => c.Attack(c[V.Damage] + c[V.PerCross] * c.CrossingsThisCombat))
     { RedCost = 1, BlueCost = 1 };
 
@@ -279,12 +279,20 @@ public static class Balance
         DamageBonus = (amount, card) => card is { Type: Purple, IsAttack: true } ? amount : 0,
     };
 
-    /// <summary>共鳴</summary>
-    public static readonly CardSpec Resonance = PowerCard("Resonance", Purple, Uncommon, 1, new(1, 2),
-        new("ResonancePower")
+    private static readonly PowerSpec ResonancePower = new("ResonancePower")
+    {
+        AfterCard = (p, card) => card.Crossed ? p.GainPower(RisingViolet, p.Amount) : Task.CompletedTask,
+    };
+
+    /// <summary>共鳴。本編の戦闘は8ターン前後で終わるので、使ったターンから効くようにしてある。</summary>
+    public static readonly CardSpec Resonance = new("Resonance", Purple, Power, Uncommon, 1,
+        new Vars { [V.Bonus] = new(3, 5), [V.Power] = 1 },
+        async c =>
         {
-            AfterCard = (p, card) => card.Crossed ? p.GainPower(RisingViolet, p.Amount) : Task.CompletedTask,
-        }, ki: 1);
+            await c.GainPower(RisingViolet, c[V.Bonus]);
+            await c.GainPower(ResonancePower, c[V.Power]);
+        })
+    { Power = ResonancePower, RedCost = 1, BlueCost = 1 };
 
     /// <summary>紅蒼流転</summary>
     public static readonly CardSpec CrimsonAzureFlow = PowerCard("CrimsonAzureFlow", Purple, Rare, 1, 1,
