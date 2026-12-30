@@ -112,6 +112,30 @@ fn play(state: &mut CombatState, target: Option<CreatureUid>) -> EffectResult {
             let bonus = if spend(state, Dragon::Blue, v(Var::Hakkei)) { v(Var::Bonus) } else { 0 };
             draw(state, v(Var::Cards) + bonus);
         }
+        C::TdIronWall => {
+            let bonus = if spend(state, Dragon::Red, v(Var::Hakkei)) { v(Var::Bonus) } else { 0 };
+            block(state, blk + bonus);
+        }
+        C::TdImmovable => {
+            block(state, blk);
+            twin::gain_power(state, Pow::CoiledForce, v(Var::Force));
+        }
+        C::TdGlidingStep => {
+            let attacks = sts2_core::cards::CardType::Attack.index();
+            let others = i32::try_from(state.player.cards_played_this_turn[attacks]).unwrap_or(0);
+            for _ in 0..v(Var::Hits) + v(Var::Bonus) * others {
+                block(state, blk);
+            }
+        }
+        C::TdCircleWalk => block(state, blk + v(Var::Bonus) * twin::crossings_this_turn(state)),
+        C::TdTwinDragonGuard | C::TdReadTheFlow => {
+            block(state, blk);
+            draw(state, v(Var::Cards));
+        }
+        C::TdRegroup => {
+            twin::harmony(state);
+            draw(state, v(Var::Cards));
+        }
         C::TdBlueDragonShadowless => {
             // 使い終わったアタックだけが数えられているので、今のカードは入らない
             let attacks = sts2_core::cards::CardType::Attack.index();

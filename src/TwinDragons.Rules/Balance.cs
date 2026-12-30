@@ -431,6 +431,81 @@ public static class Balance
             await c.ApplyVulnerable(c[V.Vulnerable]);
         });
 
+    // ---- 守りと手札を整えるアンコモン ----
+
+    /// <summary>鉄壁</summary>
+    public static readonly CardSpec IronWall = new("IronWall", Red, Skill, Uncommon, 2,
+        new Vars { [V.Block] = new(13, 17), [V.Hakkei] = 2, [V.Bonus] = new(7, 9) },
+        async c =>
+        {
+            var bonus = await c.Hakkei(KiColor.Red) ? c[V.Bonus] : 0;
+            await c.GainBlock(c[V.Block] + bonus);
+        })
+    { IsPrimed = s => s.Ki(KiColor.Red) >= s[V.Hakkei] };
+
+    /// <summary>不動。必要なターンまで持っておける守り。</summary>
+    public static readonly CardSpec Immovable = new("Immovable", Red, Skill, Uncommon, 1,
+        new Vars { [V.Block] = new(7, 10), [V.Force] = new(3, 5) },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.GainPower(CoiledForce, c[V.Force]);
+        })
+    { Retain = true };
+
+    /// <summary>流し足</summary>
+    public static readonly CardSpec GlidingStep = new("GlidingStep", Blue, Skill, Uncommon, 1,
+        new Vars { [V.Block] = new(3, 4), [V.Hits] = 2, [V.Bonus] = 1 },
+        async c =>
+        {
+            var times = c[V.Hits] + c[V.Bonus] * c.OtherAttacksThisTurn;
+            for (var i = 0; i < times; i++) await c.GainBlock(c[V.Block]);
+        });
+
+    /// <summary>払い受け</summary>
+    public static readonly CardSpec DeflectingPalms = new("DeflectingPalms", Blue, Attack, Uncommon, 1,
+        new Vars { [V.Block] = new(6, 8), [V.Damage] = new(3, 4), [V.Hits] = 2 },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.Attack(c[V.Damage], c[V.Hits]);
+        });
+
+    /// <summary>双龍の守り</summary>
+    public static readonly CardSpec TwinDragonGuard = new("TwinDragonGuard", Purple, Skill, Uncommon, 1,
+        new Vars { [V.Block] = new(13, 17), [V.Draw] = 1 },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.Draw(c[V.Draw]);
+        })
+    { RedCost = 1, BlueCost = 1 };
+
+    /// <summary>円環の歩み。気を使わない紫龍のカード。</summary>
+    public static readonly CardSpec CircleWalk = new("CircleWalk", Purple, Skill, Uncommon, 1,
+        new Vars { [V.Block] = new(6, 8), [V.Bonus] = new(4, 5) },
+        c => c.GainBlock(c[V.Block] + c[V.Bonus] * c.CrossingsThisTurn))
+    { IsPrimed = s => s.CrossingsThisTurn > 0 };
+
+    /// <summary>見切り</summary>
+    public static readonly CardSpec ReadTheFlow = new("ReadTheFlow", Neutral, Skill, Uncommon, 1,
+        new Vars { [V.Block] = new(5, 8), [V.Draw] = 2 },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.Draw(c[V.Draw]);
+        });
+
+    /// <summary>仕切り直し</summary>
+    public static readonly CardSpec Regroup = new("Regroup", Neutral, Skill, Uncommon, 0,
+        new Vars { [V.Draw] = new(2, 3) },
+        async c =>
+        {
+            await c.Harmony();
+            await c.Draw(c[V.Draw]);
+        })
+    { Exhaust = true };
+
     private static CardSpec PowerCard(string name, DragonType type, SpecRarity rarity, int cost, Num amount,
         PowerSpec power, int ki = 0, int upgradeCostBy = 0) =>
         new(name, type, Power, rarity, cost, new Vars { [V.Power] = amount }, c => c.GainPower(power, c[V.Power]))
@@ -448,6 +523,7 @@ public static class Balance
         InSync, BackToBack, AUn,
         StraightPunch, RoundhouseKick, LeapBack, SelfDefense, DeepBreath, IronShirt, SecretPill,
         QuakeStomp, IronShoulder, LowSweep, PressurePoints,
+        IronWall, Immovable, GlidingStep, DeflectingPalms, TwinDragonGuard, CircleWalk, ReadTheFlow, Regroup,
     ];
 
     public static readonly IReadOnlyList<CardSpec> StartingDeck =

@@ -172,6 +172,31 @@ public class CardTests
     public void Generic_cards_need_no_ki(string name, int damage, int block) =>
         Check(Use(Balance.All.Single(c => c.Name == name)), damage, block);
 
+    [Fact] public void IronWall() => Check(Use(Balance.IronWall, red: 1), block: 13, red: 1);
+    [Fact] public void IronWall_with_hakkei() => Check(Use(Balance.IronWall, red: 2), block: 20);
+    [Fact] public void DeflectingPalms() => Check(Use(Balance.DeflectingPalms), damage: 6, block: 6);
+    [Fact] public void TwinDragonGuard() => Check(Use(Balance.TwinDragonGuard, 1, 1), block: 13);
+    [Fact] public void ReadTheFlow() => Assert.Equal((5, 2), (Use(Balance.ReadTheFlow).Block, Use(Balance.ReadTheFlow).CardsDrawnByEffects));
+
+    [Fact]
+    public void Immovable_readies_the_next_red_attack()
+    {
+        var b = Use(Balance.Immovable);
+        Assert.Equal((7, 3), (b.Block, Force(b)));
+    }
+
+    [Fact] public void GlidingStep_counts_other_attacks() => Assert.Equal(3 * 4, UseAll(Balance.Strike, Balance.Strike, Balance.GlidingStep).Block);
+    [Fact] public void CircleWalk_counts_crossings() => Assert.Equal(5 + 6 + 4, UseAll(Balance.Strike, Balance.Defend, Balance.CircleWalk).Block);
+
+    [Fact]
+    public void Regroup_is_exhausted()
+    {
+        var b = Use(Balance.Regroup, red: 2);
+        Check(b, red: 2, blue: 1);
+        Assert.Equal(2, b.CardsDrawnByEffects);
+        Assert.Empty(b.Discard);
+    }
+
     [Fact]
     public void SecretPill_gives_energy_and_a_card()
     {

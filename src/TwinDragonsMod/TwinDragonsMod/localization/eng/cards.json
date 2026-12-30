@@ -92,5 +92,21 @@
   "TWINDRAGONSMOD-LOW_SWEEP.title": "Low Sweep",
   "TWINDRAGONSMOD-LOW_SWEEP.description": "Deal {Damage:diff()} damage.\nApply {Weak:diff()} [gold]Weak[/gold].",
   "TWINDRAGONSMOD-PRESSURE_POINTS.title": "Pressure Points",
-  "TWINDRAGONSMOD-PRESSURE_POINTS.description": "Deal {Damage:diff()} damage {Hits:diff()} times.\nApply {Weak:diff()} [gold]Weak[/gold].\nApply {Vulnerable:diff()} [gold]Vulnerable[/gold]."
+  "TWINDRAGONSMOD-PRESSURE_POINTS.description": "Deal {Damage:diff()} damage {Hits:diff()} times.\nApply {Weak:diff()} [gold]Weak[/gold].\nApply {Vulnerable:diff()} [gold]Vulnerable[/gold].",
+  "TWINDRAGONSMOD-IRON_WALL.title": "Iron Wall",
+  "TWINDRAGONSMOD-IRON_WALL.description": "Gain {Block:diff()} [gold]Block[/gold].\n[gold]Hakkei[/gold] {Hakkei:diff()}: Gain {Bonus:diff()} more [gold]Block[/gold].",
+  "TWINDRAGONSMOD-IMMOVABLE.title": "Immovable",
+  "TWINDRAGONSMOD-IMMOVABLE.description": "Gain {Block:diff()} [gold]Block[/gold].\nGain {Force:diff()} [gold]Coiled Force[/gold].",
+  "TWINDRAGONSMOD-GLIDING_STEP.title": "Gliding Step",
+  "TWINDRAGONSMOD-GLIDING_STEP.description": "Gain {Block:diff()} [gold]Block[/gold] {Hits:diff()} times.\nRepeat {Bonus:diff()} more time(s) for each other Attack played this turn.",
+  "TWINDRAGONSMOD-DEFLECTING_PALMS.title": "Deflecting Palms",
+  "TWINDRAGONSMOD-DEFLECTING_PALMS.description": "Gain {Block:diff()} [gold]Block[/gold].\nDeal {Damage:diff()} damage {Hits:diff()} times.",
+  "TWINDRAGONSMOD-TWIN_DRAGON_GUARD.title": "Twin Dragon Guard",
+  "TWINDRAGONSMOD-TWIN_DRAGON_GUARD.description": "Gain {Block:diff()} [gold]Block[/gold].\nDraw {Cards:diff()} card.",
+  "TWINDRAGONSMOD-CIRCLE_WALK.title": "Circle Walk",
+  "TWINDRAGONSMOD-CIRCLE_WALK.description": "Gain {Block:diff()} [gold]Block[/gold].\nGain {Bonus:diff()} more for each time you [gold]Crossed[/gold] this turn.",
+  "TWINDRAGONSMOD-READ_THE_FLOW.title": "Read the Flow",
+  "TWINDRAGONSMOD-READ_THE_FLOW.description": "Gain {Block:diff()} [gold]Block[/gold].\nDraw {Cards:diff()} cards.",
+  "TWINDRAGONSMOD-REGROUP.title": "Regroup",
+  "TWINDRAGONSMOD-REGROUP.description": "[gold]Harmony[/gold].\nDraw {Cards:diff()} cards."
 }

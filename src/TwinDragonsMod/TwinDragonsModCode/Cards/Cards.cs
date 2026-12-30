@@ -99,3 +99,13 @@ public sealed class QuakeStomp() : DragonCard(Balance.QuakeStomp);
 public sealed class IronShoulder() : DragonCard(Balance.IronShoulder);
 public sealed class LowSweep() : DragonCard(Balance.LowSweep);
 public sealed class PressurePoints() : DragonCard(Balance.PressurePoints);
+
+// 守りと手札を整えるカード
+public sealed class IronWall() : DragonCard(Balance.IronWall);
+public sealed class Immovable() : DragonCard(Balance.Immovable);
+public sealed class GlidingStep() : DragonCard(Balance.GlidingStep);
+public sealed class DeflectingPalms() : DragonCard(Balance.DeflectingPalms);
+public sealed class TwinDragonGuard() : DragonCard(Balance.TwinDragonGuard);
+public sealed class CircleWalk() : DragonCard(Balance.CircleWalk);
+public sealed class ReadTheFlow() : DragonCard(Balance.ReadTheFlow);
+public sealed class Regroup() : DragonCard(Balance.Regroup);

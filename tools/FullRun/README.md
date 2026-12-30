@@ -4,13 +4,10 @@
 
 ```sh
 tools/FullRun/setup.sh /tmp/fullrun
-/tmp/fullrun/spire-mentor/sts2-rs/target/release/run_arena sweep \
-  --character twin --seeds 16 --game-version v0.111.0 \
-  --policy heuristic --combat eval-cheap --sims 200 --boss-sims 800 \
-  --record-runs /tmp/fullrun/runs --out /tmp/fullrun/report.jsonl
+tools/FullRun/compare.sh /tmp/fullrun/spire-mentor/sts2-rs/target/release/run_arena /tmp/fullrun/result
 ```
 
-`--character` を `ironclad` や `silent` などに変えると、同じAIで本家のキャラと比べられる。`--policy tiered` は、カードを選ぶ時に模擬戦をして比べる(遅いが、選び方がうまい)。
+`compare.sh` は双龍と本家の5キャラを48回ずつ遊ばせ、1戦ごとの被ダメージと進んだ所を表にする。**`run_arena` をそのまま使って比べてはいけない。** 本家の5キャラだけが学習済みの補助を使うので、双龍が実際よりずっと弱く見える。
 
 | ファイル | 中身 |
 | --- | --- |
@@ -18,7 +15,7 @@ tools/FullRun/setup.sh /tmp/fullrun
 | `port.py` | spire-mentor の決まった版に双龍を足す |
 | `twin_core.rs` / `twin_content.rs` | 気、交差、パワー / カードの効果 |
 | `twin_rules.rs` | C#のシミュレーターが書き出した3000通りの手順で、同じ動きをするか確かめる |
-| `fights.py` | 記録した通しプレイから、戦闘ごとの被ダメージを出す |
+| `compare.sh` / `fights.py` | 同じ条件で通しプレイを回す / 記録から表を作る |
 
 数値は `Balance.cs` から生成するので、二重に直す必要はない。カードの**効果**を変えた時は `twin_content.rs` も直す(直し忘れると `twin_rules.rs` が落ちる)。
 
