@@ -28,6 +28,9 @@ public sealed class CrossTracker
     /// <summary>この戦闘で交差した回数。</summary>
     public int Total { get; private set; }
 
+    /// <summary>この戦闘で使った紫龍のカードの枚数。</summary>
+    public int Purples { get; private set; }
+
     public int CountOn(int turn) => turn == _turn ? _count : 0;
 
     /// <returns>今回のカードで交差したらtrue。リプレイの2回目以降はfirstInSeriesをfalseにする。</returns>
@@ -39,6 +42,7 @@ public sealed class CrossTracker
             _last = null;
             _count = 0;
         }
+        if (firstInSeries && type == DragonType.Purple) Purples++;
         if (!firstInSeries || type is not (DragonType.Red or DragonType.Blue)) return false;
 
         var crossed = _last != null && _last != type;
@@ -51,8 +55,8 @@ public sealed class CrossTracker
         return crossed;
     }
 
-    /// <summary>この後の交差に影響する状態を1つの数にまとめたもの。</summary>
-    public int GetState() => HashCode.Combine(_last, _count, Total);
+    /// <summary>この後の戦闘に影響する状態を1つの数にまとめたもの。</summary>
+    public int GetState() => HashCode.Combine(_last, _count, Total, Purples);
 
     public CrossTracker Clone() => (CrossTracker)MemberwiseClone();
 }

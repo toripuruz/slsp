@@ -52,6 +52,8 @@ public static class V
     public const string PerKi = "PerKi";
     /// <summary>この戦闘で交差した回数ごとに増えるダメージ。</summary>
     public const string PerCross = "PerCross";
+    /// <summary>この戦闘で使った紫龍のカード1枚ごとに増えるダメージ。</summary>
+    public const string PerPurple = "PerPurple";
     public const string RedKi = "RedKi";
     public const string BlueKi = "BlueKi";
     public const string Energy = "Energy";
@@ -78,6 +80,8 @@ public interface ICardState
     int Ki(KiColor color);
     int CrossingsThisTurn { get; }
     int CrossingsThisCombat { get; }
+    /// <summary>この戦闘で使った他の紫龍のカードの枚数。今使っているカードは数えない。</summary>
+    int OtherPurplesThisCombat { get; }
     /// <summary>このターンに使った他のアタックの枚数。今使っているカードは数えない。</summary>
     int OtherAttacksThisTurn { get; }
 }

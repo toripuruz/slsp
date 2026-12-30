@@ -14,7 +14,7 @@ public static class Features
         [Balance.CoiledForce, Balance.RisingViolet, .. Balance.All.Where(c => c.Power != null).Select(c => c.Power!)];
 
     private static readonly int Cards = Balance.All.Count;
-    private const int EnemyLook = 4, Scalars = 24 + 2 * EnemyLook;
+    private const int EnemyLook = 4, Scalars = 25 + 2 * EnemyLook;
     public static readonly int Count = 4 * Cards + 2 * Powers.Length + Scalars;
 
     /// <summary>0でない所だけを並べたもの。</summary>
@@ -88,6 +88,7 @@ public static class Features
         Scalar(b.Blue / 6f);
         Scalar(Math.Min(b.Red, b.Blue) / 6f);
         Scalar(b.Cross.Total / 10f);
+        Scalar(b.Cross.Purples / 10f);
         Scalar(b.EnemyVulnerable / 2f);
         Scalar(b.EnemyWeak / 2f);
         Scalar(growth / 10f);

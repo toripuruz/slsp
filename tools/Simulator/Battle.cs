@@ -252,6 +252,7 @@ public sealed class Battle
         public int Ki(KiColor color) => color == KiColor.Red ? B.Red : B.Blue;
         // 今のカードは、効果が終わるまで数に入らない
         public int CrossingsThisCombat => B.Cross.Total;
+        public int OtherPurplesThisCombat => B.Cross.Purples;
         public int OtherAttacksThisTurn => B.AttacksThisTurn;
 
         public Task Attack(int damage, int hits = 1)

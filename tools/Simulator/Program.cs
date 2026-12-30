@@ -15,6 +15,7 @@ switch (args.FirstOrDefault())
     case "balance" or null: ShowBalance(Number(1, 1000)); break;
     case "cards": ShowCards(Number(1, 1000)); break;
     case "runs": ShowRuns(Number(1, 3000)); break;
+    case "lean": ShowLean(Number(1, 1500)); break;
     case "duel": ShowDuel(Number(1, 2000)); break;
     case "train": Trainer.LoadOrTrain(again: true); break;
     default:
@@ -23,6 +24,7 @@ switch (args.FirstOrDefault())
               balance [戦闘数]   3つの軸のデッキを比べる
               cards [デッキ数]   カードごとの強さと、AIが選ぶ割合を比べる
               runs [回数]        連戦を通しで遊ばせる
+              lean [戦闘数]      1つの軸に寄せるほど強くなるか確かめる
               duel [戦闘数]      AIの強さと速さを確かめる
               train              AIを育て直す(カードの効果の書き方だけを変えた時に使う)
               play [初期|赤龍|青龍|紫龍] [雑魚|エリート|ボス]  自分で戦う
@@ -123,6 +125,31 @@ void ShowCards(int count)
         var inAxis = axes.TryGetValue(type, out var axis) ? Signed(InAxis(axis.Cards, card) - axis.Base) : "";
         Console.WriteLine($"{CardText.Name(new SimCard(card))}\t{type}\t{card.Rarity}\t{Signed(score - score0)}\t{Signed(win - win0)}\t{inAxis}\t"
             + $"{picks.Where(p => p.Offered.Contains(card)).Average(p => p.Taken == card ? 1.0 : 0):P0}");
+    }
+}
+
+// 報酬カードを8枚足したデッキで、そのうち何枚をその軸にするかだけを変える
+void ShowLean(int fights)
+{
+    var net = Trainer.LoadOrTrain();
+    var boss = Scenarios.Boss with { Hp = Scenarios.Boss.Hp * 13 / 10 };
+    int[] counts = [0, 2, 4, 6, 8];
+    Console.WriteLine($"適当に選んだ報酬カード8枚のうち、その軸の枚数ごとの点(100点満点)と勝率。HPを3割増やしたボスと{fights}戦ずつ。");
+    Console.WriteLine("軸\t" + string.Join("\t", counts.Select(n => $"{n}枚")));
+    foreach (var type in new[] { DragonType.Red, DragonType.Blue, DragonType.Purple })
+    {
+        var inside = Runs.Rewards.Where(c => c.Type == type).ToArray();
+        var outside = Runs.Rewards.Where(c => c.Type != type).ToArray();
+        Console.WriteLine(CardText.TypeName(type) + "\t" + string.Join("\t", counts.Select(n =>
+        {
+            var results = Fight(net, fights, i =>
+            {
+                var r = new Random(i);
+                var added = Enumerable.Range(0, 8).Select(j => (j < n ? inside : outside) is var pool ? pool[r.Next(pool.Length)] : null!);
+                return NewBattle([.. added], boss, i, false);
+            });
+            return $"{100 * results.Average(r => Brain.Outcome(r.Won, r.HpLeft)):F1} ({results.Average(r => r.Won ? 1.0 : 0):P0})";
+        })));
     }
 }
 

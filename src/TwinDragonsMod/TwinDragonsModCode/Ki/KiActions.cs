@@ -35,6 +35,10 @@ public static class KiActions
     public static int CrossingsThisCombat(Player player) =>
         player.PlayerCombatState is { } state ? Trackers[state]!.Total : 0;
 
+    /// <summary>使っている途中のカードは、効果が終わってから数に入る。</summary>
+    public static int PurplesThisCombat(Player player) =>
+        player.PlayerCombatState is { } state ? Trackers[state]!.Purples : 0;
+
     public static void RecordPlay(CardPlay play, DragonType type)
     {
         if (play.Player.PlayerCombatState is { } state)

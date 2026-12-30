@@ -135,7 +135,18 @@ public class CardTests
     [Fact] public void PiercingForce_doubles_with_hakkei() => Check(Use(Balance.PiercingForce, red: 3), damage: 28);
     [Fact] public void PiercingForce_plain() => Check(Use(Balance.PiercingForce, red: 2), damage: 14, red: 2);
     [Fact] public void SpiralThrust() => Check(Use(Balance.SpiralThrust, 1, 1), damage: 12);
-    [Fact] public void Ascension() => Check(Use(Balance.VioletDragonAscension, 3, 3), damage: 54, red: 1, blue: 1);
+    [Fact] public void Ascension() => Check(Use(Balance.VioletDragonAscension, 3, 3), damage: 45, red: 1, blue: 1);
+
+    [Fact]
+    public void Purple_finishers_count_other_purple_cards_this_combat()
+    {
+        var b = new Battle(Dummy, [], 74, 6, 1) { Energy = 99 };
+        b.Hand = [.. new[] { Balance.TwinDragonPalm, Balance.InStride, Balance.SpiralThrust, Balance.VioletDragonAscension }.Select(s => new SimCard(s))];
+        for (var i = 0; i < 4; i++) b.Play(0);
+        Assert.Equal(6 * 3 + (4 + 2) * 3 + (15 + 2 * 3) * 3, 200 - b.EnemyHp);
+    }
+
+    [Fact] public void InStride_returns_the_ki_when_even() => Check(Use(Balance.InStride, 2, 2), block: 7, red: 2, blue: 2);
 
     [Fact]
     public void DragonBlood_costs_hp_and_is_exhausted()
@@ -259,11 +270,14 @@ public class CardTests
     [Fact]
     public void CrimsonAzureFlow_works_twice_a_turn()
     {
-        // 赤赤青赤青: 交差は3回、気が増えるのは最初の2回だけ
-        var b = new Battle(Dummy, [], 74, 2, 1) { Energy = 99 };
-        b.Hand = [.. new[] { Balance.CrimsonAzureFlow, Balance.Strike, Balance.Defend, Balance.Strike, Balance.Defend }.Select(s => new SimCard(s))];
-        for (var i = 0; i < 5; i++) b.Play(0);
-        Assert.Equal((1 + 2, 1 + 2, 3), (b.Red, b.Blue, b.CrossTotal));
+        // 双龍掌を3回使って3ずつ払い、戻るのは最初の2回だけ。次のターンはまた戻る
+        var b = new Battle(Dummy, [], 74, 6, 1) { Energy = 99 };
+        b.Hand = [.. new[] { Balance.CrimsonAzureFlow, Balance.TwinDragonPalm, Balance.TwinDragonPalm, Balance.TwinDragonPalm }.Select(s => new SimCard(s))];
+        for (var i = 0; i < 4; i++) b.Play(0);
+        Assert.Equal((6 - 1 - 3 + 2, 6 - 1 - 3 + 2), (b.Red, b.Blue));
+        b.EndTurn();
+        b.Play(0);
+        Assert.Equal((4, 4), (b.Red, b.Blue));
     }
 
     [Fact]

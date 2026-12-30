@@ -244,20 +244,20 @@ public static class Balance
         })
     { RedCost = 1, BlueCost = 1, IsPrimed = s => s.CrossingsThisTurn > 0 };
 
-    /// <summary>二龍の足並み</summary>
+    /// <summary>二龍の足並み。気が赤青同じ数なら、使った分がそのまま戻る。</summary>
     public static readonly CardSpec InStride = new("InStride", Purple, Skill, Common, 0,
-        new Vars { [V.Block] = new(8, 11), [V.Draw] = 1 },
+        new Vars { [V.Block] = new(7, 10) },
         async c =>
         {
             await c.GainBlock(c[V.Block]);
-            await c.Draw(c[V.Draw]);
+            await c.Harmony();
         })
     { RedCost = 1, BlueCost = 1 };
 
-    /// <summary>螺旋突き</summary>
+    /// <summary>螺旋突き。紫龍のカードを使うほど重くなる。</summary>
     public static readonly CardSpec SpiralThrust = new("SpiralThrust", Purple, Attack, Uncommon, 0,
-        new Vars { [V.Damage] = new(4, 5), [V.Hits] = 3 },
-        c => c.Attack(c[V.Damage], c[V.Hits]))
+        new Vars { [V.Damage] = new(4, 5), [V.Hits] = 3, [V.PerPurple] = 1 },
+        c => c.Attack(c[V.Damage] + c[V.PerPurple] * c.OtherPurplesThisCombat, c[V.Hits]))
     { RedCost = 1, BlueCost = 1 };
 
     /// <summary>紫煙の呼吸</summary>
@@ -294,22 +294,28 @@ public static class Balance
         })
     { Power = ResonancePower, RedCost = 1, BlueCost = 1 };
 
-    /// <summary>紅蒼流転</summary>
-    public static readonly CardSpec CrimsonAzureFlow = PowerCard("CrimsonAzureFlow", Purple, Rare, 1, 1,
+    /// <summary>紅蒼流転。紫龍のカードを増やすほど気が足りなくなるのを補う。</summary>
+    public static readonly CardSpec CrimsonAzureFlow = PowerCard("CrimsonAzureFlow", Purple, Rare, 1, new(2, 3),
         new("CrimsonAzureFlowPower")
         {
             AfterCard = async (p, card) =>
             {
-                if (!card.Crossed || p.CrossingsThisTurn > 2) return;
-                await p.GainKi(KiColor.Red, p.Amount);
-                await p.GainKi(KiColor.Blue, p.Amount);
+                if (card.Type != Purple || p.Counter >= p.Amount) return;
+                p.Counter++;
+                await p.GainKi(KiColor.Red, 1);
+                await p.GainKi(KiColor.Blue, 1);
             },
-        }, ki: 1, upgradeCostBy: -1);
+            TurnEnd = p =>
+            {
+                p.Counter = 0;
+                return Task.CompletedTask;
+            },
+        }, ki: 1);
 
-    /// <summary>紫龍・天衝</summary>
+    /// <summary>紫龍・天衝。紫龍に寄せたデッキの決め手。</summary>
     public static readonly CardSpec VioletDragonAscension = new("VioletDragonAscension", Purple, Attack, Rare, 3,
-        new Vars { [V.Damage] = new(18, 23), [V.Hits] = 3 },
-        c => c.Attack(c[V.Damage], c[V.Hits]))
+        new Vars { [V.Damage] = new(15, 19), [V.Hits] = 3, [V.PerPurple] = new(2, 3) },
+        c => c.Attack(c[V.Damage] + c[V.PerPurple] * c.OtherPurplesThisCombat, c[V.Hits]))
     { RedCost = 2, BlueCost = 2, TargetsAll = true };
 
     // ---- 共通 ----

@@ -18,6 +18,7 @@ dotnet run -c Release --project tools/Simulator -- balance        # 3つの軸�
 dotnet run -c Release --project tools/Simulator -- play 紫龍 ボス  # 自分で戦う
 dotnet run -c Release --project tools/Simulator -- cards           # カードごとの強さと、AIが選ぶ割合を比べる
 dotnet run -c Release --project tools/Simulator -- runs            # 5戦の連戦を3000回、カード選びと休憩所も含めて遊ばせる
+dotnet run -c Release --project tools/Simulator -- lean            # 1つの軸に寄せるほど強くなるか確かめる
 dotnet run -c Release --project tools/Simulator -- duel            # AIの強さと速さを確かめる
 ```
 

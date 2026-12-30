@@ -197,7 +197,8 @@ public sealed class Game
         ["redCost"] = c.Spec.RedCost,
         ["blueCost"] = c.Spec.BlueCost,
         ["text"] = CardText.Description(c)
-            + (b != null && c.Spec.Vars.ContainsKey(V.PerCross) ? $"（今+{c.Var(V.PerCross) * b.Cross.Total}）" : ""),
+            + (b != null && c.Spec.Vars.ContainsKey(V.PerCross) ? $"（今+{c.Var(V.PerCross) * b.Cross.Total}）" : "")
+            + (b != null && c.Spec.Vars.ContainsKey(V.PerPurple) ? $"（今+{c.Var(V.PerPurple) * b.Cross.Purples}）" : ""),
         ["tags"] = (c.Spec.Kind == SpecKind.Power ? " ・ パワー" : "") + (c.Spec.Retain ? " ・ 保留" : "") + (c.Spec.Exhaust ? " ・ 廃棄" : ""),
         ["rare"] = c.Spec.Rarity.ToString().ToLowerInvariant(),
         ["upgraded"] = c.Upgraded,

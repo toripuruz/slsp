@@ -66,7 +66,10 @@ public sealed class CrimsonAzureFlow : DragonCard
     public CrimsonAzureFlow() : base(Balance.CrimsonAzureFlow) => WithTip(DragonKeywords.Crossing);
 }
 
-public sealed class InStride() : DragonCard(Balance.InStride);
+public sealed class InStride : DragonCard
+{
+    public InStride() : base(Balance.InStride) => WithTip(DragonKeywords.Harmony);
+}
 public sealed class SpiralThrust() : DragonCard(Balance.SpiralThrust);
 public sealed class VioletBreath() : DragonCard(Balance.VioletBreath);
 public sealed class VioletDragonAscension() : DragonCard(Balance.VioletDragonAscension);
