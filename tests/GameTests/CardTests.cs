@@ -31,34 +31,34 @@ public sealed class CardTests : CombatTestSuite
     private static (int, int) Ki(Player p) => (KiActions.Amount(p, KiColor.Red), KiActions.Amount(p, KiColor.Blue));
 
     [Fact]
-    public async Task Strike_deals_damage_and_gains_red_ki()
+    public async Task Strike_deals_damage_and_gains_no_ki()
     {
         var (damage, player) = await Hit<StrikeTwinDragons>();
         Assert.Equal(6, damage);
-        Assert.Equal((1, 0), Ki(player));
+        Assert.Equal((0, 0), Ki(player));
     }
 
     [Fact]
     public async Task CrushingFist_spends_two_ki_for_hakkei()
     {
         var (damage, player) = await Hit<CrushingFist>(red: 2);
-        Assert.Equal(18, damage);
-        Assert.Equal((1, 0), Ki(player));
+        Assert.Equal(21, damage);
+        Assert.Equal((0, 0), Ki(player));
     }
 
     [Fact]
-    public async Task CrushingFist_cannot_fund_its_own_hakkei()
+    public async Task CrushingFist_keeps_ki_when_short()
     {
         var (damage, player) = await Hit<CrushingFist>(red: 1);
         Assert.Equal(12, damage);
-        Assert.Equal((2, 0), Ki(player));
+        Assert.Equal((1, 0), Ki(player));
     }
 
     [Fact]
     public async Task TwinDragonPalm_pays_both_ki_and_gains_none()
     {
         var (damage, player) = await Hit<TwinDragonPalm>(red: 1, blue: 1);
-        Assert.Equal(15, damage);
+        Assert.Equal(18, damage);
         Assert.Equal((0, 0), Ki(player));
     }
 
@@ -67,7 +67,7 @@ public sealed class CardTests : CombatTestSuite
     {
         var (damage, player) = await Hit<BlueDragonFlurry>(blue: 3);
         Assert.Equal(20, damage);
-        Assert.Equal((0, 1), Ki(player));
+        Assert.Equal((0, 0), Ki(player));
     }
 
     [Fact]

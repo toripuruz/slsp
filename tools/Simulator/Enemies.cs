@@ -18,8 +18,8 @@ public static class Scenarios
             Balance.ChargeUp, Balance.OneBlowCreed, Balance.RedDragonSkybreaker, Balance.BackToBack]),
         ("青龍", [Balance.SwallowTriple, Balance.FlowingParry, Balance.DoublePalm, Balance.CalmMind,
             Balance.BlueMastery, Balance.FlowingForm, Balance.BlueDragonFlurry, Balance.BackToBack]),
-        ("紫龍", [Balance.TwinDragonPalm, Balance.CrimsonAzureCombo, Balance.InStride, Balance.SpiralThrust,
-            Balance.VioletBreath, Balance.InSync, Balance.TwinDragonPalm, Balance.BackToBack]),
+        ("紫龍", [Balance.CrimsonAzureCombo, Balance.InStride, Balance.SpiralThrust, Balance.VioletBreath,
+            Balance.CrimsonAzureCombo, Balance.IronStance, Balance.FlowingParry, Balance.BackToBack]),
     ];
 }
 

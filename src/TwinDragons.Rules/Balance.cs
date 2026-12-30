@@ -19,6 +19,13 @@ public static class Balance
     public const int HeavyCost = 2; // 「重いカード」とみなすコスト
     public const int EndlessComboHits = 10;
 
+    /// <summary>剛勁。次に使う赤龍のアタックだけを重くする。連撃に何度も乗る活力の代わり。</summary>
+    public static readonly PowerSpec CoiledForce = new("CoiledForcePower")
+    {
+        DamageBonus = (amount, card) => card is { Type: Red, IsAttack: true } ? amount : 0,
+        AfterCard = (p, card) => card is { Type: Red, IsAttack: true } ? p.Lose(p.Amount) : Task.CompletedTask,
+    };
+
     // ---- 初期デッキ ----
 
     public static readonly CardSpec Strike = new("StrikeTwinDragons", Red, Attack, Basic, 1,
@@ -30,8 +37,8 @@ public static class Balance
         c => c.GainBlock(c[V.Block]));
 
     /// <summary>崩拳</summary>
-    public static readonly CardSpec CrushingFist = new("CrushingFist", Red, Attack, Basic, 2,
-        new Vars { [V.Damage] = new(12, 15), [V.Hakkei] = 2, [V.Bonus] = new(6, 8) },
+    public static readonly CardSpec CrushingFist = new("CrushingFist", Red, Attack, Common, 2,
+        new Vars { [V.Damage] = new(12, 15), [V.Hakkei] = 2, [V.Bonus] = new(9, 12) },
         async c =>
         {
             var bonus = await c.Hakkei(KiColor.Red) ? c[V.Bonus] : 0;
@@ -40,8 +47,8 @@ public static class Balance
     { IsPrimed = s => s.Ki(KiColor.Red) >= s[V.Hakkei] };
 
     /// <summary>流水連打</summary>
-    public static readonly CardSpec FlowingStrikes = new("FlowingStrikes", Blue, Attack, Basic, 1,
-        new Vars { [V.Damage] = new(3, 4), [V.Hits] = 2, [V.Hakkei] = 2, [V.Bonus] = 2 },
+    public static readonly CardSpec FlowingStrikes = new("FlowingStrikes", Blue, Attack, Common, 1,
+        new Vars { [V.Damage] = new(3, 4), [V.Hits] = 2, [V.Hakkei] = 2, [V.Bonus] = 3 },
         async c =>
         {
             var bonus = await c.Hakkei(KiColor.Blue) ? c[V.Bonus] : 0;
@@ -59,7 +66,7 @@ public static class Balance
 
     /// <summary>剛気の構え</summary>
     public static readonly CardSpec IronStance = new("IronStance", Red, Skill, Common, 1,
-        new Vars { [V.Block] = new(7, 10), [V.RedKi] = 1 },
+        new Vars { [V.Block] = new(7, 10), [V.RedKi] = 2 },
         async c =>
         {
             await c.GainBlock(c[V.Block]);
@@ -68,7 +75,7 @@ public static class Balance
 
     /// <summary>赤龍・崩天</summary>
     public static readonly CardSpec RedDragonSkybreaker = new("RedDragonSkybreaker", Red, Attack, Uncommon, 3,
-        new Vars { [V.Damage] = new(20, 26), [V.PerKi] = new(5, 6) },
+        new Vars { [V.Damage] = new(20, 26), [V.PerKi] = new(6, 8) },
         async c =>
         {
             var spent = await c.SpendAllKi(KiColor.Red);
@@ -77,13 +84,17 @@ public static class Balance
 
     /// <summary>気合い一声</summary>
     public static readonly CardSpec BattleCry = new("BattleCry", Red, Skill, Common, 0,
-        new Vars { [V.Vigor] = new(4, 7) },
-        c => c.GainVigor(c[V.Vigor]));
+        new Vars { [V.Force] = new(4, 7), [V.RedKi] = 1 },
+        async c =>
+        {
+            await c.GainPower(CoiledForce, c[V.Force]);
+            await c.GainKi(KiColor.Red, c[V.RedKi]);
+        });
 
     /// <summary>溜め</summary>
     public static readonly CardSpec ChargeUp = new("ChargeUp", Red, Skill, Uncommon, 1,
-        new Vars { [V.Vigor] = new(8, 12) },
-        c => c.GainVigor(c[V.Vigor]))
+        new Vars { [V.Force] = new(10, 15) },
+        c => c.GainPower(CoiledForce, c[V.Force]))
     { Retain = true };
 
     /// <summary>透し勁</summary>
@@ -104,7 +115,7 @@ public static class Balance
             {
                 if (p.AttacksThisTurn > 0) return;
                 await p.GainBlock(p.Amount);
-                await p.GainVigor(p.Amount);
+                await p.GainPower(CoiledForce, p.Amount);
             },
         });
 
@@ -148,10 +159,11 @@ public static class Balance
 
     /// <summary>受け流し</summary>
     public static readonly CardSpec FlowingParry = new("FlowingParry", Blue, Skill, Common, 1,
-        new Vars { [V.Block] = new(4, 6), [V.Hits] = 2 },
+        new Vars { [V.Block] = new(3, 5), [V.Hits] = 2, [V.BlueKi] = 2 },
         async c =>
         {
             for (var i = 0; i < c[V.Hits]; i++) await c.GainBlock(c[V.Block]);
+            await c.GainKi(KiColor.Blue, c[V.BlueKi]);
         });
 
     /// <summary>青龍・百裂</summary>
@@ -165,10 +177,11 @@ public static class Balance
 
     /// <summary>双掌打</summary>
     public static readonly CardSpec DoublePalm = new("DoublePalm", Blue, Attack, Common, 1,
-        new Vars { [V.Damage] = new(4, 5), [V.Hits] = 2, [V.Draw] = 1 },
+        new Vars { [V.Damage] = new(4, 5), [V.Hits] = 2, [V.Draw] = 1, [V.BlueKi] = 1 },
         async c =>
         {
             await c.Attack(c[V.Damage], c[V.Hits]);
+            await c.GainKi(KiColor.Blue, c[V.BlueKi]);
             await c.Draw(c[V.Draw]);
         });
 
@@ -214,24 +227,26 @@ public static class Balance
     // ---- 紫龍 ----
 
     /// <summary>双龍掌</summary>
-    public static readonly CardSpec TwinDragonPalm = new("TwinDragonPalm", Purple, Attack, Common, 1,
+    public static readonly CardSpec TwinDragonPalm = new("TwinDragonPalm", Purple, Attack, Basic, 1,
         new Vars { [V.Damage] = new(6, 8), [V.Hits] = 3 },
         c => c.Attack(c[V.Damage], c[V.Hits]))
     { RedCost = 1, BlueCost = 1 };
 
     /// <summary>紅蒼連打</summary>
     public static readonly CardSpec CrimsonAzureCombo = new("CrimsonAzureCombo", Purple, Attack, Common, 1,
-        new Vars { [V.Damage] = new(7, 9), [V.Hits] = 2, [V.Energy] = 1 },
+        new Vars { [V.Damage] = new(7, 9), [V.Hits] = 2, [V.RedKi] = 1, [V.BlueKi] = 1 },
         async c =>
         {
             await c.Attack(c[V.Damage], c[V.Hits]);
-            if (c.CrossingsThisTurn > 0) await c.GainEnergy(c[V.Energy]);
+            if (c.CrossingsThisTurn == 0) return;
+            await c.GainKi(KiColor.Red, c[V.RedKi]);
+            await c.GainKi(KiColor.Blue, c[V.BlueKi]);
         })
     { RedCost = 1, BlueCost = 1, IsPrimed = s => s.CrossingsThisTurn > 0 };
 
     /// <summary>二龍の足並み</summary>
     public static readonly CardSpec InStride = new("InStride", Purple, Skill, Common, 0,
-        new Vars { [V.Block] = new(5, 8), [V.Draw] = 1 },
+        new Vars { [V.Block] = new(8, 11), [V.Draw] = 1 },
         async c =>
         {
             await c.GainBlock(c[V.Block]);
@@ -273,13 +288,13 @@ public static class Balance
     // ---- 共通 ----
 
     /// <summary>息合わせ</summary>
-    public static readonly CardSpec InSync = new("InSync", Neutral, Skill, Common, 0,
-        new Vars { [V.RedKi] = 1, [V.BlueKi] = 1, [V.Block] = new(0, 3) },
+    public static readonly CardSpec InSync = new("InSync", Neutral, Skill, Basic, 1,
+        new Vars { [V.Block] = new(4, 7), [V.RedKi] = 1, [V.BlueKi] = 1 },
         async c =>
         {
+            await c.GainBlock(c[V.Block]);
             await c.GainKi(KiColor.Red, c[V.RedKi]);
             await c.GainKi(KiColor.Blue, c[V.BlueKi]);
-            if (c[V.Block] > 0) await c.GainBlock(c[V.Block]);
         });
 
     /// <summary>背中合わせ</summary>
@@ -321,5 +336,5 @@ public static class Balance
     ];
 
     public static readonly IReadOnlyList<CardSpec> StartingDeck =
-        [Strike, Strike, Strike, Strike, Defend, Defend, Defend, Defend, CrushingFist, FlowingStrikes];
+        [Strike, Strike, Strike, Strike, Defend, Defend, Defend, Defend, InSync, TwinDragonPalm];
 }

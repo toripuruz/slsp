@@ -78,7 +78,7 @@ function draw() {
     picked = i;
     draw();
   }));
-  const shown = [...(s.vigor ? [{ name: '活力', type: 'red', amount: s.vigor, text: '次に使うアタックの1回ごとのダメージが、この数だけ増えます。' }] : []), ...s.powers];
+  const shown = s.powers;
   $('powers').innerHTML = shown.map(p => `<button class="${p.type}">${esc(p.name)}<b>${p.amount}</b></button>`).join('');
   $('powers').hidden = !shown.length;
   [...$('powers').children].forEach((el, i) => el.addEventListener('click', () => {
@@ -201,12 +201,12 @@ function showMenu() {
 
 const showHelp = () => show(`<h1>遊び方</h1><ul>
   <li><b>エナジー</b>は毎ターン3。カードの左上の数だけ使います。</li>
-  <li><b>赤龍</b>のカードを使うと赤の気、<b>青龍</b>のカードを使うと青の気を1得ます。気は6まで貯まり、ターンが終わっても残ります。</li>
+  <li><b>気</b>は「気を得る」と書かれたカードでだけ貯まります。上限は6で、ターンが終わっても残ります。</li>
   <li><b>発勁2</b>：同じ色の気が2以上あれば、2つ使って追加の効果が出ます。</li>
   <li><b>紫龍</b>のカードは、エナジーに加えて赤と青の気を払います。</li>
   <li><b>交差</b>：同じターンに赤龍の次に青龍、または青龍の次に赤龍を使うこと。</li>
   <li><b>調和</b>：少ない方の気を1得ます。同じ数なら両方です。</li>
-  <li><b>活力</b>：次に使うアタックの、1回ごとのダメージが増えます。連撃なら全部の打撃に乗ります。</li>
+  <li><b>剛勁</b>：次に使う赤龍のアタックのダメージが、書かれた数だけ増えます。使うまで残ります。</li>
   <li><b>パワー</b>：使うと戦闘が終わるまで効果が続きます。気の下に並ぶ名前を押すと説明が出ます。</li>
   <li><b>廃棄</b>：使うと、この戦闘ではもう出てきません。</li>
   <li><b>保留</b>：ターンが終わっても手札に残ります。</li>

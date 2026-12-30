@@ -1,7 +1,7 @@
 {
   "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.title": "Mountain Stance",
-  "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.description": "At the end of your turn, if you played no Attacks, gain X [gold]Vigor[/gold] and [gold]Block[/gold].",
-  "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.smartDescription": "At the end of your turn, if you played no Attacks, gain [blue]{Amount}[/blue] [gold]Vigor[/gold] and [gold]Block[/gold].",
+  "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.description": "At the end of your turn, if you played no Attacks, gain X [gold]Coiled Force[/gold] and [gold]Block[/gold].",
+  "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.smartDescription": "At the end of your turn, if you played no Attacks, gain [blue]{Amount}[/blue] [gold]Coiled Force[/gold] and [gold]Block[/gold].",
   "TWINDRAGONSMOD-ONE_BLOW_CREED_POWER.title": "One-Blow Creed",
   "TWINDRAGONSMOD-ONE_BLOW_CREED_POWER.description": "[gold]Red Dragon[/gold] Attacks with a base cost of 2 or more deal X more damage.",
   "TWINDRAGONSMOD-ONE_BLOW_CREED_POWER.smartDescription": "[gold]Red Dragon[/gold] Attacks with a base cost of 2 or more deal [blue]{Amount}[/blue] more damage.",
@@ -25,5 +25,8 @@
   "TWINDRAGONSMOD-CRIMSON_AZURE_FLOW_POWER.smartDescription": "The first 2 times you [gold]Cross[/gold] each turn, gain [blue]{Amount}[/blue] [gold]Red Ki[/gold] and [gold]Blue Ki[/gold].",
   "TWINDRAGONSMOD-A_UN_POWER.title": "A-Un",
   "TWINDRAGONSMOD-A_UN_POWER.description": "The first time you [gold]Cross[/gold] each turn, gain X Energy and draw X card(s).",
-  "TWINDRAGONSMOD-A_UN_POWER.smartDescription": "The first time you [gold]Cross[/gold] each turn, gain [blue]{Amount}[/blue] Energy and draw [blue]{Amount}[/blue] card(s)."
+  "TWINDRAGONSMOD-A_UN_POWER.smartDescription": "The first time you [gold]Cross[/gold] each turn, gain [blue]{Amount}[/blue] Energy and draw [blue]{Amount}[/blue] card(s).",
+  "TWINDRAGONSMOD-COILED_FORCE_POWER.title": "Coiled Force",
+  "TWINDRAGONSMOD-COILED_FORCE_POWER.description": "Your next [gold]Red Dragon[/gold] Attack deals X more damage.",
+  "TWINDRAGONSMOD-COILED_FORCE_POWER.smartDescription": "Your next [gold]Red Dragon[/gold] Attack deals [blue]{Amount}[/blue] more damage."
 }

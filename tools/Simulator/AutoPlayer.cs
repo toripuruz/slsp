@@ -79,7 +79,7 @@ public static class AutoPlayer
 
     private static string Key(Battle b) =>
         string.Join(',', b.Hand.Select(c => $"{c.Spec.Name}{c.Upgraded}{c.Growth}{c.Discount}").Order())
-        + $"|{b.Hp}|{b.Vigor}|{b.AttacksThisTurn}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{LastColor(b)}";
+        + $"|{b.Hp}|{b.AttacksThisTurn}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{LastColor(b)}";
 
     // 交差は「次に何色を使うと成立するか」だけが先の結果に影響する
     private static bool LastColor(Battle b) => b.Cross.Clone().Record(b.Turn, DragonType.Red);
@@ -89,7 +89,7 @@ public static class AutoPlayer
         if (b.Won) return 1_000_000 + b.Hp;
         if (b.Lost) return -2_000_000;
         // ターン終了時に働くパワー(山の構え)の分も見込む
-        var stance = b.AttacksThisTurn == 0 ? AmountOf(b, Balance.MountainStance) : 0;
+        var stance = b.AttacksThisTurn == 0 ? AmountOf(b, Balance.MountainStance.Power!) : 0;
         var lost = Math.Max(0, b.IncomingDamage - b.Block - stance);
         if (lost >= b.Hp) return -1_000_000 - b.EnemyHp;
 
@@ -99,15 +99,16 @@ public static class AutoPlayer
         var draws = b.CardsDrawnByEffects * (b.Energy > 0 ? 4.0 : 1.5);
         var turnsLeft = Math.Clamp(b.EnemyHp / 18.0, 0.5, 6);
         var powers = b.Powers.Sum(p => p.Amount * PowerValue(p.Spec)) * turnsLeft * taste.Power * taste.Damage;
-        return -taste.Damage * b.EnemyHp + 1.2 * (b.Hp - lost) + 1.0 * (b.Red + b.Blue) + 1.1 * (b.Vigor + stance) + held + draws + powers;
+        return -taste.Damage * b.EnemyHp + 1.2 * (b.Hp - lost) + 1.0 * (b.Red + b.Blue) + 1.1 * (AmountOf(b, Balance.CoiledForce) + stance) + held + draws + powers;
     }
 
-    private static int AmountOf(Battle b, CardSpec card) =>
-        b.Powers.FirstOrDefault(p => p.Spec == card.Power)?.Amount ?? 0;
+    private static int AmountOf(Battle b, PowerSpec power) =>
+        b.Powers.FirstOrDefault(p => p.Spec == power)?.Amount ?? 0;
 
     /// <summary>パワー1あたり、1ターンにダメージ何点分の働きをするかの見積もり。</summary>
     private static readonly Dictionary<PowerSpec, double> PowerValues = new()
     {
+        [Balance.CoiledForce] = 0, // 1ターンごとではなく、下で1回分として数える
         [Balance.MountainStance.Power!] = 0.3,
         [Balance.OneBlowCreed.Power!] = 0.9,
         [Balance.Unyielding.Power!] = 0.8,

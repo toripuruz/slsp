@@ -28,7 +28,7 @@ public sealed class Battle
     public const int HandSize = 5, MaxHand = 10, EnergyPerTurn = 3;
 
     public EnemyPlan Enemy { get; }
-    public int EnemyHp, Hp, Block, Energy, Red, Blue, Turn, Vigor, AttacksThisTurn;
+    public int EnemyHp, Hp, Block, Energy, Red, Blue, Turn, AttacksThisTurn;
     public CrossTracker Cross = new();
     public List<SimCard> Hand = [], Draw = [], Discard = [];
     public List<SimPower> Powers = [];
@@ -39,7 +39,7 @@ public sealed class Battle
     public List<int> LastHits = [];
     /// <summary>上限を超えて失った気。気が余りすぎていないかの目安。</summary>
     public int WastedKi;
-    public int HakkeiCount, CrossTotal, HitTotal;
+    public int HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent;
     private readonly SimRandom _rng;
 
     public Battle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int startKi, int seed)
@@ -57,8 +57,8 @@ public sealed class Battle
     {
         (Enemy, EnemyHp, Hp, Block, Energy, Red, Blue, Turn) =
             (b.Enemy, b.EnemyHp, b.Hp, b.Block, b.Energy, b.Red, b.Blue, b.Turn);
-        (WastedKi, HakkeiCount, CrossTotal, HitTotal) = (b.WastedKi, b.HakkeiCount, b.CrossTotal, b.HitTotal);
-        (Vigor, AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.Vigor, b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
+        (WastedKi, HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent) = (b.WastedKi, b.HakkeiCount, b.CrossTotal, b.HitTotal, b.KiGained, b.KiSpent);
+        (AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
         Powers = [.. b.Powers];
         _rng = b._rng.Clone();
         LastHits = [.. b.LastHits];
@@ -89,13 +89,13 @@ public sealed class Battle
         Energy -= card.Cost;
         Red -= card.Spec.RedCost;
         Blue -= card.Spec.BlueCost;
+        KiSpent += card.Spec.RedCost + card.Spec.BlueCost;
 
         var spec = card.Spec;
         var powersBefore = Powers.ToArray();
         // シミュレーターの操作はすべて即座に終わるので、待たずに結果が出る
         card.Spec.Play(new Context(this, card)).GetAwaiter().GetResult();
 
-        if (KiRules.KiFrom(card.Spec.Type) is { } color) GainKi(color, 1);
         var crossed = Cross.Record(Turn, spec.Type);
         if (crossed) CrossTotal++;
         if (spec.Kind == SpecKind.Attack) AttacksThisTurn++;
@@ -160,6 +160,8 @@ public sealed class Battle
     {
         var before = color == KiColor.Red ? Red : Blue;
         var after = KiRules.Clamp(before + amount);
+        if (amount > 0) KiGained += amount;
+        else KiSpent -= amount;
         WastedKi += before + amount - after;
         if (color == KiColor.Red) Red = after;
         else Blue = after;
@@ -179,7 +181,13 @@ public sealed class Battle
         public Task GainBlock(int amount) { B.Block += amount; return Task.CompletedTask; }
         public Task GainKi(KiColor color, int amount) { B.GainKi(color, amount); return Task.CompletedTask; }
         public Task GainEnergy(int amount) { B.Energy += amount; return Task.CompletedTask; }
-        public Task GainVigor(int amount) { B.Vigor += amount; return Task.CompletedTask; }
+        public Task GainPower(PowerSpec power, int amount)
+        {
+            var i = B.Powers.FindIndex(p => p.Spec == power);
+            if (i < 0) B.Powers.Add(new SimPower(power, amount));
+            else B.Powers[i] = B.Powers[i] with { Amount = B.Powers[i].Amount + amount };
+            return Task.CompletedTask;
+        }
         public Task Draw(int amount)
         {
             B.CardsDrawnByEffects += amount;
@@ -200,6 +208,13 @@ public sealed class Battle
                 B.Powers[i] = B.Powers[i] with { Counter = value };
             }
         }
+        public Task Lose(int value)
+        {
+            var i = B.Powers.FindIndex(p => p.Spec == spec);
+            B.Powers[i] = B.Powers[i] with { Amount = B.Powers[i].Amount - value };
+            if (B.Powers[i].Amount <= 0) B.Powers.RemoveAt(i);
+            return Task.CompletedTask;
+        }
         public Task DamageAllEnemies(int damage) { B.HitEnemy(damage); return Task.CompletedTask; }
     }
 
@@ -213,8 +228,7 @@ public sealed class Battle
         public Task Attack(int damage, int hits = 1)
         {
             var played = new PlayedCard(card.Spec.Type, true, card.Spec.Cost, false);
-            damage += B.Vigor + B.Powers.Sum(p => p.Spec.DamageBonus?.Invoke(p.Amount, played) ?? 0);
-            B.Vigor = 0;
+            damage += B.Powers.Sum(p => p.Spec.DamageBonus?.Invoke(p.Amount, played) ?? 0);
             for (var i = 0; i < hits && !B.Won; i++)
             {
                 B.HitEnemy(damage);
@@ -234,13 +248,5 @@ public sealed class Battle
         }
 
         public Task LoseHp(int amount) { B.Hp -= amount; return Task.CompletedTask; }
-
-        public Task GainPower(PowerSpec power, int amount)
-        {
-            var i = B.Powers.FindIndex(p => p.Spec == power);
-            if (i < 0) B.Powers.Add(new SimPower(power, amount));
-            else B.Powers[i] = B.Powers[i] with { Amount = B.Powers[i].Amount + amount };
-            return Task.CompletedTask;
-        }
     }
 }

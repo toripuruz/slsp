@@ -1,10 +1,10 @@
 {
   "TWINDRAGONSMOD-RED_DRAGON.title": "Red Dragon",
-  "TWINDRAGONSMOD-RED_DRAGON.description": "After this card resolves, gain 1 [gold]Red Ki[/gold] (max 6).",
+  "TWINDRAGONSMOD-RED_DRAGON.description": "The sister's style: single heavy blows.",
   "TWINDRAGONSMOD-BLUE_DRAGON.title": "Blue Dragon",
-  "TWINDRAGONSMOD-BLUE_DRAGON.description": "After this card resolves, gain 1 [gold]Blue Ki[/gold] (max 6).",
+  "TWINDRAGONSMOD-BLUE_DRAGON.description": "The brother's style: flurries of hits.",
   "TWINDRAGONSMOD-PURPLE_DRAGON.title": "Purple Dragon",
-  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "Costs [gold]Red Ki[/gold] and [gold]Blue Ki[/gold] as well as Energy. Grants no Ki.",
+  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "Costs [gold]Red Ki[/gold] and [gold]Blue Ki[/gold] in addition to Energy.",
   "TWINDRAGONSMOD-HAKKEI.title": "Hakkei",
   "TWINDRAGONSMOD-HAKKEI.description": "If you have at least this much Ki of this card's color, spend it for the bonus effect.",
   "TWINDRAGONSMOD-HARMONY.title": "Harmony",

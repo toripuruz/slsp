@@ -4,11 +4,11 @@ using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Powers;
 using TwinDragons.Rules;
 using TwinDragonsMod.TwinDragonsModCode.Character;
 using TwinDragonsMod.TwinDragonsModCode.Extensions;
 using TwinDragonsMod.TwinDragonsModCode.Ki;
+using TwinDragonsMod.TwinDragonsModCode.Powers;
 
 namespace TwinDragonsMod.TwinDragonsModCode.Cards;
 
@@ -45,7 +45,7 @@ public abstract class DragonCard : ConstructedCardModel
             else if (name == V.Block) WithBlock(num.Base, num.Delta);
             else if (name == V.Energy) WithEnergy(num.Base, num.Delta);
             else if (name == V.Draw) WithCards(num.Base, num.Delta);
-            else if (name == V.Vigor) WithPower<VigorPower>(name, num.Base, num.Delta);
+            else if (name == V.Force) WithPower<CoiledForcePower>(name, num.Base, num.Delta);
             else WithVar(name, num.Base, num.Delta);
         }
 
@@ -67,9 +67,6 @@ public abstract class DragonCard : ConstructedCardModel
     protected sealed override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await Spec.Play(new GameCardContext(this, choiceContext, cardPlay));
-
-        // 気は効果が終わった後に増える。だから自分が生んだ気で自分の発勁は使えない。
-        if (KiRules.KiFrom(Spec.Type) is { } color) KiActions.Gain(Owner, color, 1);
         KiActions.RecordPlay(cardPlay, Spec.Type);
     }
 

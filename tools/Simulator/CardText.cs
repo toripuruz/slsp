@@ -28,6 +28,8 @@ public static class CardText
         return Regex.Replace(text, @"\{IfUpgraded:show:([^|}]*)\|([^}]*)\}", m => m.Groups[card.Upgraded ? 1 : 2].Value);
     }
 
+    public static string PowerName(SimPower power) => Loc[Id(power.Spec.Name) + ".title"];
+
     public static string PowerDescription(SimPower power) =>
         Regex.Replace(Loc[Id(power.Spec.Name) + ".smartDescription"], @"\[/?blue\]", "").Replace("{Amount}", power.Amount.ToString());
 

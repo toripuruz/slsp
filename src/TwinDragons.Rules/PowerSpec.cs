@@ -24,6 +24,8 @@ public interface IPowerContext : IEffects
     int Amount { get; }
     /// <summary>このパワーだけの数え場所。戦闘が終わるまで残る。</summary>
     int Counter { get; set; }
+    /// <summary>このパワーを減らす。0になると消える。</summary>
+    Task Lose(int amount);
     /// <summary>敵全体に与える。アタックではないので、当てた回数には入らない。</summary>
     Task DamageAllEnemies(int amount);
 }

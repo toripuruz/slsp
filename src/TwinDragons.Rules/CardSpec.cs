@@ -58,7 +58,7 @@ public static class V
     /// <summary>保留するたびに減るコスト。</summary>
     public const string RetainDiscount = "RetainDiscount";
     public const string Draw = "Cards";
-    public const string Vigor = "Vigor";
+    public const string Force = "Force";
     public const string HpLoss = "HpLoss";
     /// <summary>付けるパワーの量。</summary>
     public const string Power = "Power";
@@ -83,7 +83,7 @@ public interface IEffects
     Task GainBlock(int amount);
     Task GainKi(KiColor color, int amount);
     Task GainEnergy(int amount);
-    Task GainVigor(int amount);
+    Task GainPower(PowerSpec power, int amount);
     Task Draw(int amount);
 }
 
@@ -95,7 +95,6 @@ public interface ICardContext : ICardState, IEffects
     /// <summary>気がamount以上ある時だけ消費する。足りなければ何も減らさずfalse。</summary>
     Task<bool> TrySpendKi(KiColor color, int amount);
     Task LoseHp(int amount);
-    Task GainPower(PowerSpec power, int amount);
 }
 
 public static class CardContextExtensions

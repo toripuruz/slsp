@@ -88,8 +88,10 @@ public abstract class DragonPower(PowerSpec spec) : CustomPowerModel
 
         public Task GainEnergy(int value) => PlayerCmd.GainEnergy(value, Player);
         public Task Draw(int value) => CardPileCmd.Draw(choice, value, Player);
-        public async Task GainVigor(int value) =>
-            await PowerCmd.Apply<MegaCrit.Sts2.Core.Models.Powers.VigorPower>(choice, power.Owner, value, power.Owner, null);
+        public Task GainPower(PowerSpec gained, int value) =>
+            DragonPowers.Apply(gained, choice, power.Owner, value, null);
+
+        public async Task Lose(int value) => await PowerCmd.ModifyAmount(choice, power, -value, power.Owner, null);
 
         public async Task DamageAllEnemies(int value)
         {

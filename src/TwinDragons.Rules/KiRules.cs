@@ -2,7 +2,7 @@ namespace TwinDragons.Rules;
 
 public enum KiColor { Red, Blue }
 
-/// <summary>カードの型。共通は気を生まず、交差にも関わらない。</summary>
+/// <summary>カードの型。共通は交差に関わらない。</summary>
 public enum DragonType { Neutral, Red, Blue, Purple }
 
 /// <summary>気の計算。ゲーム本体に依存しないので、MODとシミュレーターの両方から使う。</summary>
@@ -13,14 +13,6 @@ public static class KiRules
     /// <summary>調和: 少ない方の気を1得る。同じ数なら両方を1得る。</summary>
     public static (int Red, int Blue) Harmony(int red, int blue) =>
         red == blue ? (1, 1) : red < blue ? (1, 0) : (0, 1);
-
-    /// <summary>カードを使い終わった時に得る気の色。紫龍と共通は何も得ない。</summary>
-    public static KiColor? KiFrom(DragonType type) => type switch
-    {
-        DragonType.Red => KiColor.Red,
-        DragonType.Blue => KiColor.Blue,
-        _ => null,
-    };
 }
 
 /// <summary>

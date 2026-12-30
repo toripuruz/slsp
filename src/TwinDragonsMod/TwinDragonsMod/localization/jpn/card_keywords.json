@@ -1,10 +1,10 @@
 {
   "TWINDRAGONSMOD-RED_DRAGON.title": "赤龍",
-  "TWINDRAGONSMOD-RED_DRAGON.description": "使った後に[gold]赤の気[/gold]を1得る（最大6）。",
+  "TWINDRAGONSMOD-RED_DRAGON.description": "妹の型。重い一撃を得意とする。",
   "TWINDRAGONSMOD-BLUE_DRAGON.title": "青龍",
-  "TWINDRAGONSMOD-BLUE_DRAGON.description": "使った後に[gold]青の気[/gold]を1得る（最大6）。",
+  "TWINDRAGONSMOD-BLUE_DRAGON.description": "兄の型。連撃を得意とする。",
   "TWINDRAGONSMOD-PURPLE_DRAGON.title": "紫龍",
-  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "エナジーに加えて[gold]赤の気[/gold]と[gold]青の気[/gold]を払って使う。気は得られない。",
+  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "エナジーに加えて[gold]赤の気[/gold]と[gold]青の気[/gold]を払って使う。",
   "TWINDRAGONSMOD-HAKKEI.title": "発勁",
   "TWINDRAGONSMOD-HAKKEI.description": "このカードと同じ色の気が書かれた数以上あれば、その数を消費して追加の効果を得る。",
   "TWINDRAGONSMOD-HARMONY.title": "調和",

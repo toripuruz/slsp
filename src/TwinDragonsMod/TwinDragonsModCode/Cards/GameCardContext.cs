@@ -1,7 +1,6 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using TwinDragons.Rules;
 using TwinDragonsMod.TwinDragonsModCode.Ki;
@@ -56,9 +55,6 @@ internal sealed class GameCardContext(DragonCard card, PlayerChoiceContext choic
     public int AttacksThisTurn => KiActions.AttacksThisTurn(Card.Owner);
 
     public Task Draw(int amount) => CardPileCmd.Draw(choice, amount, Card.Owner);
-
-    public async Task GainVigor(int amount) =>
-        await PowerCmd.Apply<VigorPower>(choice, Card.Owner.Creature, amount, Card.Owner.Creature, Card);
 
     public async Task LoseHp(int amount) =>
         await CreatureCmd.Damage(choice, Card.Owner.Creature, amount, DamageProps.cardHpLoss, Card, play);

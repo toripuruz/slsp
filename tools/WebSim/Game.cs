@@ -94,7 +94,7 @@ public sealed class Game
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
-        + $"当てた回数{_battle.HitTotal} 発勁{_battle.HakkeiCount} 交差{_battle.CrossTotal} あふれた気{_battle.WastedKi}");
+        + $"当てた回数{_battle.HitTotal} 発勁{_battle.HakkeiCount} 交差{_battle.CrossTotal} 得た気{_battle.KiGained} 使った気{_battle.KiSpent}");
 
     /// <param name="index">もらうカード。-1なら何ももらわない。</param>
     public void TakeReward(int index)
@@ -137,7 +137,6 @@ public sealed class Game
             ["red"] = b.Red,
             ["blue"] = b.Blue,
             ["kiCap"] = Balance.KiCap,
-            ["vigor"] = b.Vigor,
             ["powers"] = Array(b.Powers.Select(p => Power(p))),
             ["crossings"] = b.Cross.CountOn(b.Turn),
             ["draw"] = b.Draw.Count,
@@ -163,13 +162,13 @@ public sealed class Game
 
     private static JsonNode Power(SimPower p)
     {
-        var card = Balance.All.First(c => c.Power == p.Spec);
+        var card = Balance.All.FirstOrDefault(c => c.Power == p.Spec);
         var text = CardText.PowerDescription(p);
         if (card == Balance.EndlessCombo) text += $"（今{p.Counter}回）";
         return new JsonObject
         {
-            ["name"] = CardText.Name(new SimCard(card)),
-            ["type"] = card.Type.ToString().ToLowerInvariant(),
+            ["name"] = CardText.PowerName(p),
+            ["type"] = (card?.Type ?? DragonType.Red).ToString().ToLowerInvariant(),
             ["amount"] = p.Amount,
             ["text"] = text,
         };
@@ -200,7 +199,7 @@ public sealed class Game
         var has = c.Spec.Vars.ContainsKey;
         if (has(V.Damage)) return c.Var(V.Damage) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
         if (has(V.Block) && c.Var(V.Block) > 0) return "盾" + c.Var(V.Block) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
-        if (has(V.Vigor)) return "活力" + c.Var(V.Vigor);
+        if (has(V.Force)) return "剛勁" + c.Var(V.Force);
         if (c.Spec.Kind == SpecKind.Power) return "パワー";
         return has(V.RedKi) ? "気" : "";
     }

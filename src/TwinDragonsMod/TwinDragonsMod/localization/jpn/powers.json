@@ -1,7 +1,7 @@
 {
   "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.title": "山の構え",
-  "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.description": "アタックを使わなかったターンの終了時、[gold]活力[/gold]と[gold]ブロック[/gold]をX得る。",
-  "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.smartDescription": "アタックを使わなかったターンの終了時、[gold]活力[/gold]と[gold]ブロック[/gold]を[blue]{Amount}[/blue]得る。",
+  "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.description": "アタックを使わなかったターンの終了時、[gold]剛勁[/gold]と[gold]ブロック[/gold]をX得る。",
+  "TWINDRAGONSMOD-MOUNTAIN_STANCE_POWER.smartDescription": "アタックを使わなかったターンの終了時、[gold]剛勁[/gold]と[gold]ブロック[/gold]を[blue]{Amount}[/blue]得る。",
   "TWINDRAGONSMOD-ONE_BLOW_CREED_POWER.title": "一撃の心得",
   "TWINDRAGONSMOD-ONE_BLOW_CREED_POWER.description": "元のコストが2以上の[gold]赤龍[/gold]のアタックのダメージがX増える。",
   "TWINDRAGONSMOD-ONE_BLOW_CREED_POWER.smartDescription": "元のコストが2以上の[gold]赤龍[/gold]のアタックのダメージが[blue]{Amount}[/blue]増える。",
@@ -25,5 +25,8 @@
   "TWINDRAGONSMOD-CRIMSON_AZURE_FLOW_POWER.smartDescription": "各ターン最初の2回まで、[gold]交差[/gold]するたびに[gold]赤の気[/gold]と[gold]青の気[/gold]を[blue]{Amount}[/blue]ずつ得る。",
   "TWINDRAGONSMOD-A_UN_POWER.title": "阿吽",
   "TWINDRAGONSMOD-A_UN_POWER.description": "各ターン最初に[gold]交差[/gold]した時、エナジーをX得て、カードをX枚引く。",
-  "TWINDRAGONSMOD-A_UN_POWER.smartDescription": "各ターン最初に[gold]交差[/gold]した時、エナジーを[blue]{Amount}[/blue]得て、カードを[blue]{Amount}[/blue]枚引く。"
+  "TWINDRAGONSMOD-A_UN_POWER.smartDescription": "各ターン最初に[gold]交差[/gold]した時、エナジーを[blue]{Amount}[/blue]得て、カードを[blue]{Amount}[/blue]枚引く。",
+  "TWINDRAGONSMOD-COILED_FORCE_POWER.title": "剛勁",
+  "TWINDRAGONSMOD-COILED_FORCE_POWER.description": "次に使う[gold]赤龍[/gold]のアタックのダメージがX増える。",
+  "TWINDRAGONSMOD-COILED_FORCE_POWER.smartDescription": "次に使う[gold]赤龍[/gold]のアタックのダメージが[blue]{Amount}[/blue]増える。"
 }

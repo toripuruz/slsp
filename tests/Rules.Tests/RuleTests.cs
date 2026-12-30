@@ -79,61 +79,61 @@ public class CardTests
     private static void Check(Battle b, int damage = 0, int block = 0, int red = 0, int blue = 0) =>
         Assert.Equal((damage, block, red, blue), (200 - b.EnemyHp, b.Block, b.Red, b.Blue));
 
-    [Fact] public void Strike() => Check(Use(Balance.Strike), damage: 6, red: 1);
-    [Fact] public void Strike_upgraded() => Check(Use(Balance.Strike, upgraded: true), damage: 9, red: 1);
-    [Fact] public void Defend() => Check(Use(Balance.Defend), block: 5, blue: 1);
+    [Fact] public void Strike() => Check(Use(Balance.Strike), damage: 6);
+    [Fact] public void Strike_upgraded() => Check(Use(Balance.Strike, upgraded: true), damage: 9);
+    [Fact] public void Defend() => Check(Use(Balance.Defend), block: 5);
 
-    [Fact] public void CrushingFist_with_hakkei() => Check(Use(Balance.CrushingFist, red: 2), damage: 18, red: 1);
-    // 自分が生む気では発勁に届かない
-    [Fact] public void CrushingFist_cannot_fund_itself() => Check(Use(Balance.CrushingFist, red: 1), damage: 12, red: 2);
-    [Fact] public void Hakkei_ignores_the_other_color() => Check(Use(Balance.CrushingFist, blue: 6), damage: 12, red: 1, blue: 6);
-    [Fact] public void FlowingStrikes_plain() => Check(Use(Balance.FlowingStrikes), damage: 6, blue: 1);
-    [Fact] public void FlowingStrikes_with_hakkei() => Check(Use(Balance.FlowingStrikes, blue: 3), damage: 12, blue: 2);
+    [Fact] public void CrushingFist_with_hakkei() => Check(Use(Balance.CrushingFist, red: 2), damage: 21);
+    [Fact] public void CrushingFist_keeps_ki_when_short() => Check(Use(Balance.CrushingFist, red: 1), damage: 12, red: 1);
+    [Fact] public void Hakkei_ignores_the_other_color() => Check(Use(Balance.CrushingFist, blue: 6), damage: 12, blue: 6);
+    [Fact] public void FlowingStrikes_plain() => Check(Use(Balance.FlowingStrikes), damage: 6);
+    [Fact] public void FlowingStrikes_with_hakkei() => Check(Use(Balance.FlowingStrikes, blue: 3), damage: 15, blue: 1);
 
     [Fact] public void IronStance() => Check(Use(Balance.IronStance), block: 7, red: 2);
-    [Fact] public void Skybreaker_spends_all_red() => Check(Use(Balance.RedDragonSkybreaker, red: 6), damage: 50, red: 1);
-    [Fact] public void Skybreaker_without_ki() => Check(Use(Balance.RedDragonSkybreaker), damage: 20, red: 1);
-    [Fact] public void SwallowTriple() => Check(Use(Balance.SwallowTriple), damage: 9, blue: 1);
-    [Fact] public void FlowingParry() => Check(Use(Balance.FlowingParry), block: 8, blue: 1);
-    [Fact] public void Flurry_spends_all_blue() => Check(Use(Balance.BlueDragonFlurry, blue: 4), damage: 24, blue: 1);
+    [Fact] public void Skybreaker_spends_all_red() => Check(Use(Balance.RedDragonSkybreaker, red: 6), damage: 56);
+    [Fact] public void Skybreaker_without_ki() => Check(Use(Balance.RedDragonSkybreaker), damage: 20);
+    [Fact] public void SwallowTriple() => Check(Use(Balance.SwallowTriple), damage: 9);
+    [Fact] public void FlowingParry() => Check(Use(Balance.FlowingParry), block: 6, blue: 2);
+    [Fact] public void Flurry_spends_all_blue() => Check(Use(Balance.BlueDragonFlurry, blue: 4), damage: 24);
 
     [Fact] public void Palm_pays_both_and_gains_none() => Check(Use(Balance.TwinDragonPalm, 2, 1), damage: 18, red: 1);
     [Fact] public void Purple_is_unplayable_without_both() =>
         Assert.Throws<InvalidOperationException>(() => Use(Balance.TwinDragonPalm, red: 6));
 
     [Fact]
-    public void Combo_refunds_energy_only_after_crossing()
+    public void Combo_refunds_ki_only_after_crossing()
     {
-        Assert.Equal(2, Use(Balance.CrimsonAzureCombo, 1, 1).Energy);
-        Assert.Equal(3, Use(Balance.CrimsonAzureCombo, 1, 1, setup: b =>
+        Check(Use(Balance.CrimsonAzureCombo, 1, 1), damage: 14);
+        Check(Use(Balance.CrimsonAzureCombo, 1, 1, setup: b =>
         {
             b.Cross.Record(b.Turn, Red);
             b.Cross.Record(b.Turn, Blue);
-        }).Energy);
+        }), damage: 14, red: 1, blue: 1);
     }
 
-    [Fact] public void InSync() => Check(Use(Balance.InSync), red: 1, blue: 1);
-    [Fact] public void InSync_upgraded() => Check(Use(Balance.InSync, upgraded: true), block: 3, red: 1, blue: 1);
+    [Fact] public void InSync() => Check(Use(Balance.InSync), block: 4, red: 1, blue: 1);
+    [Fact] public void InSync_upgraded() => Check(Use(Balance.InSync, upgraded: true), block: 7, red: 1, blue: 1);
     [Fact] public void BackToBack() => Check(Use(Balance.BackToBack, red: 2), block: 8, red: 2, blue: 1);
 
     [Fact]
     public void CoiledPunch_grows_each_time_it_is_retained()
     {
         var b = Use(Balance.CoiledPunch, setup: b => { b.EndTurn(); b.EndTurn(); });
-        Check(b, damage: 12 + 5 * 2, red: 1);
+        Check(b, damage: 12 + 5 * 2);
     }
 
     [Fact]
     public void Ki_is_kept_between_turns()
     {
-        var b = Use(Balance.Strike);
+        var b = Use(Balance.IronStance);
         b.EndTurn();
-        Assert.Equal(1, b.Red);
+        Assert.Equal(2, b.Red);
     }
 
-    [Fact] public void BattleCry() => Assert.Equal(4, Use(Balance.BattleCry).Vigor);
-    [Fact] public void PiercingForce_doubles_with_hakkei() => Check(Use(Balance.PiercingForce, red: 3), damage: 28, red: 1);
-    [Fact] public void PiercingForce_plain() => Check(Use(Balance.PiercingForce, red: 2), damage: 14, red: 3);
+    [Fact] public void BattleCry() => Assert.Equal((4, 1), (Force(Use(Balance.BattleCry)), Use(Balance.BattleCry).Red));
+    private static int Force(Battle b) => b.Powers.FirstOrDefault(p => p.Spec == Balance.CoiledForce)?.Amount ?? 0;
+    [Fact] public void PiercingForce_doubles_with_hakkei() => Check(Use(Balance.PiercingForce, red: 3), damage: 28);
+    [Fact] public void PiercingForce_plain() => Check(Use(Balance.PiercingForce, red: 2), damage: 14, red: 2);
     [Fact] public void SpiralThrust() => Check(Use(Balance.SpiralThrust, 1, 1), damage: 12);
     [Fact] public void Ascension() => Check(Use(Balance.VioletDragonAscension, 3, 3), damage: 42, red: 1, blue: 1);
 
@@ -141,7 +141,7 @@ public class CardTests
     public void DragonBlood_costs_hp_and_is_exhausted()
     {
         var b = Use(Balance.DragonBlood);
-        Assert.Equal((71, 5, 3), (b.Hp, b.Red, b.Energy));
+        Assert.Equal((71, 4, 3), (b.Hp, b.Red, b.Energy));
         Assert.Empty(b.Discard);
     }
 
@@ -159,10 +159,11 @@ public class CardTests
     }
 
     [Fact]
-    public void Vigor_boosts_every_hit_of_the_next_attack_only()
+    public void CoiledForce_waits_for_the_next_red_attack()
     {
-        var b = UseAll(Balance.BattleCry, Balance.SwallowTriple, Balance.Strike);
-        Assert.Equal((4 + 3) * 3 + 6, 200 - b.EnemyHp);
+        var b = UseAll(Balance.BattleCry, Balance.SwallowTriple, Balance.TwinDragonPalm, Balance.Strike, Balance.Strike);
+        Assert.Equal(3 * 3 + 6 * 3 + (6 + 4) + 6, 200 - b.EnemyHp);
+        Assert.Equal(0, Force(b));
     }
 
     [Fact]
@@ -201,7 +202,7 @@ public class CardTests
         var b = new Battle(Dummy, [], 74, 2, 1) { Energy = 99 };
         b.Hand = [.. new[] { Balance.CrimsonAzureFlow, Balance.Strike, Balance.Defend, Balance.Strike, Balance.Defend }.Select(s => new SimCard(s))];
         for (var i = 0; i < 5; i++) b.Play(0);
-        Assert.Equal((1 + 2 + 2, 1 + 2 + 2, 3), (b.Red, b.Blue, b.CrossTotal));
+        Assert.Equal((1 + 2, 1 + 2, 3), (b.Red, b.Blue, b.CrossTotal));
     }
 
     [Fact]
@@ -217,10 +218,10 @@ public class CardTests
     {
         var calm = UseAll(Balance.MountainStance, Balance.Defend);
         calm.EndTurn();
-        Assert.Equal(4, calm.Vigor);
+        Assert.Equal(4, Force(calm));
         var busy = UseAll(Balance.MountainStance, Balance.Strike);
         busy.EndTurn();
-        Assert.Equal(0, busy.Vigor);
+        Assert.Equal(0, Force(busy));
     }
 
     [Fact]
@@ -231,7 +232,7 @@ public class CardTests
         b.EndTurn();
         Assert.Equal(3, b.Hand[0].Cost);
         b.Play(0);
-        Check(b, damage: 45, red: 1);
+        Check(b, damage: 45);
     }
 
     [Fact]
