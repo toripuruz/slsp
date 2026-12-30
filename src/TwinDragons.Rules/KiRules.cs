@@ -51,5 +51,8 @@ public sealed class CrossTracker
         return crossed;
     }
 
+    /// <summary>この後の交差に影響する状態を1つの数にまとめたもの。</summary>
+    public int GetState() => HashCode.Combine(_last, _count, Total);
+
     public CrossTracker Clone() => (CrossTracker)MemberwiseClone();
 }

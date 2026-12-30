@@ -12,6 +12,19 @@ public static class Scenarios
     public static readonly EnemyPlan Boss = new("ボス", 190, [(7, 1), (6, 2), (26, 1), (0, 0)], Ramp: 2);
     public static readonly EnemyPlan[] Enemies = [Mob, Elite, Boss];
 
+    /// <summary>連戦の順番。</summary>
+    public static readonly EnemyPlan[] Run =
+    [
+        Mob,
+        Mob with { Hp = 58, Attacks = [(5, 2), (12, 1), (0, 0)] },
+        Elite,
+        Mob with { Hp = 72, Attacks = [(4, 3), (13, 1), (9, 1)], Ramp = 1 },
+        Boss,
+    ];
+
+    /// <summary>AIの練習相手。強い敵を多めにする。</summary>
+    public static readonly EnemyPlan[] TrainingEnemies = [.. Run, Elite, Boss, Boss];
+
     /// <summary>初期デッキに、その軸のカードを8枚足したもの。中盤のデッキの目安。</summary>
     public static readonly (string Name, CardSpec[] Added)[] Decks =
     [

@@ -3,29 +3,30 @@ using TwinDragons.Rules;
 namespace TwinDragons.Simulator;
 
 /// <summary>
-/// 自動プレイ。手番ごとに使い方の順番をすべて試し、一番良い終わり方を選ぶ。
-/// 先のターンの引きは読まないので、人間より少し下手。
+/// 計算式だけの自動プレイ。手番ごとに使い方の順番をすべて試し、一番良い終わり方を選ぶ。
+/// <see cref="Brain"/> が学び始める時の手本と、強さを比べる相手に使う。
 /// </summary>
 public static class AutoPlayer
 {
     /// <summary>自動プレイの癖。Powerはパワーをどれだけ優先するか、Damageは守りに比べて攻撃をどれだけ優先するか。</summary>
     public sealed record Taste(double Power, double Damage);
 
-    /// <summary>見積もりの偏りでカードが弱く見えないよう、比べる時は一番良かった癖の結果を使う。</summary>
+    /// <summary>手本が偏らないように、いくつかの癖を使い分ける。</summary>
     public static readonly Taste[] Tastes = [new(0.25, 1), new(0.5, 1), new(1, 1), new(0.25, 0.6), new(0.5, 0.6), new(0.5, 1.5)];
 
-    /// <summary>同じ条件の戦闘を癖ごとに繰り返し、失うHPの平均が一番少なかった癖の結果を返す。</summary>
-    public static (bool Won, int Turns, int HpLeft)[] RunBest(Func<int, Battle> newBattle, int fights) =>
-        Tastes.Select(taste => Enumerable.Range(0, fights).AsParallel().AsOrdered()
-            .Select(seed => Run(newBattle(seed), taste)).ToArray())
-            .MaxBy(rs => rs.Average(r => r.Won ? 1000.0 + r.HpLeft : 0))!;
-
-    public static (bool Won, int Turns, int HpLeft) Run(Battle b, Taste? taste = null, int maxTurns = 40)
+    public static (bool Won, int Turns, int HpLeft) Run(Battle b, Taste? taste = null, int maxTurns = 40, Action<Battle>? onLeaf = null)
     {
         while (b.Turn <= maxTurns)
         {
             PlayTurn(b, taste ?? Tastes[1]);
             if (b.Won) return (true, b.Turn, b.Hp);
+            if (onLeaf != null)
+            {
+                var end = b.Clone();
+                end.HidesDraws = true;
+                end.EndTurn();
+                if (!end.Lost) onLeaf(end);
+            }
             b.EndTurn();
             if (b.Lost) break;
         }

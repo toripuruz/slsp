@@ -75,7 +75,7 @@ public static class Balance
 
     /// <summary>赤龍・崩天</summary>
     public static readonly CardSpec RedDragonSkybreaker = new("RedDragonSkybreaker", Red, Attack, Uncommon, 3,
-        new Vars { [V.Damage] = new(20, 26), [V.PerKi] = new(6, 8) },
+        new Vars { [V.Damage] = new(24, 32), [V.PerKi] = new(6, 8) },
         async c =>
         {
             var spent = await c.SpendAllKi(KiColor.Red);
@@ -127,7 +127,7 @@ public static class Balance
         });
 
     /// <summary>不屈</summary>
-    public static readonly CardSpec Unyielding = PowerCard("Unyielding", Red, Rare, 2, new(5, 7),
+    public static readonly CardSpec Unyielding = PowerCard("Unyielding", Red, Rare, 2, new(7, 10),
         new("UnyieldingPower")
         {
             AfterCard = (p, card) => card.BaseCost >= HeavyCost ? p.GainBlock(p.Amount) : Task.CompletedTask,
@@ -135,20 +135,20 @@ public static class Balance
 
     /// <summary>赤龍・落日</summary>
     public static readonly CardSpec RedDragonSunset = new("RedDragonSunset", Red, Attack, Rare, 4,
-        new Vars { [V.Damage] = new(45, 58), [V.RetainDiscount] = 1 },
+        new Vars { [V.Damage] = new(38, 50), [V.RetainDiscount] = 1 },
         c => c.Attack(c[V.Damage]))
     { Retain = true };
 
     /// <summary>龍血</summary>
-    public static readonly CardSpec DragonBlood = new("DragonBlood", Red, Skill, Rare, 1,
-        new Vars { [V.HpLoss] = 3, [V.RedKi] = 4, [V.Energy] = 1 },
+    public static readonly CardSpec DragonBlood = new("DragonBlood", Red, Skill, Rare, 0,
+        new Vars { [V.HpLoss] = 3, [V.RedKi] = new(4, 6), [V.Energy] = 1 },
         async c =>
         {
             await c.LoseHp(c[V.HpLoss]);
             await c.GainKi(KiColor.Red, c[V.RedKi]);
             await c.GainEnergy(c[V.Energy]);
         })
-    { Exhaust = true, UpgradeCostBy = -1 };
+    { Exhaust = true };
 
     // ---- 青龍 ----
 
@@ -168,7 +168,7 @@ public static class Balance
 
     /// <summary>青龍・百裂</summary>
     public static readonly CardSpec BlueDragonFlurry = new("BlueDragonFlurry", Blue, Attack, Uncommon, 2,
-        new Vars { [V.Damage] = new(4, 5), [V.Hits] = 2 },
+        new Vars { [V.Damage] = new(5, 7), [V.Hits] = 2 },
         async c =>
         {
             var spent = await c.SpendAllKi(KiColor.Blue);
@@ -308,7 +308,7 @@ public static class Balance
 
     /// <summary>紫龍・天衝</summary>
     public static readonly CardSpec VioletDragonAscension = new("VioletDragonAscension", Purple, Attack, Rare, 3,
-        new Vars { [V.Damage] = new(14, 18), [V.Hits] = 3 },
+        new Vars { [V.Damage] = new(18, 23), [V.Hits] = 3 },
         c => c.Attack(c[V.Damage], c[V.Hits]))
     { RedCost = 2, BlueCost = 2, TargetsAll = true };
 
@@ -374,7 +374,7 @@ public static class Balance
         c => c.Draw(c[V.Draw]));
 
     /// <summary>鉄布衫</summary>
-    public static readonly CardSpec IronShirt = PowerCard("IronShirt", Neutral, Uncommon, 1, new(4, 6),
+    public static readonly CardSpec IronShirt = PowerCard("IronShirt", Neutral, Uncommon, 1, new(3, 4),
         new("IronShirtPower") { TurnEnd = p => p.GainBlock(p.Amount) });
 
     /// <summary>秘伝の丸薬</summary>

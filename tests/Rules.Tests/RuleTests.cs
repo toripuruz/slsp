@@ -90,11 +90,11 @@ public class CardTests
     [Fact] public void FlowingStrikes_with_hakkei() => Check(Use(Balance.FlowingStrikes, blue: 3), damage: 15, blue: 1);
 
     [Fact] public void IronStance() => Check(Use(Balance.IronStance), block: 7, red: 2);
-    [Fact] public void Skybreaker_spends_all_red() => Check(Use(Balance.RedDragonSkybreaker, red: 6), damage: 56);
-    [Fact] public void Skybreaker_without_ki() => Check(Use(Balance.RedDragonSkybreaker), damage: 20);
+    [Fact] public void Skybreaker_spends_all_red() => Check(Use(Balance.RedDragonSkybreaker, red: 6), damage: 60);
+    [Fact] public void Skybreaker_without_ki() => Check(Use(Balance.RedDragonSkybreaker), damage: 24);
     [Fact] public void SwallowTriple() => Check(Use(Balance.SwallowTriple), damage: 9);
     [Fact] public void FlowingParry() => Check(Use(Balance.FlowingParry), block: 6, blue: 2);
-    [Fact] public void Flurry_spends_all_blue() => Check(Use(Balance.BlueDragonFlurry, blue: 4), damage: 24);
+    [Fact] public void Flurry_spends_all_blue() => Check(Use(Balance.BlueDragonFlurry, blue: 4), damage: 30);
 
     [Fact] public void Palm_pays_both_and_gains_none() => Check(Use(Balance.TwinDragonPalm, 2, 1), damage: 18, red: 1);
     [Fact] public void Purple_is_unplayable_without_both() =>
@@ -135,13 +135,13 @@ public class CardTests
     [Fact] public void PiercingForce_doubles_with_hakkei() => Check(Use(Balance.PiercingForce, red: 3), damage: 28);
     [Fact] public void PiercingForce_plain() => Check(Use(Balance.PiercingForce, red: 2), damage: 14, red: 2);
     [Fact] public void SpiralThrust() => Check(Use(Balance.SpiralThrust, 1, 1), damage: 12);
-    [Fact] public void Ascension() => Check(Use(Balance.VioletDragonAscension, 3, 3), damage: 42, red: 1, blue: 1);
+    [Fact] public void Ascension() => Check(Use(Balance.VioletDragonAscension, 3, 3), damage: 54, red: 1, blue: 1);
 
     [Fact]
     public void DragonBlood_costs_hp_and_is_exhausted()
     {
         var b = Use(Balance.DragonBlood);
-        Assert.Equal((71, 4, 3), (b.Hp, b.Red, b.Energy));
+        Assert.Equal((71, 4, 4), (b.Hp, b.Red, b.Energy));
         Assert.Empty(b.Discard);
     }
 
@@ -188,7 +188,7 @@ public class CardTests
         b.Play(0);
         b.Play(0);
         b.EndTurn();
-        Assert.Equal(74 - (15 - 4), b.Hp);
+        Assert.Equal(74 - (15 - 3), b.Hp);
         Assert.Equal(20, b.IncomingDamage);
     }
 
@@ -240,7 +240,7 @@ public class CardTests
         Assert.Equal(6 + 2 * 5, 200 - UseAll(Balance.Strike, Balance.Defend, Balance.BlueDragonShadowless).EnemyHp);
 
     [Fact] public void FlowingForm_blocks_per_hit() => Assert.Equal(3, UseAll(Balance.FlowingForm, Balance.SwallowTriple).Block);
-    [Fact] public void Unyielding_reacts_to_heavy_cards() => Assert.Equal(5, UseAll(Balance.Unyielding, Balance.CoiledPunch, Balance.Strike).Block);
+    [Fact] public void Unyielding_reacts_to_heavy_cards() => Assert.Equal(7, UseAll(Balance.Unyielding, Balance.CoiledPunch, Balance.Strike).Block);
 
     [Fact]
     public void Powers_do_not_react_to_the_card_that_grants_them()
@@ -293,7 +293,7 @@ public class CardTests
         b.EndTurn();
         Assert.Equal(3, b.Hand[0].Cost);
         b.Play(0);
-        Check(b, damage: 45);
+        Check(b, damage: 38);
     }
 
     [Fact]
@@ -301,6 +301,41 @@ public class CardTests
     {
         var deck = Balance.StartingDeck.Select(s => new SimCard(s));
         Assert.True(AutoPlayer.Run(new Battle(new("弱い敵", 30, [(5, 1)]), deck, 74, 1, 1)).Won);
+    }
+}
+
+/// <summary>自動で戦うAIが、見えない情報を使わず、まともに学べているか。</summary>
+public class BrainTests
+{
+    private static readonly EnemyPlan Weak = new("弱い敵", 30, [(5, 1)]);
+    private static Battle NewBattle(int seed = 1) => new(Weak, Balance.StartingDeck.Select(s => new SimCard(s)), 74, 1, seed);
+
+    [Fact]
+    public void Imagining_reorders_the_draw_pile_without_changing_the_battle()
+    {
+        var b = NewBattle();
+        var order = b.Draw.ToArray();
+        var orders = Enumerable.Range(0, 20).Select(b.Imagine).ToArray();
+        Assert.Equal(order, b.Draw);
+        Assert.All(orders, o => Assert.Equal(order.Select(c => c.Spec.Name).Order(), o.Draw.Select(c => c.Spec.Name).Order()));
+        Assert.Contains(orders, o => !o.Draw.Select(c => c.Spec).SequenceEqual(order.Select(c => c.Spec)));
+    }
+
+    [Fact]
+    public void Decision_does_not_depend_on_the_hidden_draw_order()
+    {
+        var brain = new Brain(new ValueNet());
+        var b = NewBattle();
+        var line = brain.Decide(b, new Random(1));
+        for (var seed = 0; seed < 20; seed++)
+            Assert.Equal(line, brain.Decide(b.Imagine(seed), new Random(1)));
+    }
+
+    [Fact]
+    public void A_little_training_is_enough_to_beat_a_weak_enemy()
+    {
+        var brain = new Brain(Trainer.Train(2, 400, _ => { }));
+        Assert.All(Enumerable.Range(0, 20), i => Assert.True(brain.Run(NewBattle(i), i).Won));
     }
 }
 

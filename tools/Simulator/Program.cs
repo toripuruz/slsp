@@ -7,13 +7,26 @@ Console.OutputEncoding = Encoding.UTF8;
 var enemies = Scenarios.Enemies;
 var decks = Scenarios.Decks;
 
+int Number(int at, int or) => args.Length > at ? int.Parse(args[at]) : or;
+
 switch (args.FirstOrDefault())
 {
     case "play": Play(Pick(decks, 1, d => d.Name), Pick(enemies, 2, e => e.Name)); break;
-    case "balance" or null: ShowBalance(args.Length > 1 ? int.Parse(args[1]) : 1000); break;
-    case "cards": ShowCards(args.Length > 1 ? int.Parse(args[1]) : 300); break;
+    case "balance" or null: ShowBalance(Number(1, 1000)); break;
+    case "cards": ShowCards(Number(1, 1000)); break;
+    case "runs": ShowRuns(Number(1, 3000)); break;
+    case "duel": ShowDuel(Number(1, 2000)); break;
+    case "train": Trainer.LoadOrTrain(again: true); break;
     default:
-        Console.WriteLine("使い方: balance [戦闘数]  |  cards [戦闘数]  |  play [初期|赤龍|青龍|紫龍] [雑魚|エリート|ボス]");
+        Console.WriteLine("""
+            使い方:
+              balance [戦闘数]   3つの軸のデッキを比べる
+              cards [デッキ数]   カードごとの強さと、AIが選ぶ割合を比べる
+              runs [回数]        連戦を通しで遊ばせる
+              duel [戦闘数]      AIの強さと速さを確かめる
+              train              AIを育て直す(カードの効果の書き方だけを変えた時に使う)
+              play [初期|赤龍|青龍|紫龍] [雑魚|エリート|ボス]  自分で戦う
+            """);
         return 1;
 }
 return 0;
@@ -34,7 +47,8 @@ Battle NewBattle(CardSpec[] added, EnemyPlan enemy, int seed, bool upgraded = fa
 
 void ShowBalance(int fights)
 {
-    Console.WriteLine($"各{fights}戦を自動プレイ。初期デッキに、その軸のカードを8枚足した場合の比較です。");
+    var net = Trainer.LoadOrTrain();
+    Console.WriteLine($"各{fights}戦をAIが自動プレイ。初期デッキに、その軸のカードを8枚足した場合の比較です。");
     foreach (var upgraded in new[] { false, true })
     {
         Console.WriteLine();
@@ -44,37 +58,89 @@ void ShowBalance(int fights)
         foreach (var (name, added) in decks)
         {
             // 同じ番号の戦闘は同じ乱数を使い、デッキ同士を公平に比べる
-            var results = AutoPlayer.RunBest(seed => NewBattle(added, enemy, seed, upgraded), fights);
+            var results = Fight(net, fights, seed => NewBattle(added, enemy, seed, upgraded));
             Console.WriteLine($"{enemy.Name}\t{name}\t{results.Average(r => r.Won ? 1 : 0):P0}\t"
                 + $"{results.Average(r => r.Turns):F1}\t{results.Average(r => Balance.StartingHp - r.HpLeft):F1}");
         }
     }
 }
 
-// 各カードを2枚ずつ足した時に、失うHPがどれだけ減るか。軸のカードは、その軸のデッキに足して測る
-void ShowCards(int fights)
+(bool Won, int Turns, int HpLeft)[] Fight(ValueNet net, int fights, Func<int, Battle> battle)
 {
-    Console.WriteLine("カード\t型\tレア度\t減ったHP損失(エリート)\t縮んだターン(ボス)\tボス勝率の変化");
-    var baseline = decks.ToDictionary(d => d.Name, d => (Measure(d.Added, Scenarios.Elite), Measure(d.Added, Scenarios.Boss)));
-    var rows = Balance.All.Where(c => c.Rarity != SpecRarity.Basic).Select(card =>
-    {
-        // 共通は3つの軸の平均
-        var homes = decks.Skip(1).Where(d => card.Type == DragonType.Neutral || d.Name == CardText.TypeName(card.Type));
-        var gains = homes.Select(d =>
-        {
-            var (elite, boss) = (Measure([.. d.Added, card, card], Scenarios.Elite), Measure([.. d.Added, card, card], Scenarios.Boss));
-            var (elite0, boss0) = baseline[d.Name];
-            return (Hp: elite0.Lost - elite.Lost, Turns: boss0.Turns - boss.Turns, Win: boss.Win - boss0.Win);
-        }).ToArray();
-        return (card, Hp: gains.Average(g => g.Hp), Turns: gains.Average(g => g.Turns), Win: gains.Average(g => g.Win));
-    });
-    foreach (var (card, hp, turns, win) in rows.OrderByDescending(r => r.Hp))
-        Console.WriteLine($"{CardText.Name(new SimCard(card))}\t{CardText.TypeName(card.Type)}\t{card.Rarity}\t{hp:+0.0;-0.0}\t{turns:+0.0;-0.0}\t{win:+0%;-0%}");
+    var results = new (bool, int, int)[fights];
+    Parallel.For(0, fights, () => new Brain(net), (i, _, brain) => { results[i] = brain.Run(battle(i), i); return brain; }, _ => { });
+    return results;
+}
 
-    (double Win, double Turns, double Lost) Measure(CardSpec[] added, EnemyPlan enemy)
+void ShowRuns(int count)
+{
+    var rs = Runs.PlayMany(Trainer.LoadOrTrain(), count);
+    Console.WriteLine($"制覇 {rs.Average(r => r.Won ? 1.0 : 0):P1}  ボス到達 {rs.Average(r => r.Fights >= 4 ? 1.0 : 0):P1}");
+    Console.WriteLine($"各戦闘後の平均HP {string.Join(" → ", Enumerable.Range(0, 5).Select(i => rs.Where(r => r.HpAfter.Count > i).Select(r => (double)r.HpAfter[i]).DefaultIfEmpty().Average().ToString("F0")))}");
+    Console.WriteLine($"休憩所で強化を選んだ割合 {rs.Sum(r => (double)r.Smiths) / rs.Sum(r => r.Rests + r.Smiths):P0}  1回の挑戦で取ったカード {rs.Average(r => r.Picks.Count(p => p.Taken != null)):F1}枚");
+    Console.WriteLine();
+    Console.WriteLine("ボス前のデッキの軸(4枚以上ある型)\t回数\tボス勝率");
+    var reached = rs.Where(r => r.Fights >= 4).ToArray();
+    foreach (var group in reached.GroupBy(Axis).OrderBy(g => g.Key))
+        Console.WriteLine($"{group.Key}\t{group.Count()}\t{group.Average(r => r.Won ? 1.0 : 0):P0}");
+
+    static string Axis(Runs.Result r)
     {
-        var r = AutoPlayer.RunBest(seed => NewBattle(added, enemy, seed), fights);
-        return (r.Average(x => x.Won ? 1.0 : 0), r.Average(x => (double)x.Turns), r.Average(x => (double)Balance.StartingHp - x.HpLeft));
+        var top = r.Picks.Where(p => p.Taken != null).GroupBy(p => p.Taken!.Type).Where(g => g.Key != DragonType.Neutral)
+            .OrderByDescending(g => g.Count()).FirstOrDefault();
+        return top?.Count() >= 4 ? CardText.TypeName(top.Key) : "混ぜたデッキ";
+    }
+}
+
+// AIが連戦で作ったデッキに1枚足して、同じボスともう一度戦わせる
+void ShowCards(int count)
+{
+    var net = Trainer.LoadOrTrain();
+    var rs = Runs.PlayMany(net, count * 4);
+    var picks = rs.SelectMany(r => r.Picks).ToArray();
+    var bases = rs.Where(r => r.HpAfter.Count >= 4).Take(count).ToArray();
+    var boss = Scenarios.Boss with { Hp = Scenarios.Boss.Hp * 13 / 10 }; // 勝って当たり前だと差が出ないので、強くしておく
+    (double Win, double Score) Measure(Func<int, Battle> battle)
+    {
+        var results = Fight(net, bases.Length, battle);
+        return (results.Average(r => r.Won ? 1.0 : 0), results.Average(r => Brain.Outcome(r.Won, r.HpLeft)));
+    }
+    (double Win, double Score) InRuns(params CardSpec[] extra) => Measure(i => new Battle(boss,
+        [.. bases[i].Deck, .. extra.Select(c => new SimCard(c))],
+        Math.Min(Balance.StartingHp, bases[i].HpAfter[3] + Runs.RestHeal), Balance.PendantKi, i));
+    double InAxis(CardSpec[] axis, params CardSpec[] extra) => Measure(i => NewBattle([.. axis, .. extra], boss, i, false)).Score;
+    static string Signed(double v) => Math.Round(100 * v, 1).ToString("+0.0;-0.0;0.0");
+
+    var (win0, score0) = InRuns();
+    var axes = decks.Skip(1).ToDictionary(d => d.Name, d => (Cards: d.Added, Base: InAxis(d.Added)));
+    Console.WriteLine($"HPを3割増やしたボスとの戦闘で、1枚足した時の差。{bases.Length}戦ずつ。");
+    Console.WriteLine($"「連戦」はAIが連戦で作ったデッキ(足す前の勝率{win0:P1})、「軸」はその型だけを8枚足したデッキに加えた場合です。");
+    Console.WriteLine("敵が1体だけなので、全体攻撃は実際より低く出ます。");
+    Console.WriteLine("カード\t型\tレア度\t連戦での点の差(100点満点)\t連戦での勝率の差\t軸での点の差\t出た時にAIが選んだ割合");
+    foreach (var (card, (win, score)) in Runs.Rewards.Select(c => (c, InRuns(c))).OrderByDescending(x => x.Item2.Score))
+    {
+        var type = CardText.TypeName(card.Type);
+        var inAxis = axes.TryGetValue(type, out var axis) ? Signed(InAxis(axis.Cards, card) - axis.Base) : "";
+        Console.WriteLine($"{CardText.Name(new SimCard(card))}\t{type}\t{card.Rarity}\t{Signed(score - score0)}\t{Signed(win - win0)}\t{inAxis}\t"
+            + $"{picks.Where(p => p.Offered.Contains(card)).Average(p => p.Taken == card ? 1.0 : 0):P0}");
+    }
+}
+
+// 同じ戦闘を違う自動プレイに戦わせ、強さと速さを比べる
+void ShowDuel(int fights)
+{
+    var net = Trainer.LoadOrTrain();
+    Fight(net, 500, i => Trainer.RandomBattle(i)); // 動き始めの遅さを測らないように、先に少し動かす
+    Compare("計算式だけ", () => b => AutoPlayer.Run(b));
+    Compare("AI", () => new Brain(net).Fight);
+    Compare("AI+次のターンも読む", () => new Brain(net) { NextTurnLines = 4, NextTurnSamples = 6 }.Fight);
+
+    void Compare(string name, Func<Func<Battle, (bool Won, int Turns, int HpLeft)>> make)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var results = new (bool Won, int Turns, int HpLeft)[fights];
+        Parallel.For(0, fights, make, (i, _, play) => { results[i] = play(Trainer.RandomBattle(i)); return play; }, _ => { });
+        Console.WriteLine($"{name}\t勝率{results.Average(r => r.Won ? 1.0 : 0):P1}\t平均残りHP{results.Average(r => (double)r.HpLeft):F1}\t1秒に{fights / clock.Elapsed.TotalSeconds:F0}戦");
     }
 }
 

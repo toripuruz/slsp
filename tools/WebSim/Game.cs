@@ -10,21 +10,6 @@ namespace TwinDragons.Web;
 /// </summary>
 public sealed class Game
 {
-    private static readonly EnemyPlan[] RunEnemies =
-    [
-        Scenarios.Mob,
-        Scenarios.Mob with { Hp = 58, Attacks = [(5, 2), (12, 1), (0, 0)] },
-        Scenarios.Elite,
-        Scenarios.Mob with { Hp = 72, Attacks = [(4, 3), (13, 1), (9, 1)], Ramp = 1 },
-        Scenarios.Boss,
-    ];
-    /// <summary>本編の休憩所と同じく、最大HPの30%。</summary>
-    private const int RestHeal = Balance.StartingHp * 30 / 100;
-    /// <summary>この番号の戦闘の前に休憩所がある。エリートとボスの直前。</summary>
-    private static readonly int[] RestBefore = [2, 4];
-    /// <summary>1勝ごとにカードを選ぶ回数。5戦でボス前のデッキに近づけるため、本編より多い。</summary>
-    private const int PicksPerWin = 2;
-
     private readonly bool _isRun;
     private readonly EnemyPlan[] _enemies;
     private readonly List<SimCard> _deck;
@@ -44,7 +29,7 @@ public sealed class Game
         _rng = new SimRandom((ulong)seed);
         var added = _isRun ? [] : Scenarios.Decks.First(d => d.Name == deck).Added;
         _deck = [.. Balance.StartingDeck.Concat(added).Select(s => new SimCard(s))];
-        _enemies = _isRun ? RunEnemies : [Scenarios.Enemies.First(e => e.Name == enemy)];
+        _enemies = _isRun ? Scenarios.Run : [Scenarios.Enemies.First(e => e.Name == enemy)];
         _battle = NewBattle();
     }
 
@@ -93,13 +78,13 @@ public sealed class Game
             _phase = "won";
             return;
         }
-        _picksLeft = PicksPerWin;
+        _picksLeft = Runs.PicksPerWin;
         _phase = "reward";
         OfferCards();
     }
 
     private void OfferCards() =>
-        _rewards = [.. _rng.Shuffled(Balance.All.Where(s => s.Rarity != SpecRarity.Basic)).Take(3)];
+        _rewards = [.. _rng.Shuffled(Runs.Rewards).Take(3)];
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
@@ -111,15 +96,15 @@ public sealed class Game
         if (_phase != "reward" || index >= _rewards.Count) return;
         if (index >= 0) _deck.Add(new SimCard(_rewards[index]));
         if (--_picksLeft > 0) OfferCards();
-        else if (RestBefore.Contains(_fight + 1)) _phase = "rest";
+        else if (Runs.HasRestBefore(_fight + 1)) _phase = "rest";
         else NextFight();
     }
 
     public void Rest()
     {
         if (_phase != "rest") return;
-        _notes.Add($"休憩所 回復 HP{_hp}→{Math.Min(Balance.StartingHp, _hp + RestHeal)}");
-        _hp = Math.Min(Balance.StartingHp, _hp + RestHeal);
+        _notes.Add($"休憩所 回復 HP{_hp}→{Math.Min(Balance.StartingHp, _hp + Runs.RestHeal)}");
+        _hp = Math.Min(Balance.StartingHp, _hp + Runs.RestHeal);
         NextFight();
     }
 
@@ -147,7 +132,7 @@ public sealed class Game
             ["phase"] = _phase,
             ["isRun"] = _isRun,
             ["picksLeft"] = _picksLeft,
-            ["restHeal"] = Math.Min(RestHeal, Balance.StartingHp - _hp),
+            ["restHeal"] = Math.Min(Runs.RestHeal, Balance.StartingHp - _hp),
             ["fight"] = _fight,
             ["fights"] = _enemies.Length,
             ["turn"] = b.Turn,

@@ -7,6 +7,12 @@ public sealed record SimCard(CardSpec Spec, bool Upgraded = false, int Growth = 
 {
     public int Cost => Math.Max(0, Spec.Cost + (Upgraded ? Spec.UpgradeCostBy : 0) - Discount);
     public int Var(string name) => Spec.Vars[name].For(Upgraded) + (name == V.Damage ? Growth : 0);
+
+    // CardSpecは中身がすべて違うので、同じ物かどうかだけを見れば速く比べられる
+    public bool Equals(SimCard? o) => o is not null && ReferenceEquals(Spec, o.Spec)
+        && Upgraded == o.Upgraded && Growth == o.Growth && Discount == o.Discount;
+    public override int GetHashCode() =>
+        HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Spec), Upgraded, Growth, Discount);
 }
 
 /// <summary>付いているパワー。</summary>
@@ -40,10 +46,11 @@ public sealed class Battle
     /// <summary>上限を超えて失った気。気が余りすぎていないかの目安。</summary>
     public int WastedKi;
     public int HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent;
-    private readonly SimRandom _rng;
+    private SimRandom _rng;
 
-    public Battle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int startKi, int seed)
+    public Battle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int startKi, int seed, bool hidesDraws = false)
     {
+        HidesDraws = hidesDraws;
         Enemy = enemy;
         EnemyHp = enemy.Hp;
         Hp = hp;
@@ -62,14 +69,23 @@ public sealed class Battle
         (EnemyVulnerable, EnemyWeak) = (b.EnemyVulnerable, b.EnemyWeak);
         Powers = [.. b.Powers];
         _rng = b._rng.Clone();
-        LastHits = [.. b.LastHits];
+        LastHits = b.LastHits; // 書き換えずに毎回作り直すので、共有してよい
         Cross = b.Cross.Clone();
         Hand = [.. b.Hand];
-        Draw = [.. b.Draw];
+        // 引く札を隠している間は山札が変わらない
+        Draw = b.HidesDraws ? b.Draw : [.. b.Draw];
         Discard = [.. b.Discard];
     }
 
     public Battle Clone() => new(this);
+
+    /// <summary>山札の並びを想像で決めたコピー。本当の並びは見ていない。</summary>
+    public Battle Imagine(int seed)
+    {
+        var b = new Battle(this) { _rng = new SimRandom((ulong)seed), HidesDraws = false };
+        b.Draw = b._rng.Shuffled(b.Draw.OrderBy(c => c.Spec.Name, StringComparer.Ordinal).ThenBy(c => c.Upgraded));
+        return b;
+    }
 
     public bool Won => EnemyHp <= 0;
     public bool Lost => Hp <= 0;
@@ -150,7 +166,7 @@ public sealed class Battle
         Block = 0;
         Energy = EnergyPerTurn;
         AttacksThisTurn = 0;
-        DrawCards(HandSize);
+        if (!HidesDraws) DrawCards(HandSize);
     }
 
     private void DrawCards(int count)

@@ -11,17 +11,21 @@ MODとシミュレーターが同じファイルを読むので、片方だけ�
 
 ## 試す
 
-### 1. シミュレーター(ゲーム不要、数秒)
+### 1. シミュレーター(ゲーム不要)
 
 ```
-dotnet run -c Release --project tools/Simulator -- balance        # 自動で1000戦ずつ戦わせて比べる
+dotnet run -c Release --project tools/Simulator -- balance        # 3つの軸のデッキを、自動で1000戦ずつ戦わせて比べる
 dotnet run -c Release --project tools/Simulator -- play 紫龍 ボス  # 自分で戦う
-dotnet run -c Release --project tools/Simulator -- cards           # カードごとに2枚足した時の差を比べる
+dotnet run -c Release --project tools/Simulator -- cards           # カードごとの強さと、AIが選ぶ割合を比べる
+dotnet run -c Release --project tools/Simulator -- runs            # 5戦の連戦を3000回、カード選びと休憩所も含めて遊ばせる
+dotnet run -c Release --project tools/Simulator -- duel            # AIの強さと速さを確かめる
 ```
 
 敵のHPと攻撃は本編の1層(エリートはByrdonis、ボスはVantom)を目安にしています。固有の能力は入れていません。弱体と脱力のほかのバフ、デバフ、ポーションは扱いません。数値の大きなずれを見つけるために使い、最後は本編で確かめます。
 
-自動プレイは6通りの癖で戦い、一番良かった結果を出します。それでも人間より下手で、特にパワーや引く効果は弱めに出ます。
+自動プレイのAIは、15万回ほど自分で戦って「この局面からどれだけHPを残して勝てるか」を学び、1ターンの使い方をすべて調べて一番良いものを選びます。引く順番は見ません。カードや敵の数値を変えると、次に動かした時に自動で学び直します(4コアのPCで1分あまり)。効果の書き方だけを変えた時は気づけないので、`train` で学び直させてください。
+
+「自分で戦って学ぶ」「引きを何通りか想像して選ぶ」という考え方は、[AlphaDefect](https://arxiv.org/html/2611.31076v1) と [spire-mentor](https://github.com/tfriedel/spire-mentor) を参考にしました。コードは使っていません。
 
 スマホのブラウザで遊べる版: `tools/WebSim/build.sh 出力先` で作ります。
 
