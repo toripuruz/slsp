@@ -1,0 +1,17 @@
+{
+  "TWINDRAGONSMOD-TWIN_DRAGONS.title": "双龍",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.titleObject": "双龍",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.shortTitle": "双龍",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.description": "二人で一つの中国拳法を操る兄妹。\n妹の[gold]赤龍[/gold]は重い一撃、兄の[gold]青龍[/gold]は流れる連撃。二つの気が揃うと[gold]紫龍[/gold]が目を覚ます。",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.pronounObject": "二人",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.possessiveAdjective": "二人の",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.pronounPossessive": "二人のもの",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.pronounSubject": "二人",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.goldMonologue": "これだけあれば、道場を建て直せるね！",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.eventDeathPrevention": "まだ倒れるわけにはいかない……！",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.aromaPrinciple": "[sine][purple]力と流れは、二つで一つ……[/purple][/sine]",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.cardsModifierTitle": "双龍カード",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.cardsModifierDescription": "双龍のカードが報酬とショップに出現する。",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.banter.alive.endTurnPing": "いつでもいけるよ！",
+  "TWINDRAGONSMOD-TWIN_DRAGONS.banter.dead.endTurnPing": "……"
+}

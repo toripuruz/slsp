@@ -1,0 +1,16 @@
+.godot/
+.nomedia
+bin/
+obj/
+.vs/
+.idea/
+*.user
+# PCごとの設定(ゲームやGodotの場所)
+local.props
+# TestTheSpireが作るファイル
+tests/GameTests/mod/
+tests/GameTests/mod-deps/
+# ゲーム本体のファイルは絶対に入れない
+sts2.dll
+0Harmony.dll
+GodotSharp.dll

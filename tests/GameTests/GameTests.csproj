@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ゲーム本体を画面なしで起動して、実際の戦闘でカードを確かめる。ゲームが入ったPCでだけ動く。 -->
+  <Import Project="../../src/TwinDragonsMod/local.props" Condition="Exists('../../src/TwinDragonsMod/local.props')"/>
+  <Import Project="../../src/TwinDragonsMod/Sts2PathDiscovery.props"/>
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>twindragons_tests</AssemblyName>
+    <RootNamespace>TwinDragonsMod.GameTests</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);MSB3270;CS8785</NoWarn>
+    <Sts2MainModId>TwinDragonsMod</Sts2MainModId>
+    <Sts2RequiredModIds>BaseLib</Sts2RequiredModIds>
+    <Sts2TestMinGameVersion>0.111.0</Sts2TestMinGameVersion>
+    <HasGame Condition="Exists('$(Sts2DataDir)/sts2.dll')">true</HasGame>
+    <Sts2RefVersion Condition="'$(Sts2RefVersion)' == ''">0.111.0-beta-41cef1ea</Sts2RefVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/TwinDragonsMod/TwinDragonsMod.csproj"/>
+    <PackageReference Include="TestTheSpire" Version="0.1.8"/>
+    <PackageReference Include="Alchyr.Sts2.BaseLib" Version="3.4.10" ExcludeAssets="runtime"/>
+    <PackageReference Include="BSchneppe.Sts2.ReferenceAssemblies" Version="$(Sts2RefVersion)" ExcludeAssets="runtime" Condition="'$(HasGame)' != 'true'"/>
+  </ItemGroup>
+</Project>

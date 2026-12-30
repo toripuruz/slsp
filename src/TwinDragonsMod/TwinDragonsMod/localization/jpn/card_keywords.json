@@ -1,0 +1,14 @@
+{
+  "TWINDRAGONSMOD-RED_DRAGON.title": "赤龍",
+  "TWINDRAGONSMOD-RED_DRAGON.description": "使った後に[gold]赤の気[/gold]を1得る（最大6）。",
+  "TWINDRAGONSMOD-BLUE_DRAGON.title": "青龍",
+  "TWINDRAGONSMOD-BLUE_DRAGON.description": "使った後に[gold]青の気[/gold]を1得る（最大6）。",
+  "TWINDRAGONSMOD-PURPLE_DRAGON.title": "紫龍",
+  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "エナジーに加えて[gold]赤の気[/gold]と[gold]青の気[/gold]を払って使う。気は得られない。",
+  "TWINDRAGONSMOD-HAKKEI.title": "発勁",
+  "TWINDRAGONSMOD-HAKKEI.description": "このカードと同じ色の気が書かれた数以上あれば、その数を消費して追加の効果を得る。",
+  "TWINDRAGONSMOD-HARMONY.title": "調和",
+  "TWINDRAGONSMOD-HARMONY.description": "[gold]赤の気[/gold]と[gold]青の気[/gold]のうち、少ない方を1得る。同じ数なら両方を1得る。",
+  "TWINDRAGONSMOD-CROSSING.title": "交差",
+  "TWINDRAGONSMOD-CROSSING.description": "同じターンに[gold]赤龍[/gold]の次に[gold]青龍[/gold]、または[gold]青龍[/gold]の次に[gold]赤龍[/gold]のカードを使うこと。"
+}

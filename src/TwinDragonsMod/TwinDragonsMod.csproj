@@ -1,0 +1,59 @@
+<Project Sdk="Godot.NET.Sdk/4.5.1">
+    <Import Project="local.props" Condition="Exists('local.props')"/>
+    <Import Project="Sts2PathDiscovery.props"/>
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>true</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <PathMap>$(MSBuildProjectDirectory)\=.\</PathMap>
+        <GodotDisabledSourceGenerators>GodotPluginsInitializer</GodotDisabledSourceGenerators>
+        <NoWarn>$(NoWarn);MSB3270</NoWarn>
+        <!-- ゲームが見つからない時は、シグネチャだけの参照アセンブリでビルドする(動作確認はできない) -->
+        <HasGame Condition="Exists('$(Sts2DataDir)/sts2.dll')">true</HasGame>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(HasGame)' == 'true'">
+        <Reference Include="0Harmony">
+            <HintPath>$(Sts2DataDir)/0Harmony.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="sts2">
+            <HintPath>$(Sts2DataDir)/sts2.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+    <ItemGroup Condition="'$(HasGame)' != 'true'">
+        <PackageReference Include="BSchneppe.Sts2.ReferenceAssemblies" Version="$(Sts2RefVersion)" PrivateAssets="All" ExcludeAssets="runtime"/>
+    </ItemGroup>
+    <PropertyGroup>
+        <Sts2RefVersion Condition="'$(Sts2RefVersion)' == ''">0.111.0-beta-41cef1ea</Sts2RefVersion>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Alchyr.Sts2.BaseLib" Version="3.4.10" PrivateAssets="All"/>
+        <PackageReference Include="Alchyr.Sts2.ModAnalyzers" Version="*" PrivateAssets="All"/>
+        <!-- Godotなしで .pck を作る -->
+        <PackageReference Include="BSchneppe.StS2.PckPacker" Version="0.1.1" PrivateAssets="All"/>
+        <AdditionalFiles Include="TwinDragonsMod/localization/**/*.json"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Remove="TwinDragonsMod/**"/>
+        <EmbeddedResource Remove="TwinDragonsMod/**"/>
+        <None Include="TwinDragonsMod/**"/>
+        <!-- カードの数値と効果はシミュレーターと共用 -->
+        <Compile Include="../TwinDragons.Rules/*.cs" LinkBase="Rules"/>
+    </ItemGroup>
+
+    <Target Name="WarnNoGame" BeforeTargets="BeforeBuild" Condition="'$(HasGame)' != 'true'">
+        <Message Importance="high" Text="Slay the Spire 2 が見つからないため、参照アセンブリでビルドします。modsフォルダへのコピーはしません。"/>
+    </Target>
+
+    <Target Name="CopyToMods" AfterTargets="PackPck" Condition="'$(HasGame)' == 'true'">
+        <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(MSBuildProjectName).json" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
+        <Copy SourceFiles="$(PckPackerOutputPath)" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/" Condition="Exists('$(PckPackerOutputPath)')"/>
+        <Message Importance="high" Text="modsフォルダへコピーしました: $(ModsPath)$(MSBuildProjectName)"/>
+    </Target>
+</Project>

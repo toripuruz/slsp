@@ -1,0 +1,7 @@
+<Project>
+    <!-- このファイルを local.props という名前でコピーして、自分のPCに合わせて直す。
+         ゲームが普通のSteamフォルダにあるなら、このファイルは不要。 -->
+    <PropertyGroup>
+        <Sts2Path>D:/SteamLibrary/steamapps/common/Slay the Spire 2</Sts2Path>
+    </PropertyGroup>
+</Project>

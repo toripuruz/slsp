@@ -1,0 +1,14 @@
+{
+  "TWINDRAGONSMOD-RED_DRAGON.title": "Red Dragon",
+  "TWINDRAGONSMOD-RED_DRAGON.description": "After this card resolves, gain 1 [gold]Red Ki[/gold] (max 6).",
+  "TWINDRAGONSMOD-BLUE_DRAGON.title": "Blue Dragon",
+  "TWINDRAGONSMOD-BLUE_DRAGON.description": "After this card resolves, gain 1 [gold]Blue Ki[/gold] (max 6).",
+  "TWINDRAGONSMOD-PURPLE_DRAGON.title": "Purple Dragon",
+  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "Costs [gold]Red Ki[/gold] and [gold]Blue Ki[/gold] as well as Energy. Grants no Ki.",
+  "TWINDRAGONSMOD-HAKKEI.title": "Hakkei",
+  "TWINDRAGONSMOD-HAKKEI.description": "If you have at least this much Ki of this card's color, spend it for the bonus effect.",
+  "TWINDRAGONSMOD-HARMONY.title": "Harmony",
+  "TWINDRAGONSMOD-HARMONY.description": "Gain 1 of whichever Ki you have less of. If equal, gain 1 of each.",
+  "TWINDRAGONSMOD-CROSSING.title": "Cross",
+  "TWINDRAGONSMOD-CROSSING.description": "Play a [gold]Blue Dragon[/gold] card after a [gold]Red Dragon[/gold] card, or the reverse, in the same turn."
+}
