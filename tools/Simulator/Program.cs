@@ -1,28 +1,11 @@
 using System.Text;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using TwinDragons.Rules;
 using TwinDragons.Simulator;
 
 Console.OutputEncoding = Encoding.UTF8;
-var loc = JsonSerializer.Deserialize<Dictionary<string, string>>(
-    typeof(Battle).Assembly.GetManifestResourceStream("cards.json")!)!;
 
-// 敵は本編のデータではなく、強さの目安として作ったもの
-EnemyPlan[] enemies =
-[
-    new("雑魚", 48, [(7, 1), (11, 1), (5, 2)]),
-    new("エリート", 95, [(9, 1), (15, 1), (6, 3)], Ramp: 2),
-    new("ボス", 190, [(12, 1), (0, 0), (18, 1), (5, 4)], Ramp: 3),
-];
-
-(string Name, CardSpec[] Added)[] decks =
-[
-    ("初期", []),
-    ("赤龍", [Balance.CoiledPunch, Balance.CoiledPunch, Balance.IronStance, Balance.RedDragonSkybreaker]),
-    ("青龍", [Balance.SwallowTriple, Balance.SwallowTriple, Balance.FlowingParry, Balance.BlueDragonFlurry]),
-    ("紫龍", [Balance.TwinDragonPalm, Balance.TwinDragonPalm, Balance.CrimsonAzureCombo, Balance.InSync]),
-];
+var enemies = Scenarios.Enemies;
+var decks = Scenarios.Decks;
 
 switch (args.FirstOrDefault())
 {
@@ -68,17 +51,6 @@ void ShowBalance(int fights)
     }
 }
 
-string NameOf(CardSpec spec) =>
-    loc["TWINDRAGONSMOD-" + Regex.Replace(spec.Name, "(?<!^)([A-Z])", "_$1").ToUpperInvariant() + ".title"];
-
-static string TypeName(DragonType type) => type switch
-{
-    DragonType.Red => "赤龍",
-    DragonType.Blue => "青龍",
-    DragonType.Purple => "紫龍",
-    _ => "共通",
-};
-
 void Play((string Name, CardSpec[] Added) deck, EnemyPlan enemy)
 {
     var b = NewBattle(deck.Added, enemy, Random.Shared.Next());
@@ -91,7 +63,7 @@ void Play((string Name, CardSpec[] Added) deck, EnemyPlan enemy)
         {
             var c = b.Hand[i];
             var vars = string.Join(" ", c.Spec.Vars.Keys.Select(k => $"{k}={c.Var(k)}"));
-            Console.WriteLine($" {(b.CanPlay(c) ? $"{i + 1}" : "-")}: [{TypeName(c.Spec.Type)}] {NameOf(c.Spec)} (コスト{c.Spec.Cost}) {vars}");
+            Console.WriteLine($" {(b.CanPlay(c) ? $"{i + 1}" : "-")}: [{CardText.TypeName(c.Spec.Type)}] {CardText.Name(c)} (コスト{c.Spec.Cost}) {vars}");
         }
         Console.Write("番号で使う、eでターン終了、qでやめる > ");
         var input = Console.ReadLine()?.Trim();

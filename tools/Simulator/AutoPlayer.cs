@@ -34,7 +34,7 @@ public static class AutoPlayer
             for (var i = 0; i < b.Hand.Count; i++)
             {
                 if (!b.CanPlay(b.Hand[i]) || !tried.Add(b.Hand[i])) continue;
-                var next = b.CloneForSearch();
+                var next = b.Clone();
                 next.Play(i);
                 if (!seen.Add(Key(next))) continue;
                 line.Add(i);

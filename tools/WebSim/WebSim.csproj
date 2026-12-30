@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- ブラウザで遊べる簡易バトル。カードの規則はMODと同じC#をそのまま動かす。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>TwinDragons.Web</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <InvariantTimezone>true</InvariantTimezone>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <OverrideHtmlAssetPlaceholders>false</OverrideHtmlAssetPlaceholders>
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <CompressionEnabled>false</CompressionEnabled>
+    <EventSourceSupport>false</EventSourceSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/TwinDragons.Rules/*.cs" LinkBase="Rules"/>
+    <Compile Include="../Simulator/*.cs" Exclude="../Simulator/Program.cs" LinkBase="Simulator"/>
+    <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/cards.json" LogicalName="cards.json"/>
+  </ItemGroup>
+</Project>
