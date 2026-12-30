@@ -14,7 +14,7 @@ public static class Features
         CardSet.Current.Powers;
 
     private static readonly int Cards = CardSet.Current.All.Count;
-    private const int EnemyLook = 4, Scalars = 25 + 2 * EnemyLook;
+    private const int EnemyLook = 4, Scalars = 31 + 2 * EnemyLook;
     public static readonly int Count = 4 * Cards + 2 * Powers.Length + Scalars;
 
     /// <summary>0でない所だけを並べたもの。</summary>
@@ -106,6 +106,9 @@ public static class Features
         }
         Scalar(coming / 60f);
         Scalar(coming >= b.Hp ? 1 : 0);
+        for (var k = Kata.Fist; k <= Kata.Step; k++) Scalar(b.KeepsStance && b.LastKata == k ? 1 : 0);
+        Scalar(b.KeepsStance && b.Cross.LastColor == DragonType.Red ? 1 : 0);
+        Scalar(b.KeepsStance && b.Cross.LastColor == DragonType.Blue ? 1 : 0);
         Scalar(1);
     }
 }

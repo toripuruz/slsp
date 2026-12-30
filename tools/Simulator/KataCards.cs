@@ -8,7 +8,7 @@ using Vars = System.Collections.Generic.Dictionary<string, TwinDragons.Rules.Num
 namespace TwinDragons.Simulator;
 
 /// <summary>
-/// 試作中の「型の版」。気を使わず、赤龍は同じ型を重ねるほど、青龍は型の種類が多いほど、紫龍は交差するほど強くなる。
+/// 試作中の「型の版」。気を使わず、最後に使った型と色が次のターンに残る(構え)。赤龍は同じ型を重ねるほど、青龍は型の種類が多いほど、紫龍は交差するほど強くなる。
 /// 採用が決まるまではMODに入れず、シミュレーターとスマホ版だけで使う。説明文は kata.json。
 /// </summary>
 public static class KataCards
@@ -49,33 +49,32 @@ public static class KataCards
         })
     { Kata = Palm };
 
-    // ---- 赤龍: 同じ型を重ねる ----
+    // ---- 赤龍: 同じ型を重ねる。軽いカードは型を決め、重いカードは直前の型を引き継ぐ ----
 
     /// <summary>突き込み</summary>
-    public static readonly CardSpec DrivingPunch = Hit("KataDrivingPunch", Red, Fist, Common, 1, new(8, 10),
-        (V.Bonus, new(4, 6)), IfRepeated, Repeated);
+    public static readonly CardSpec DrivingPunch = Hit("KataDrivingPunch", Red, Fist, Common, 1, new(9, 12));
 
     /// <summary>踏み込み</summary>
-    public static readonly CardSpec StepIn = new("KataStepIn", Red, Attack, Common, 0,
-        new Vars { [V.Damage] = new(4, 7), [V.Draw] = 1 },
-        async c =>
-        {
-            await c.Attack(c[V.Damage]);
-            if (Repeated(c)) await c.Draw(c[V.Draw]);
-        })
-    { Kata = Kick, IsPrimed = Repeated };
+    public static readonly CardSpec StepIn = Hit("KataStepIn", Red, Kick, Common, 0, new(5, 8));
 
-    /// <summary>崩拳</summary>
-    public static readonly CardSpec CrushingFist = Hit("KataCrushingFist", Red, Fist, Common, 2, new(16, 19),
-        (V.Bonus, new(14, 18)), IfRepeated, Repeated);
+    /// <summary>崩拳。構えがあれば1回は重なるので、2回以上重ねた時に強くなるようにしてある。</summary>
+    public static readonly CardSpec CrushingFist = Hit("KataCrushingFist", Red, null, Common, 2, new(10, 13),
+        (V.PerSame, new(8, 10)), PerSame, s => s.SameKataThisTurn >= 2);
 
     /// <summary>踏ん張り</summary>
-    public static readonly CardSpec DigIn = Guard("KataDigIn", Red, Common, 1, new(7, 10),
-        (V.Bonus, new(4, 6)), IfRepeated, Repeated);
+    public static readonly CardSpec DigIn = Guard("KataDigIn", Red, Common, 1, new(5, 7),
+        (V.PerSame, new(3, 4)), PerSame, s => s.SameKataThisTurn >= 2) with { Kata = null, InheritsKata = true };
 
     /// <summary>踵落とし</summary>
-    public static readonly CardSpec AxeKick = Hit("KataAxeKick", Red, Kick, Uncommon, 2, new(14, 17),
-        (V.PerSame, new(17, 21)), s => s[V.PerSame] * s.SameKataThisTurn, Repeated);
+    public static readonly CardSpec AxeKick = new("KataAxeKick", Red, Attack, Uncommon, 2,
+        new Vars { [V.Damage] = new(14, 19), [V.Vulnerable] = 1 },
+        async c =>
+        {
+            var stacks = c.SameKataThisTurn;
+            await c.Attack(c[V.Damage]);
+            if (stacks > 0) await c.ApplyVulnerable(c[V.Vulnerable] * stacks);
+        })
+    { InheritsKata = true, TargetsAll = true, IsPrimed = s => s.SameKataThisTurn >= 2 };
 
     /// <summary>一意専心</summary>
     public static readonly CardSpec SingleMind = PowerCard("KataSingleMind", Red, Fist, Uncommon, 1, new(4, 6),
@@ -168,17 +167,16 @@ public static class KataCards
         ("紫龍", [TwinDragonPalm, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance, Ascension, StepIn, PalmStrike]),
     ];
 
-    private static bool Repeated(ICardState s) => s.SameKataThisTurn > 0;
     private static bool Varied(ICardState s) => s.KataKindsThisTurn >= 3;
     private static bool Crossed(ICardState s) => s.CrossingsThisTurn > 0;
-    private static int IfRepeated(ICardState s) => Repeated(s) ? s[V.Bonus] : 0;
+    private static int PerSame(ICardState s) => s[V.PerSame] * s.SameKataThisTurn;
     private static int PerKind(ICardState s) => s[V.PerKind] * s.KataKindsThisTurn;
     private static int PerTurnCross(ICardState s) => s[V.PerTurnCross] * s.CrossingsThisTurn;
 
-    private static CardSpec Hit(string name, DragonType type, Kata kata, SpecRarity rarity, int cost, Num damage,
+    private static CardSpec Hit(string name, DragonType type, Kata? kata, SpecRarity rarity, int cost, Num damage,
         (string Var, Num Amount)? grows = null, Func<ICardState, int>? extra = null, Func<ICardState, bool>? primed = null) =>
         new(name, type, Attack, rarity, cost, With(V.Damage, damage, grows), c => c.Attack(c[V.Damage] + (extra?.Invoke(c) ?? 0)))
-        { Kata = kata, Extra = extra, IsPrimed = primed };
+        { Kata = kata, InheritsKata = kata == null, Extra = extra, IsPrimed = primed };
 
     private static CardSpec Guard(string name, DragonType type, SpecRarity rarity, int cost, Num block,
         (string Var, Num Amount)? grows = null, Func<ICardState, int>? extra = null, Func<ICardState, bool>? primed = null) =>

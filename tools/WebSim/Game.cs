@@ -92,7 +92,7 @@ public sealed class Game
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
-        + (IsKata ? $"交差{_battle.CrossTotal} 重ね{_battle.RepeatCount} 型の種類は平均{(double)_battle.KindTotal / _battle.Turn:F1}" :
+        + (IsKata ? $"交差{_battle.CrossTotal} 重ね{_battle.RepeatCount} 型の種類は平均{(double)(_battle.KindTotal + (_battle.Lost ? 0 : _battle.KataKinds)) / _battle.Turn:F1}" :
             $"当てた回数{_battle.HitTotal} 発勁{_battle.HakkeiCount} 交差{_battle.CrossTotal} 得た気{_battle.KiGained} 使った気{_battle.KiSpent}"));
 
     /// <param name="index">もらうカード。-1なら何ももらわない。</param>
@@ -136,8 +136,9 @@ public sealed class Game
         {
             ["phase"] = _phase,
             ["set"] = _set.Name,
+            ["lastColor"] = IsKata ? b.Cross.LastColor?.ToString().ToLowerInvariant() : null,
             ["isRun"] = _isRun,
-            ["kata"] = IsKata ? Array(Enum.GetValues<Kata>().Select(k => (JsonNode)new JsonObject { ["name"] = CardText.KataName(k), ["count"] = b.KataCount(k) })) : null,
+            ["kata"] = IsKata ? Array(Enum.GetValues<Kata>().Select(k => (JsonNode)new JsonObject { ["name"] = CardText.KataName(k), ["count"] = b.KataCount(k), ["stance"] = b.LastKata == k })) : null,
             ["picksLeft"] = _picksLeft,
             ["restHeal"] = Math.Min(Runs.RestHeal, Balance.StartingHp - _hp),
             ["fight"] = _fight,
@@ -198,8 +199,9 @@ public sealed class Game
     {
         ["name"] = CardText.Name(c),
         ["type"] = c.Spec.Type.ToString().ToLowerInvariant(),
-        ["typeName"] = CardText.TypeName(c.Spec.Type) + (c.Spec.Kata is { } kata ? $" ・ {CardText.KataName(kata)}の型" : ""),
-        ["kata"] = c.Spec.Kata is { } k ? CardText.KataName(k) : null,
+        ["typeName"] = CardText.TypeName(c.Spec.Type) + (c.Spec.Kata is { } kata ? $" ・ {CardText.KataName(kata)}の型" : c.Spec.InheritsKata ? " ・ 直前の型" : ""),
+        ["kata"] = (b?.KataOf(c) ?? c.Spec.Kata) is { } k ? CardText.KataName(k) : c.Spec.InheritsKata ? "継" : null,
+        ["inherits"] = c.Spec.InheritsKata,
         ["attack"] = c.Spec.Kind == SpecKind.Attack,
         ["cost"] = c.Cost,
         ["redCost"] = c.Spec.RedCost,

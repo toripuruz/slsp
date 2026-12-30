@@ -42,6 +42,8 @@ public sealed record CardSpec(
 
     /// <summary>「型の版」(tools/Simulator/KataCards.cs)だけで使う。今の気の版ではnull。</summary>
     public Kata? Kata { get; init; }
+    /// <summary>「型の版」だけで使う。自分の型を持たず、最後に使ったカードの型になる。</summary>
+    public bool InheritsKata { get; init; }
     /// <summary>「型の版」だけで使う。使うと必ず交差する。</summary>
     public bool AlwaysCrosses { get; init; }
     /// <summary>「型の版」だけで使う。今使うと上乗せされる量。</summary>

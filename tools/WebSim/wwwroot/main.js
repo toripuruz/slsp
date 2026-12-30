@@ -72,11 +72,11 @@ function draw() {
   }
   $('redPips').parentElement.hidden = !!s.kata;
   $('kata').hidden = !s.kata;
-  $('kata').innerHTML = (s.kata ?? []).map((k, i) => `<span class="${k.count ? 'on' : ''} ${prev?.kata && k.count > prev.kata[i].count ? 'new' : ''}">${k.name}<b>${k.count > 1 ? `×${k.count}` : ''}</b></span>`).join('');
-  $('cross').innerHTML = `交差<b>${s.crossings}</b>`;
+  $('kata').innerHTML = (s.kata ?? []).map((k, i) => `<span class="${k.count ? 'on' : ''} ${k.stance ? 'stance' : ''} ${prev?.kata && k.count > prev.kata[i].count ? 'new' : ''}">${k.name}<b>${k.count > 1 ? `×${k.count}` : ''}</b></span>`).join('');
+  $('cross').innerHTML = `交差<b>${s.crossings}</b>${s.kata ? `<small class="${s.lastColor ?? ''}">${{ red: '前は赤', blue: '前は青' }[s.lastColor] ?? '前は無'}</small>` : ''}`;
   $('hand').classList.toggle('many', s.hand.length > 5);
   $('hand').innerHTML = s.hand.map((c, i) =>
-    `<button class="${c.type} ${c.canPlay ? '' : 'off'} ${c.primed ? 'primed' : ''}" data-cost="${esc(c.redCost ? `${c.cost} 赤青` : c.cost)}" aria-pressed="${i === picked}" aria-label="${esc(`${c.name} コスト${costOf(c)}`)}">${c.kata ? `<span class="kata">${c.kata}</span>` : ''}<span class="name ${c.name.length > 5 ? 'long xl' : c.name.length > 4 ? 'long' : ''}">${esc(c.name)}</span><span class="num">${esc(c.summary)}</span></button>`).join('');
+    `<button class="${c.type} ${c.canPlay ? '' : 'off'} ${c.primed ? 'primed' : ''}" data-cost="${esc(c.redCost ? `${c.cost} 赤青` : c.cost)}" aria-pressed="${i === picked}" aria-label="${esc(`${c.name} コスト${costOf(c)}`)}">${c.kata ? `<span class="kata ${c.inherits ? 'inherits' : ''}">${c.kata}</span>` : ''}<span class="name ${c.name.length > 5 ? 'long xl' : c.name.length > 4 ? 'long' : ''}">${esc(c.name)}</span><span class="num">${esc(c.summary)}</span></button>`).join('');
   [...$('hand').children].forEach((el, i) => el.addEventListener('click', () => {
     if (picked === i && state.hand[i].canPlay) return act('play', i);
     picked = i;
@@ -221,17 +221,19 @@ function showMenu() {
 const closeHelp = { '[data-x]': () => state ? hide() : showMenu() };
 
 const SETS = {
-  型の版: '試作中の新しい版。同じ型を重ねる赤龍、いろいろな型を使う青龍、赤と青を交互に使う紫龍。',
+  型の版: '試作中の新しい版。同じ型を重ねる赤龍、いろいろな型を使う青龍、赤と青を交互に使う紫龍。最後の型は次のターンに残ります。',
   気の版: '今のMODと同じ版。気を貯めて、重い一撃の赤龍、連撃の青龍、二つを合わせる紫龍で使います。',
 };
 
 const showHelp = () => ((state ? log?.set : null) ?? set) === '型の版' ? show(`<h1>遊び方（型の版）</h1><ul>
   <li><b>エナジー</b>は毎ターン3。カードの左上の数だけ使います。</li>
   <li><b>型</b>：ストライクと防御のほかのカードには、拳・掌・脚・歩のどれか1つが付いています。そのターンに使った型は、画面の中ほどで光ります。</li>
-  <li><b>赤龍は重ね</b>：同じ型をこのターンに先に使っていると、追加の効果が出ます。間に別のカードを使っても途切れません。</li>
+  <li><b>構え</b>：最後に使ったカードの型と色は、次のターンに残ります。白い下線の型が今の構えです。ストライクと防御は構えを変えません。</li>
+  <li><b>赤龍は重ね</b>：同じ型を先に使った枚数だけ、強くなるカードがあります。構えで残った型も1枚と数えます。</li>
+  <li><b>直前の型を引き継ぐ</b>：重い赤龍のカードは、最後に使ったカードと同じ型になります。点線の丸が、今使った時の型です。</li>
   <li><b>青龍は型の種類</b>：このターンに使った型の種類が多いほど強くなります。そのカード自身の型も数えます。</li>
   <li><b>紫龍は交差</b>：同じターンに赤龍の次に青龍、または青龍の次に赤龍を使うと1回です。</li>
-  <li>型と交差は、ターンが終わると0に戻ります。</li>
+  <li>型と交差の数は、ターンが終わると構えの1枚だけを残して0に戻ります。</li>
   <li><b>金色の枠</b>：今使うと追加の効果が出るカード。手札の数字は、今使った時の値です。</li>
   <li>手札は毎ターン5枚。使わなかったカードは捨て札に行きます。</li></ul>
   <button class="big" data-x>閉じる</button>`, closeHelp) : show(`<h1>遊び方（気の版）</h1><ul>

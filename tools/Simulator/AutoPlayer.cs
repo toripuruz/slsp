@@ -80,7 +80,7 @@ public static class AutoPlayer
 
     private static string Key(Battle b) =>
         string.Join(',', b.Hand.Select(c => $"{c.Spec.Name}{c.Upgraded}{c.Growth}{c.Discount}").Order())
-        + $"|{b.Hp}|{b.AttacksThisTurn}|{b.KataUsed}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.EnemyVulnerable}|{b.EnemyWeak}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{b.Cross.Total}|{LastColor(b)}";
+        + $"|{b.Hp}|{b.AttacksThisTurn}|{b.KataUsed}|{b.LastKata}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.EnemyVulnerable}|{b.EnemyWeak}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{b.Cross.Total}|{LastColor(b)}";
 
     // 交差は「次に何色を使うと成立するか」だけが先の結果に影響する
     private static bool LastColor(Battle b) => b.Cross.Clone().Record(b.Turn, DragonType.Red);

@@ -12,6 +12,8 @@ public sealed record CardSet(
     public int StartKi { get; init; }
     /// <summary>戦闘の始めから付いている、レリックの代わりのパワー。</summary>
     public SimPower? Relic { get; init; }
+    /// <summary>構え。最後に使ったカードの型と色が次のターンに残る。</summary>
+    public bool KeepsStance { get; init; }
     /// <summary>カードを使った時に直接付くパワー以外で、戦闘中に現れるもの。</summary>
     public PowerSpec[] OtherPowers { get; init; } = [];
 
@@ -19,7 +21,7 @@ public sealed record CardSet(
     public PowerSpec[] Powers => [.. OtherPowers, .. All.Where(c => c.Power != null).Select(c => c.Power!)];
 
     public Battle NewBattle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int seed, bool hidesDraws = false) =>
-        new(enemy, deck, hp, StartKi, seed, hidesDraws, Relic);
+        new(enemy, deck, hp, StartKi, seed, hidesDraws, Relic, KeepsStance);
 
     public static readonly CardSet Ki = new("気の版", Balance.All, Balance.StartingDeck, Scenarios.Decks)
     {
@@ -30,6 +32,7 @@ public sealed record CardSet(
     public static readonly CardSet Kata = new("型の版", KataCards.All, KataCards.StartingDeck, KataCards.Decks)
     {
         Relic = new SimPower(KataCards.Pendant, KataCards.PendantBlock),
+        KeepsStance = true,
         OtherPowers = [KataCards.Pendant],
     };
 

@@ -13,7 +13,7 @@ public class KataTests
 
     private static Battle UseAll(params CardSpec[] cards)
     {
-        var b = new Battle(Dummy, [], 74, 0, 1) { Energy = 99 };
+        var b = new Battle(Dummy, [], 74, 0, 1, keepsStance: true) { Energy = 99 };
         b.Hand = [.. cards.Select(s => new SimCard(s))];
         foreach (var _ in cards) b.Play(0);
         return b;
@@ -23,17 +23,25 @@ public class KataTests
     private static void Block(int expected, params CardSpec[] cards) => Assert.Equal(expected, UseAll(cards).Block);
     private static void Draws(int expected, params CardSpec[] cards) => Assert.Equal(expected, UseAll(cards).CardsDrawnByEffects);
 
-    [Fact] public void Repeating_a_kata_powers_up_red() => Damage(8 + 16 + 14, Vanguard, CrushingFist);
-    [Fact] public void Another_kata_does_not() => Damage(4 + 16, StepIn, CrushingFist);
-    [Fact] public void Repeating_survives_other_cards_in_between() => Damage(8 + 7 + 2 * 2 + 16 + 14, Vanguard, PalmStrike, CrushingFist);
+    [Fact] public void Heavy_red_needs_a_kata_to_inherit() => Damage(10, CrushingFist);
+    [Fact] public void Heavy_red_takes_the_last_kata() => Damage(7 + 2 + 10 + 8, PalmStrike, CrushingFist);
+    [Fact] public void Heavy_red_grows_with_every_repeat() => Damage(8 + 9 + 10 + 16, Vanguard, DrivingPunch, CrushingFist);
+    [Fact] public void Heavy_red_counts_as_the_kata_it_took() => Damage(5 + 10 + 8 + 10 + 16, StepIn, CrushingFist, CrushingFist);
+    [Fact] public void Only_the_last_kata_is_inherited() => Damage(8 + 9 + 7 + 2 * 2 + 10 + 8, Vanguard, DrivingPunch, PalmStrike, CrushingFist);
     [Fact] public void Strikes_have_no_kata_or_color()
     {
-        Damage(6 + 16 + 7 + 2 * 2, Strike, CrushingFist, PalmStrike);
+        Damage(6 + 10 + 7 + 2, Strike, CrushingFist, PalmStrike);
+        Damage(8 + 6 + 10 + 8, Vanguard, Strike, CrushingFist);
         Assert.Equal(0, UseAll(Vanguard, Defend, Strike).CrossTotal);
     }
-    [Fact] public void AxeKick_grows_with_every_kick() => Damage(4 + 4 + 14 + 34, StepIn, StepIn, AxeKick);
-    [Fact] public void StepIn_draws_only_when_repeated() { Draws(0, StepIn); Draws(1, StepIn, StepIn); }
-    [Fact] public void DigIn_stacks_on_blue_steps() => Block(5 + 2 + 7 + 4, CircleStep, DigIn);
+    [Fact]
+    public void AxeKick_applies_vulnerable_per_repeat_after_the_hit()
+    {
+        var b = UseAll(StepIn, StepIn, AxeKick);
+        Assert.Equal((5 + 5 + 14, 2), (1000 - b.EnemyHp, b.EnemyVulnerable));
+        Assert.Equal(0, UseAll(AxeKick).EnemyVulnerable);
+    }
+    [Fact] public void DigIn_stacks_on_blue_steps() => Block(5 + 2 + 5 + 3, CircleStep, DigIn);
     [Fact] public void SingleMind_adds_to_repeated_attacks_of_any_color() => Damage(6 + 11 + 11 + 4, SingleMind, Strike, PalmStrike, PalmStrike);
 
     [Fact] public void PalmStrike_counts_its_own_kata() => Damage(7 + 2, PalmStrike);
@@ -41,8 +49,8 @@ public class KataTests
     [Fact] public void CircleStep_counts_kinds() => Block(5 + 2 * 3, Vanguard, StepIn, CircleStep);
     [Fact] public void WhirlKick_needs_another_kata() { Draws(0, WhirlKick); Draws(0, StepIn, WhirlKick); Draws(1, Vanguard, WhirlKick); }
     [Fact] public void Demonstration_draws_more_with_three_kinds() { Draws(1, Vanguard, Demonstration); Draws(2, Vanguard, StepIn, Demonstration); }
-    [Fact] public void SecretArt_doubles_with_three_kinds() { Damage(8 + 18, Vanguard, SecretArt); Damage(8 + 4 + 36, Vanguard, StepIn, SecretArt); }
-    [Fact] public void EndlessForms_answers_only_new_katas() => Damage(8 + 2 + 8 + 6 + 4 + 2, EndlessForms, Vanguard, Vanguard, Strike, StepIn);
+    [Fact] public void SecretArt_doubles_with_three_kinds() { Damage(8 + 18, Vanguard, SecretArt); Damage(8 + 5 + 36, Vanguard, StepIn, SecretArt); }
+    [Fact] public void EndlessForms_answers_only_new_katas() => Damage(8 + 2 + 8 + 6 + 5 + 2, EndlessForms, Vanguard, Vanguard, Strike, StepIn);
 
     [Fact] public void Ascension_grows_with_crossings() => Damage(8 + 8 + 16 + 24, Vanguard, CircleStep, Vanguard, Ascension);
     [Fact]
@@ -76,14 +84,30 @@ public class KataTests
     }
 
     [Fact]
-    public void A_new_turn_forgets_katas_but_not_the_combat_total()
+    public void The_stance_keeps_one_kata_and_the_color()
     {
-        var b = UseAll(Vanguard, CircleStep);
+        var b = UseAll(CircleStep, Vanguard, Vanguard, Strike);
         b.EndTurn();
-        b.Hand = [new(CrushingFist), new(YinYangPalm)];
+        Assert.Equal((Kata.Fist, 1, 1, 0), (b.LastKata, b.KataCount(Kata.Fist), b.KataKinds, b.Cross.CountOn(b.Turn)));
+        var before = b.EnemyHp;
+        b.Hand = [new(CrushingFist), new(CircleStep)];
         b.Play(0);
+        Assert.Equal(10 + 8, before - b.EnemyHp);
         b.Play(0);
-        Assert.Equal(8 + 16 + 7 + 2, 1000 - b.EnemyHp);
+        Assert.Equal(1, b.Cross.CountOn(b.Turn)); // 前のターンの赤龍と、今の青龍で交差
+        Assert.Equal(5 + 2 * 2, b.Block);
+    }
+
+    [Fact]
+    public void The_ki_version_has_no_stance()
+    {
+        var b = CardSet.Ki.NewBattle(Dummy, [], 74, 1);
+        b.Hand = [new(Balance.Strike)];
+        b.Play(0);
+        b.EndTurn();
+        b.Hand = [new(Balance.Defend)];
+        b.Play(0);
+        Assert.Equal(0, b.CrossTotal);
     }
 
     [Fact]
@@ -101,7 +125,7 @@ public class KataTests
     {
         foreach (var spec in All)
         {
-            Assert.Equal(spec == Strike || spec == Defend, spec.Kata == null);
+            Assert.Equal(spec == Strike || spec == Defend, spec.Kata == null && !spec.InheritsKata);
             foreach (var upgraded in new[] { false, true })
             {
                 var text = CardText.Name(new(spec, upgraded)) + CardText.Description(new(spec, upgraded));

@@ -25,6 +25,10 @@ public sealed class CrossTracker
     private DragonType? _last;
     private int _count;
 
+    /// <summary>「型の版」だけで使う。最後に使った色を次のターンに残す。</summary>
+    public bool KeepsColor { get; init; }
+    public DragonType? LastColor => _last;
+
     /// <summary>この戦闘で交差した回数。</summary>
     public int Total { get; private set; }
 
@@ -39,7 +43,7 @@ public sealed class CrossTracker
         if (turn != _turn)
         {
             _turn = turn;
-            _last = null;
+            if (!KeepsColor) _last = null;
             _count = 0;
         }
         if (firstInSeries && type == DragonType.Purple) Purples++;

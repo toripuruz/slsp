@@ -6,13 +6,13 @@
   "TWINDRAGONSMOD-KATA_TWIN_DRAGON_PALM.title": "双龍掌",
   "TWINDRAGONSMOD-KATA_TWIN_DRAGON_PALM.description": "{Damage:diff()}ダメージを与える。\n使うと必ず[gold]交差[/gold]する。",
   "TWINDRAGONSMOD-KATA_DRIVING_PUNCH.title": "突き込み",
-  "TWINDRAGONSMOD-KATA_DRIVING_PUNCH.description": "{Damage:diff()}ダメージを与える。\n[gold]重ね[/gold]：さらに+{Bonus:diff()}。",
+  "TWINDRAGONSMOD-KATA_DRIVING_PUNCH.description": "{Damage:diff()}ダメージを与える。",
   "TWINDRAGONSMOD-KATA_STEP_IN.title": "踏み込み",
-  "TWINDRAGONSMOD-KATA_STEP_IN.description": "{Damage:diff()}ダメージを与える。\n[gold]重ね[/gold]：カードを{Cards:diff()}枚引く。",
+  "TWINDRAGONSMOD-KATA_STEP_IN.description": "{Damage:diff()}ダメージを与える。",
   "TWINDRAGONSMOD-KATA_CRUSHING_FIST.title": "崩拳",
-  "TWINDRAGONSMOD-KATA_CRUSHING_FIST.description": "{Damage:diff()}ダメージを与える。\n[gold]重ね[/gold]：さらに+{Bonus:diff()}。",
+  "TWINDRAGONSMOD-KATA_CRUSHING_FIST.description": "直前の型を引き継ぐ。\n{Damage:diff()}ダメージを与える。\n[gold]重ね[/gold]1枚ごとに+{PerSame:diff()}。",
   "TWINDRAGONSMOD-KATA_AXE_KICK.title": "踵落とし",
-  "TWINDRAGONSMOD-KATA_AXE_KICK.description": "{Damage:diff()}ダメージを与える。\n[gold]重ね[/gold]：このターンに使った他の脚1枚ごとに+{PerSame:diff()}。",
+  "TWINDRAGONSMOD-KATA_AXE_KICK.description": "直前の型を引き継ぐ。\n敵全体に{Damage:diff()}ダメージ。\n[gold]重ね[/gold]1枚ごとに弱体{Vulnerable:diff()}を与える。",
   "TWINDRAGONSMOD-KATA_SINGLE_MIND.title": "一意専心",
   "TWINDRAGONSMOD-KATA_SINGLE_MIND.description": "[gold]重ね[/gold]になったアタックのダメージが{Power:diff()}増える。",
   "TWINDRAGONSMOD-KATA_PALM_STRIKE.title": "掌打",
@@ -50,5 +50,5 @@
   "TWINDRAGONSMOD-KATA_REARGUARD.title": "後詰め",
   "TWINDRAGONSMOD-KATA_REARGUARD.description": "{Block:diff()}ブロックを得る。\n[gold]先駆け[/gold]を山札から手札に加える。",
   "TWINDRAGONSMOD-KATA_DIG_IN.title": "踏ん張り",
-  "TWINDRAGONSMOD-KATA_DIG_IN.description": "{Block:diff()}ブロックを得る。\n[gold]重ね[/gold]：さらに+{Bonus:diff()}。"
+  "TWINDRAGONSMOD-KATA_DIG_IN.description": "直前の型を引き継ぐ。\n{Block:diff()}ブロックを得る。\n[gold]重ね[/gold]1枚ごとに+{PerSame:diff()}。"
 }
