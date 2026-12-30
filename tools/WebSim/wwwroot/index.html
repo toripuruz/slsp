@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>双龍の稽古場</title>
-<meta name="claude:search" content="A phone-friendly card battle prototype in Japanese. The player controls a brother and sister kung fu duo, builds red and blue ki by playing cards, and fights a training enemy or a five-fight run with card rewards. Dusk temple scene with vertical card names. Deckbuilder, roguelike card game, balance test.">
+<meta name="claude:search" content="A phone-friendly card battle prototype in Japanese. The player controls a brother and sister kung fu duo, plays one of two rule sets (martial stances, or red and blue ki), and fights a training enemy or a five-fight run with card rewards. Dusk temple scene with vertical card names. Deckbuilder, roguelike card game, balance test.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="style.css"></head>
@@ -46,6 +46,7 @@
   <section id="ki" aria-label="気とエナジー">
     <div id="energy"></div>
     <div class="pips"><div id="redPips"></div><div id="bluePips"></div></div>
+    <div id="kata" aria-label="このターンに使った型" hidden></div>
     <div id="cross"></div>
   </section>
 

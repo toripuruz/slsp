@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
-using TwinDragons.Rules;
+using TwinDragons.Simulator;
 using TwinDragons.Web;
 
 [assembly: SupportedOSPlatform("browser")]
@@ -10,26 +10,26 @@ return 0;
 /// <summary>画面(JavaScript)から呼ぶ入口。どれも操作後の状態をJSONで返す。</summary>
 public static partial class Api
 {
-    private static Game _game = new("", "", 1);
+    private static Game _game = new(CardSet.Ki, "", "", 1);
 
     /// <summary>数値を変えると変わる目印。保存した続きが、今の数値と合うか確かめるのに使う。</summary>
     [JSExport]
     internal static string Version()
     {
         var hash = 17;
-        foreach (var spec in Balance.All)
+        foreach (var spec in CardSet.Ki.All.Concat(CardSet.Kata.All))
         {
             foreach (var ch in spec.Name) hash = unchecked(hash * 31 + ch);
             hash = unchecked(hash * 31 + spec.Cost);
             foreach (var num in spec.Vars.Values) hash = unchecked((hash * 31 + num.Base) * 31 + num.Upgraded);
         }
-        return $"r2-{Balance.All.Count}-{hash}"; // 連戦の流れを変えたら r の数字を上げる
+        return $"r3-{CardSet.Ki.All.Count}-{CardSet.Kata.All.Count}-{hash}"; // 連戦の流れを変えたら r の数字を上げる
     }
 
     [JSExport]
-    internal static string Start(string deck, string enemy, int seed)
+    internal static string Start(string set, string deck, string enemy, int seed)
     {
-        _game = new Game(deck, enemy, seed);
+        _game = new Game(set == CardSet.Kata.Name ? CardSet.Kata : CardSet.Ki, deck, enemy, seed);
         return _game.ToJson();
     }
 

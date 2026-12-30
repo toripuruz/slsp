@@ -45,16 +45,20 @@ public sealed class Battle
     public List<int> LastHits = [];
     /// <summary>上限を超えて失った気。気が余りすぎていないかの目安。</summary>
     public int WastedKi;
+    /// <summary>「型の版」で、このターンに使った型ごとの枚数。1つの型に8ビットずつ使う。</summary>
+    public int KataUsed;
+    public int RepeatCount, KindTotal;
     public int HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent;
     private SimRandom _rng;
 
-    public Battle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int startKi, int seed, bool hidesDraws = false)
+    public Battle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int startKi, int seed, bool hidesDraws = false, SimPower? relic = null)
     {
         HidesDraws = hidesDraws;
         Enemy = enemy;
         EnemyHp = enemy.Hp;
         Hp = hp;
         Red = Blue = KiRules.Clamp(startKi);
+        if (relic != null) Powers.Add(relic);
         _rng = new SimRandom((ulong)seed);
         Draw = _rng.Shuffled(deck);
         StartTurn();
@@ -66,6 +70,7 @@ public sealed class Battle
             (b.Enemy, b.EnemyHp, b.Hp, b.Block, b.Energy, b.Red, b.Blue, b.Turn);
         (WastedKi, HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent) = (b.WastedKi, b.HakkeiCount, b.CrossTotal, b.HitTotal, b.KiGained, b.KiSpent);
         (AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
+        (KataUsed, RepeatCount, KindTotal) = (b.KataUsed, b.RepeatCount, b.KindTotal);
         (EnemyVulnerable, EnemyWeak) = (b.EnemyVulnerable, b.EnemyWeak);
         Powers = [.. b.Powers];
         _rng = b._rng.Clone();
@@ -106,6 +111,12 @@ public sealed class Battle
     /// <summary>発勁や交差の条件を満たしているか。</summary>
     public bool IsPrimed(SimCard card) => card.Spec.IsPrimed?.Invoke(new Context(this, card)) ?? false;
 
+    /// <summary>今使うと、カードの数値に上乗せされる量。</summary>
+    public int Extra(SimCard card) => card.Spec.Extra?.Invoke(new Context(this, card)) ?? 0;
+
+    public int KataCount(Kata kata) => KataUsed >> 8 * (int)kata & 255;
+    public int KataKinds => Enum.GetValues<Kata>().Count(k => KataCount(k) > 0);
+
     public void Play(int handIndex)
     {
         var card = Hand[handIndex];
@@ -123,13 +134,22 @@ public sealed class Battle
         card.Spec.Play(new Context(this, card)).GetAwaiter().GetResult();
 
         var crossed = Cross.Record(Turn, spec.Type);
+        if (spec.AlwaysCrosses)
+        {
+            Cross.Force(Turn);
+            crossed = true;
+        }
         if (crossed) CrossTotal++;
         if (spec.Kind == SpecKind.Attack) AttacksThisTurn++;
+        var repeats = spec.Kata is { } kata && KataCount(kata) > 0;
+        if (repeats) RepeatCount++;
+        else if (spec.Kata != null) KindTotal++;
+        if (spec.Kata != null) KataUsed += 1 << 8 * (int)spec.Kata;
         // パワーは場に残り、廃棄のカードは戻らない。どちらも捨て札には行かない
         if (spec.Kind != SpecKind.Power && !spec.Exhaust) Discard.Add(card);
         if (Won) return;
 
-        var played = new PlayedCard(spec.Type, spec.Kind == SpecKind.Attack, spec.Cost, crossed);
+        var played = new PlayedCard(spec.Type, spec.Kind == SpecKind.Attack, spec.Cost, crossed) { RepeatsKata = repeats, NewKata = spec.Kata != null && !repeats };
         foreach (var power in powersBefore)
             power.Spec.AfterCard?.Invoke(new PowerContext(this, power.Spec, power.Amount), played).GetAwaiter().GetResult();
     }
@@ -166,6 +186,7 @@ public sealed class Battle
         Block = 0;
         Energy = EnergyPerTurn;
         AttacksThisTurn = 0;
+        KataUsed = 0;
         if (!HidesDraws) DrawCards(HandSize);
     }
 
@@ -254,10 +275,12 @@ public sealed class Battle
         public int CrossingsThisCombat => B.Cross.Total;
         public int OtherPurplesThisCombat => B.Cross.Purples;
         public int OtherAttacksThisTurn => B.AttacksThisTurn;
+        public int SameKataThisTurn => card.Spec.Kata is { } kata ? B.KataCount(kata) : 0;
+        public int KataKindsThisTurn => B.KataKinds + (SameKataThisTurn == 0 ? 1 : 0);
 
         public Task Attack(int damage, int hits = 1)
         {
-            var played = new PlayedCard(card.Spec.Type, true, card.Spec.Cost, false);
+            var played = new PlayedCard(card.Spec.Type, true, card.Spec.Cost, false) { RepeatsKata = SameKataThisTurn > 0 };
             damage += B.Powers.Sum(p => p.Spec.DamageBonus?.Invoke(p.Amount, played) ?? 0);
             if (B.EnemyVulnerable > 0) damage = damage * 3 / 2;
             for (var i = 0; i < hits && !B.Won; i++)
@@ -280,6 +303,15 @@ public sealed class Battle
 
         public Task ApplyVulnerable(int amount) { B.EnemyVulnerable += amount; return Task.CompletedTask; }
         public Task ApplyWeak(int amount) { B.EnemyWeak += amount; return Task.CompletedTask; }
+        public Task FetchFromDraw(string name)
+        {
+            // 山札に何が残っているかは見てよい情報なので、並びを隠している間も同じ動きをする
+            var i = B.Draw.FindIndex(c => c.Spec.Name == name);
+            if (i < 0 || B.Hand.Count >= MaxHand) return Task.CompletedTask;
+            B.Hand.Add(B.Draw[i]);
+            B.Draw = [.. B.Draw.Where((_, j) => j != i)]; // 山札は先読みのコピーと共有しているので、書き換えない
+            return Task.CompletedTask;
+        }
         public Task LoseHp(int amount) { B.Hp -= amount; return Task.CompletedTask; }
     }
 }

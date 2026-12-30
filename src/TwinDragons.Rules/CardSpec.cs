@@ -9,6 +9,8 @@ public readonly record struct Num(int Base, int Upgraded)
 }
 
 public enum SpecKind { Attack, Skill, Power }
+/// <summary>「型の版」の4つの型: 拳、掌、脚、歩。</summary>
+public enum Kata { Fist, Palm, Kick, Step }
 public enum SpecRarity { Basic, Common, Uncommon, Rare }
 
 /// <summary>
@@ -37,6 +39,13 @@ public sealed record CardSpec(
 
     /// <summary>条件が満たされていて、手札で光らせたい時にtrue。</summary>
     public Func<ICardState, bool>? IsPrimed { get; init; }
+
+    /// <summary>「型の版」(tools/Simulator/KataCards.cs)だけで使う。今の気の版ではnull。</summary>
+    public Kata? Kata { get; init; }
+    /// <summary>「型の版」だけで使う。使うと必ず交差する。</summary>
+    public bool AlwaysCrosses { get; init; }
+    /// <summary>「型の版」だけで使う。今使うと上乗せされる量。</summary>
+    public Func<ICardState, int>? Extra { get; init; }
 }
 
 /// <summary>Varsで使う名前。ローカライズの {Damage:diff()} などと対応する。</summary>
@@ -67,6 +76,11 @@ public static class V
     public const string Vulnerable = "Vulnerable";
     /// <summary>脱力。与えるアタックのダメージが0.75倍になるターン数。</summary>
     public const string Weak = "Weak";
+    /// <summary>ここから4つは「型の版」だけで使う。型1種類ごと、同じ型1枚ごと、このターンの交差1回ごとに増える量と、必要な型の種類。</summary>
+    public const string PerKind = "PerKind";
+    public const string PerSame = "PerSame";
+    public const string PerTurnCross = "PerTurnCross";
+    public const string Kinds = "Kinds";
     public const string HpLoss = "HpLoss";
     /// <summary>付けるパワーの量。</summary>
     public const string Power = "Power";
@@ -84,6 +98,10 @@ public interface ICardState
     int OtherPurplesThisCombat { get; }
     /// <summary>このターンに使った他のアタックの枚数。今使っているカードは数えない。</summary>
     int OtherAttacksThisTurn { get; }
+    /// <summary>「型の版」だけで使う。このターンに使った、同じ型の他のカードの枚数。</summary>
+    int SameKataThisTurn => 0;
+    /// <summary>「型の版」だけで使う。このターンに使った型の種類。今使っているカードの型も数える。</summary>
+    int KataKindsThisTurn => 0;
 }
 
 /// <summary>カードとパワーのどちらからも呼べる操作。MODではゲーム本体、シミュレーターでは簡易戦闘が実行する。</summary>
@@ -109,6 +127,8 @@ public interface ICardContext : ICardState, IEffects
     /// <summary>このカードの対象に付ける。</summary>
     Task ApplyVulnerable(int amount);
     Task ApplyWeak(int amount);
+    /// <summary>「型の版」だけで使う。その名前のカードを1枚、山札から手札に加える。</summary>
+    Task FetchFromDraw(string name) => throw new NotSupportedException();
 }
 
 public static class CardContextExtensions

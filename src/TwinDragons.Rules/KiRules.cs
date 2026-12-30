@@ -55,6 +55,15 @@ public sealed class CrossTracker
         return crossed;
     }
 
+    /// <summary>「型の版」だけで使う。色に関係なく1回交差させる。次に交差する色も入れ替わる。</summary>
+    public void Force(int turn)
+    {
+        Record(turn, DragonType.Neutral);
+        _count++;
+        Total++;
+        _last = _last switch { DragonType.Red => DragonType.Blue, DragonType.Blue => DragonType.Red, _ => null };
+    }
+
     /// <summary>この後の戦闘に影響する状態を1つの数にまとめたもの。</summary>
     public int GetState() => HashCode.Combine(_last, _count, Total, Purples);
 

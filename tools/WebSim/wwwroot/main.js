@@ -8,11 +8,12 @@ const costOf = c => c.cost + (c.redCost ? ` 赤${c.redCost}青${c.blueCost}` : '
 const SAVE = 'twin-dragons-v1';
 
 let api, version, state, prev, picked = -1;
-let log = null; // { deck, enemy, seed, acts:[[name,index]] } 同じ操作をたどれば同じ局面になる
+let log = null; // { set, deck, enemy, seed, acts:[[name,index]] } 同じ操作をたどれば同じ局面になる
 let comment = '', practice = { deck: '赤龍', enemy: 'エリート' };
+let set = '型の版'; // これから始める戦いの版。戦いの途中の版は log.set
 
 const store = {
-  save() { try { localStorage.setItem(SAVE, JSON.stringify({ version, log, comment, practice })); } catch {} },
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ version, log, comment, practice, set })); } catch {} },
   load() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } },
 };
 
@@ -32,12 +33,12 @@ function act(name, index = 0) {
   animate(name);
 }
 
-function start(deck, enemy) {
-  log = { deck, enemy, seed: Math.floor(Math.random() * 1e9), acts: [] };
+function start(deck, enemy, version = set) {
+  log = { set: version, deck, enemy, seed: Math.floor(Math.random() * 1e9), acts: [] };
   comment = '';
   prev = null;
   picked = -1;
-  state = JSON.parse(api.Start(deck, enemy, log.seed));
+  state = JSON.parse(api.Start(log.set, deck, enemy, log.seed));
   store.save();
   hide();
   draw();
@@ -69,10 +70,13 @@ function draw() {
     $(id).innerHTML = `${label}の気 ${now}` + Array.from({ length: s.kiCap }, (_, i) =>
       `<i class="${i < now ? 'on' : ''} ${i >= before && i < now ? 'new' : ''}"></i>`).join('');
   }
+  $('redPips').parentElement.hidden = !!s.kata;
+  $('kata').hidden = !s.kata;
+  $('kata').innerHTML = (s.kata ?? []).map((k, i) => `<span class="${k.count ? 'on' : ''} ${prev?.kata && k.count > prev.kata[i].count ? 'new' : ''}">${k.name}<b>${k.count > 1 ? `×${k.count}` : ''}</b></span>`).join('');
   $('cross').innerHTML = `交差<b>${s.crossings}</b>`;
   $('hand').classList.toggle('many', s.hand.length > 5);
   $('hand').innerHTML = s.hand.map((c, i) =>
-    `<button class="${c.type} ${c.canPlay ? '' : 'off'} ${c.primed ? 'primed' : ''}" data-cost="${esc(c.redCost ? `${c.cost} 赤青` : c.cost)}" aria-pressed="${i === picked}" aria-label="${esc(`${c.name} コスト${costOf(c)}`)}"><span class="name ${c.name.length > 5 ? 'long xl' : c.name.length > 4 ? 'long' : ''}">${esc(c.name)}</span><span class="num">${esc(c.summary)}</span></button>`).join('');
+    `<button class="${c.type} ${c.canPlay ? '' : 'off'} ${c.primed ? 'primed' : ''}" data-cost="${esc(c.redCost ? `${c.cost} 赤青` : c.cost)}" aria-pressed="${i === picked}" aria-label="${esc(`${c.name} コスト${costOf(c)}`)}">${c.kata ? `<span class="kata">${c.kata}</span>` : ''}<span class="name ${c.name.length > 5 ? 'long xl' : c.name.length > 4 ? 'long' : ''}">${esc(c.name)}</span><span class="num">${esc(c.summary)}</span></button>`).join('');
   [...$('hand').children].forEach((el, i) => el.addEventListener('click', () => {
     if (picked === i && state.hand[i].canPlay) return act('play', i);
     picked = i;
@@ -174,7 +178,7 @@ function showUpgrade() {
 function resultText() {
   const extra = state.deck.slice(10).map(c => c.name).join('、') || 'なし';
   const up = state.deck.filter(c => c.upgraded).map(c => c.name).join('、') || 'なし';
-  return [`【双龍の稽古場】${state.isRun ? '連戦' : `練習 ${log.deck}デッキ`}`, ...state.notes, `足したカード: ${extra}`, `強化: ${up}`, `感想: ${comment || '(なし)'}`].join('\n');
+  return [`【双龍の稽古場】${log.set} ${state.isRun ? '連戦' : `練習 ${log.deck}デッキ`}`, ...state.notes, `足したカード: ${extra}`, `強化: ${up}`, `感想: ${comment || '(なし)'}`].join('\n');
 }
 
 function showResult() {
@@ -182,14 +186,14 @@ function showResult() {
   show(`<h1>${won ? (state.isRun ? '連戦を制した！' : '勝ち！') : '負け'}</h1>
     <ul id="notes">${state.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
     <label for="comment"><h2>感想</h2></label>
-    <textarea id="comment" placeholder="気が余る、発勁が出しにくい、このカードが楽しい、など">${esc(comment)}</textarea>
+    <textarea id="comment" placeholder="${log.set === '型の版' ? '重ねやすい、型がそろわない、このカードが楽しい、など' : '気が余る、発勁が出しにくい、このカードが楽しい、など'}">${esc(comment)}</textarea>
     <button class="sub" data-copy>結果と感想をコピー</button><p id="copied" role="status">コピーした文をチャットに貼ると、調整に使います。</p>
     <button class="big" data-again>もう一度</button><button class="sub" data-menu>メニューへ</button>`, {
     '[data-copy]': async () => {
       try { await navigator.clipboard.writeText(resultText()); $('copied').textContent = 'コピーしました。チャットに貼ってください。'; }
       catch { $('comment').value = resultText(); $('comment').select(); $('copied').textContent = 'コピーできなかったので、上の欄に全文を出しました。選んでコピーしてください。'; }
     },
-    '[data-again]': () => start(log.deck, log.enemy),
+    '[data-again]': () => start(log.deck, log.enemy, log.set),
     '[data-menu]': () => showMenu(),
   });
   $('comment').addEventListener('input', e => { comment = e.target.value; store.save(); });
@@ -199,8 +203,9 @@ function showMenu() {
   const going = state && log && ['battle', 'reward', 'rest'].includes(state.phase);
   const row = (key, items, cls) => `<div class="row ${cls}" data-row="${key}">${items.map(x => `<button data-pick="${key}" data-v="${x}" aria-pressed="${practice[key] === x}">${x}</button>`).join('')}</div>`;
   show(`<h1>双龍の稽古場</h1>
-    <p>重い一撃の赤龍、連撃の青龍、二つを合わせる紫龍。3つの戦い方を試せます。</p>
-    ${going ? '<button class="big" data-go>続きから</button>' : ''}
+    <div class="row two">${['型の版', '気の版'].map(v => `<button data-set="${v}" aria-pressed="${set === v}">${v}</button>`).join('')}</div>
+    <p>${SETS[set]}</p>
+    ${going ? '<button class="big" data-go>続きから（${log.set}）</button>' : ''}
     <button class="${going ? 'sub' : 'big'}" data-run>連戦を始める（5戦、休憩所2回）</button>
     <h2>練習</h2>${row('deck', ['初期', '赤龍', '青龍', '紫龍'], '')}${row('enemy', ['雑魚', 'エリート', 'ボス'], 'three')}
     <button class="sub" data-train>この組み合わせで1戦</button>
@@ -208,11 +213,28 @@ function showMenu() {
     '[data-go]': () => { hide(); draw(); },
     '[data-run]': () => start('', ''),
     '[data-train]': () => start(practice.deck, practice.enemy),
+    '[data-set]': (_, el) => { set = el.dataset.set; store.save(); showMenu(); },
     '[data-pick]': (_, el) => { practice[el.dataset.pick] = el.dataset.v; store.save(); showMenu(); },
   });
 }
 
-const showHelp = () => show(`<h1>遊び方</h1><ul>
+const closeHelp = { '[data-x]': () => state ? hide() : showMenu() };
+
+const SETS = {
+  型の版: '試作中の新しい版。同じ型を重ねる赤龍、いろいろな型を使う青龍、赤と青を交互に使う紫龍。',
+  気の版: '今のMODと同じ版。気を貯めて、重い一撃の赤龍、連撃の青龍、二つを合わせる紫龍で使います。',
+};
+
+const showHelp = () => ((state ? log?.set : null) ?? set) === '型の版' ? show(`<h1>遊び方（型の版）</h1><ul>
+  <li><b>エナジー</b>は毎ターン3。カードの左上の数だけ使います。</li>
+  <li><b>型</b>：ストライクと防御のほかのカードには、拳・掌・脚・歩のどれか1つが付いています。そのターンに使った型は、画面の中ほどで光ります。</li>
+  <li><b>赤龍は重ね</b>：同じ型をこのターンに先に使っていると、追加の効果が出ます。間に別のカードを使っても途切れません。</li>
+  <li><b>青龍は型の種類</b>：このターンに使った型の種類が多いほど強くなります。そのカード自身の型も数えます。</li>
+  <li><b>紫龍は交差</b>：同じターンに赤龍の次に青龍、または青龍の次に赤龍を使うと1回です。</li>
+  <li>型と交差は、ターンが終わると0に戻ります。</li>
+  <li><b>金色の枠</b>：今使うと追加の効果が出るカード。手札の数字は、今使った時の値です。</li>
+  <li>手札は毎ターン5枚。使わなかったカードは捨て札に行きます。</li></ul>
+  <button class="big" data-x>閉じる</button>`, closeHelp) : show(`<h1>遊び方（気の版）</h1><ul>
   <li><b>エナジー</b>は毎ターン3。カードの左上の数だけ使います。</li>
   <li><b>気</b>は「気を得る」と書かれたカードでだけ貯まります。上限は6で、ターンが終わっても残ります。</li>
   <li><b>発勁2</b>：同じ色の気が2以上あれば、2つ使って追加の効果が出ます。</li>
@@ -227,7 +249,7 @@ const showHelp = () => show(`<h1>遊び方</h1><ul>
   <li><b>連戦</b>では、戦闘の後に回復しません。エリートとボスの前に休憩所があり、回復か強化のどちらかを選びます。</li>
   <li><b>盾</b>（ブロック）は敵の攻撃を防ぎ、次の自分のターンに消えます。</li>
   <li>金色に縁取られたカードは、追加の効果が出る状態です。</li></ul>
-  <button class="big" data-x>閉じる</button>`, { '[data-x]': () => state ? hide() : showMenu() });
+  <button class="big" data-x>閉じる</button>`, closeHelp);
 
 const showDeck = () => show(`<h1>デッキ</h1><p>${state.deck.length}枚</p><div class="list">${state.deck
   .filter((c, i, a) => a.findIndex(y => y.name === c.name) === i)
@@ -246,15 +268,16 @@ try {
   version = api.Version();
   const saved = store.load();
   if (saved?.practice) practice = saved.practice;
+  if (saved?.set) set = saved.set;
   if (saved?.log && saved.version === version) {
     log = saved.log;
     comment = saved.comment ?? '';
-    state = JSON.parse(api.Start(log.deck, log.enemy, log.seed));
+    state = JSON.parse(api.Start(log.set, log.deck, log.enemy, log.seed));
     for (const [name, index] of log.acts) state = JSON.parse(api.Act(name, index));
     draw();
   } else {
     // 後ろに最初の戦闘を見せておく
-    state = JSON.parse(api.Start('', '', 7));
+    state = JSON.parse(api.Start(set, '', '', 7));
     draw();
     state = null;
   }

@@ -9,7 +9,7 @@ public static class Runs
     public const int RestHeal = Balance.StartingHp * 30 / 100;
     /// <summary>1勝ごとにカードを選ぶ回数。5戦でボス前のデッキに近づけるため、本編より多い。</summary>
     public const int PicksPerWin = 2;
-    public static readonly CardSpec[] Rewards = [.. Balance.All.Where(s => s.Rarity != SpecRarity.Basic)];
+    public static readonly CardSpec[] Rewards = CardSet.Current.Rewards;
 
     /// <summary>この番号の戦闘の前に休憩所がある。エリートとボスの直前。</summary>
     public static bool HasRestBefore(int fight) => fight is 2 or 4;
@@ -54,7 +54,7 @@ public static class Runs
 
     private static Dictionary<CardSpec, double> Usefulness(Brain brain)
     {
-        var deck = Balance.StartingDeck.Select(s => new SimCard(s)).ToList();
+        var deck = CardSet.Current.StartingDeck.Select(s => new SimCard(s)).ToList();
         return Rewards.ToDictionary(c => c, c => new[] { 0.5, 0.65, 0.8 }.Average(size =>
             brain.Foresee(Scenarios.Boss with { Hp = (int)(Scenarios.Boss.Hp * size) }, [.. deck, new SimCard(c)], Balance.StartingHp)));
     }
@@ -65,7 +65,7 @@ public static class Runs
         var rng = new SimRandom((ulong)seed);
         var other = new Random(seed);
         var usefulness = Usefulness(brain);
-        var deck = Balance.StartingDeck.Select(s => new SimCard(s)).ToList();
+        var deck = CardSet.Current.StartingDeck.Select(s => new SimCard(s)).ToList();
         List<Pick> picks = [];
         List<int> hps = [];
         int hp = Balance.StartingHp, rests = 0, smiths = 0;
@@ -94,7 +94,7 @@ public static class Runs
                 }
             }
 
-            var (won, _, left) = brain.Run(new Battle(Scenarios.Run[fight], deck, hp, Balance.PendantKi, rng.Next(int.MaxValue)), seed);
+            var (won, _, left) = brain.Run(CardSet.Current.NewBattle(Scenarios.Run[fight], deck, hp, rng.Next(int.MaxValue)), seed);
             if (!won) return new(false, fight, deck, picks, hps, rests, smiths);
             hps.Add(hp = left);
             if (fight == Scenarios.Run.Length - 1) break;

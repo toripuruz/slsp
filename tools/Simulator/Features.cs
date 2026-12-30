@@ -9,11 +9,11 @@ namespace TwinDragons.Simulator;
 public static class Features
 {
     private static readonly Dictionary<CardSpec, int> CardIndex =
-        Balance.All.Select((c, i) => (c, i)).ToDictionary(x => x.c, x => x.i, ReferenceEqualityComparer.Instance as IEqualityComparer<CardSpec>);
+        CardSet.Current.All.Select((c, i) => (c, i)).ToDictionary(x => x.c, x => x.i, ReferenceEqualityComparer.Instance as IEqualityComparer<CardSpec>);
     private static readonly PowerSpec[] Powers =
-        [Balance.CoiledForce, Balance.RisingViolet, .. Balance.All.Where(c => c.Power != null).Select(c => c.Power!)];
+        CardSet.Current.Powers;
 
-    private static readonly int Cards = Balance.All.Count;
+    private static readonly int Cards = CardSet.Current.All.Count;
     private const int EnemyLook = 4, Scalars = 25 + 2 * EnemyLook;
     public static readonly int Count = 4 * Cards + 2 * Powers.Length + Scalars;
 

@@ -10,6 +10,7 @@ namespace TwinDragons.Web;
 /// </summary>
 public sealed class Game
 {
+    private readonly CardSet _set;
     private readonly bool _isRun;
     private readonly EnemyPlan[] _enemies;
     private readonly List<SimCard> _deck;
@@ -23,17 +24,20 @@ public sealed class Game
     private int _picksLeft;
     private string _phase = "battle"; // battle, reward, rest, won, lost
 
-    public Game(string deck, string enemy, int seed)
+    public Game(CardSet set, string deck, string enemy, int seed)
     {
+        _set = set;
         _isRun = deck == "";
         _rng = new SimRandom((ulong)seed);
-        var added = _isRun ? [] : Scenarios.Decks.First(d => d.Name == deck).Added;
-        _deck = [.. Balance.StartingDeck.Concat(added).Select(s => new SimCard(s))];
+        var added = _isRun ? [] : set.Decks.First(d => d.Name == deck).Added;
+        _deck = [.. set.StartingDeck.Concat(added).Select(s => new SimCard(s))];
         _enemies = _isRun ? Scenarios.Run : [Scenarios.Enemies.First(e => e.Name == enemy)];
         _battle = NewBattle();
     }
 
-    private Battle NewBattle() => new(_enemies[_fight], _deck, _hp, Balance.PendantKi, _rng.Next(int.MaxValue));
+    private bool IsKata => _set == CardSet.Kata;
+
+    private Battle NewBattle() => _set.NewBattle(_enemies[_fight], _deck, _hp, _rng.Next(int.MaxValue));
 
     public void Play(int index)
     {
@@ -84,11 +88,12 @@ public sealed class Game
     }
 
     private void OfferCards() =>
-        _rewards = [.. _rng.Shuffled(Runs.Rewards).Take(3)];
+        _rewards = [.. _rng.Shuffled(_set.Rewards).Take(3)];
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
-        + $"当てた回数{_battle.HitTotal} 発勁{_battle.HakkeiCount} 交差{_battle.CrossTotal} 得た気{_battle.KiGained} 使った気{_battle.KiSpent}");
+        + (IsKata ? $"交差{_battle.CrossTotal} 重ね{_battle.RepeatCount} 型の種類は平均{(double)_battle.KindTotal / _battle.Turn:F1}" :
+            $"当てた回数{_battle.HitTotal} 発勁{_battle.HakkeiCount} 交差{_battle.CrossTotal} 得た気{_battle.KiGained} 使った気{_battle.KiSpent}"));
 
     /// <param name="index">もらうカード。-1なら何ももらわない。</param>
     public void TakeReward(int index)
@@ -130,7 +135,9 @@ public sealed class Game
         return new JsonObject
         {
             ["phase"] = _phase,
+            ["set"] = _set.Name,
             ["isRun"] = _isRun,
+            ["kata"] = IsKata ? Array(Enum.GetValues<Kata>().Select(k => (JsonNode)new JsonObject { ["name"] = CardText.KataName(k), ["count"] = b.KataCount(k) })) : null,
             ["picksLeft"] = _picksLeft,
             ["restHeal"] = Math.Min(Runs.RestHeal, Balance.StartingHp - _hp),
             ["fight"] = _fight,
@@ -147,7 +154,7 @@ public sealed class Game
             ["powers"] = Array([
                 .. Debuff("敵の弱体", b.EnemyVulnerable, "敵が受けるアタックのダメージが1.5倍になる。数字は残りターン。"),
                 .. Debuff("敵の脱力", b.EnemyWeak, "敵のアタックのダメージが0.75倍になる。数字は残りターン。"),
-                .. b.Powers.Select(Power)]),
+                .. b.Powers.Select(p => Power(p, _set))]),
             ["crossings"] = b.Cross.CountOn(b.Turn),
             ["draw"] = b.Draw.Count,
             ["discard"] = b.Discard.Count,
@@ -173,15 +180,15 @@ public sealed class Game
     private static JsonNode[] Debuff(string name, int amount, string text) => amount == 0 ? [] :
         [new JsonObject { ["name"] = name, ["type"] = "neutral", ["amount"] = amount, ["text"] = text }];
 
-    private static JsonNode Power(SimPower p)
+    private static JsonNode Power(SimPower p, CardSet set)
     {
-        var card = Balance.All.FirstOrDefault(c => c.Power == p.Spec);
+        var card = set.All.FirstOrDefault(c => c.Power == p.Spec);
         var text = CardText.PowerDescription(p);
         if (card == Balance.EndlessCombo) text += $"（今{p.Counter}回）";
         return new JsonObject
         {
             ["name"] = CardText.PowerName(p),
-            ["type"] = (card?.Type ?? (p.Spec == Balance.RisingViolet ? DragonType.Purple : DragonType.Red)).ToString().ToLowerInvariant(),
+            ["type"] = (card?.Type ?? (p.Spec == Balance.CoiledForce ? DragonType.Red : DragonType.Purple)).ToString().ToLowerInvariant(),
             ["amount"] = p.Amount,
             ["text"] = text,
         };
@@ -191,29 +198,31 @@ public sealed class Game
     {
         ["name"] = CardText.Name(c),
         ["type"] = c.Spec.Type.ToString().ToLowerInvariant(),
-        ["typeName"] = CardText.TypeName(c.Spec.Type),
+        ["typeName"] = CardText.TypeName(c.Spec.Type) + (c.Spec.Kata is { } kata ? $" ・ {CardText.KataName(kata)}の型" : ""),
+        ["kata"] = c.Spec.Kata is { } k ? CardText.KataName(k) : null,
         ["attack"] = c.Spec.Kind == SpecKind.Attack,
         ["cost"] = c.Cost,
         ["redCost"] = c.Spec.RedCost,
         ["blueCost"] = c.Spec.BlueCost,
         ["text"] = CardText.Description(c)
-            + (b != null && c.Spec.Vars.ContainsKey(V.PerCross) ? $"（今+{c.Var(V.PerCross) * b.Cross.Total}）" : "")
+            + (b?.Extra(c) is > 0 and var extra ? $"（今+{extra}）" : "")
+            + (b != null && c.Spec.Extra == null && c.Spec.Vars.ContainsKey(V.PerCross) ? $"（今+{c.Var(V.PerCross) * b.Cross.Total}）" : "")
             + (b != null && c.Spec.Vars.ContainsKey(V.PerPurple) ? $"（今+{c.Var(V.PerPurple) * b.Cross.Purples}）" : ""),
         ["tags"] = (c.Spec.Kind == SpecKind.Power ? " ・ パワー" : "") + (c.Spec.Retain ? " ・ 保留" : "") + (c.Spec.Exhaust ? " ・ 廃棄" : ""),
         ["rare"] = c.Spec.Rarity.ToString().ToLowerInvariant(),
         ["upgraded"] = c.Upgraded,
         ["upgradedText"] = c.Upgraded ? null : CardText.Description(c with { Upgraded = true }),
-        ["summary"] = Summary(c),
+        ["summary"] = Summary(c, b?.Extra(c) ?? 0),
         ["canPlay"] = b?.CanPlay(c) ?? false,
         ["primed"] = b != null && b.IsPrimed(c),
     };
 
     /// <summary>手札の小さな札に出す、一番大事な数字。</summary>
-    private static string Summary(SimCard c)
+    private static string Summary(SimCard c, int extra)
     {
         var has = c.Spec.Vars.ContainsKey;
-        if (has(V.Damage)) return c.Var(V.Damage) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
-        if (has(V.Block) && c.Var(V.Block) > 0) return "盾" + c.Var(V.Block) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
+        if (has(V.Damage)) return c.Var(V.Damage) + extra + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
+        if (has(V.Block) && c.Var(V.Block) > 0) return "盾" + (c.Var(V.Block) + extra) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
         if (has(V.Force)) return "剛勁" + c.Var(V.Force);
         if (c.Spec.Kind == SpecKind.Power) return "パワー";
         if (has(V.Energy)) return $"力+{c.Var(V.Energy)}";

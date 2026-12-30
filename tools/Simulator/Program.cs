@@ -4,8 +4,15 @@ using TwinDragons.Simulator;
 
 Console.OutputEncoding = Encoding.UTF8;
 
+// 最初に「型」と付けると、試作中の「型の版」で動かす。他の部品が読み込まれる前に決める
+if (args.FirstOrDefault() == "型")
+{
+    CardSet.Current = CardSet.Kata;
+    args = args[1..];
+}
+
 var enemies = Scenarios.Enemies;
-var decks = Scenarios.Decks;
+var decks = CardSet.Current.Decks;
 
 int Number(int at, int or) => args.Length > at ? int.Parse(args[at]) : or;
 
@@ -21,7 +28,7 @@ switch (args.FirstOrDefault())
     case "train": Trainer.LoadOrTrain(again: true); break;
     default:
         Console.WriteLine("""
-            使い方:
+            使い方(先頭に「型」を付けると、試作中の「型の版」になる。例: 型 runs):
               balance [戦闘数]   3つの軸のデッキを比べる
               cards [デッキ数]   カードごとの強さと、AIが選ぶ割合を比べる
               runs [回数]        連戦を通しで遊ばせる
@@ -45,9 +52,8 @@ T Pick<T>(T[] items, int arg, Func<T, string> name)
     throw new InvalidOperationException();
 }
 
-Battle NewBattle(CardSpec[] added, EnemyPlan enemy, int seed, bool upgraded = false) => new(
-    enemy, Balance.StartingDeck.Concat(added).Select(s => new SimCard(s, upgraded)),
-    Balance.StartingHp, Balance.PendantKi, seed);
+Battle NewBattle(CardSpec[] added, EnemyPlan enemy, int seed, bool upgraded = false) => CardSet.Current.NewBattle(
+    enemy, CardSet.Current.StartingDeck.Concat(added).Select(s => new SimCard(s, upgraded)), Balance.StartingHp, seed);
 
 void ShowBalance(int fights)
 {
@@ -109,9 +115,9 @@ void ShowCards(int count)
         var results = Fight(net, bases.Length, battle);
         return (results.Average(r => r.Won ? 1.0 : 0), results.Average(r => Brain.Outcome(r.Won, r.HpLeft)));
     }
-    (double Win, double Score) InRuns(params CardSpec[] extra) => Measure(i => new Battle(boss,
+    (double Win, double Score) InRuns(params CardSpec[] extra) => Measure(i => CardSet.Current.NewBattle(boss,
         [.. bases[i].Deck, .. extra.Select(c => new SimCard(c))],
-        Math.Min(Balance.StartingHp, bases[i].HpAfter[3] + Runs.RestHeal), Balance.PendantKi, i));
+        Math.Min(Balance.StartingHp, bases[i].HpAfter[3] + Runs.RestHeal), i));
     double InAxis(CardSpec[] axis, params CardSpec[] extra) => Measure(i => NewBattle([.. axis, .. extra], boss, i, false)).Score;
     static string Signed(double v) => Math.Round(100 * v, 1).ToString("+0.0;-0.0;0.0");
 

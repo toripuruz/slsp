@@ -28,6 +28,9 @@ dotnet run -c Release --project tools/Simulator -- duel            # AIの強さ
 
 「自分で戦って学ぶ」「引きを何通りか想像して選ぶ」という考え方は、[AlphaDefect](https://arxiv.org/html/2611.31076v1) と [spire-mentor](https://github.com/tfriedel/spire-mentor) を参考にしました。コードは使っていません。
 
+試作中の「型の版」(赤龍は同じ型を重ねる、青龍は型の種類、紫龍は交差)は、どのコマンドも先頭に `型` を付けると動きます(例: `-- 型 runs`)。
+カードは `tools/Simulator/KataCards.cs`、説明文は `tools/Simulator/kata.json` にあり、MODにはまだ入っていません。
+
 スマホのブラウザで遊べる版: `tools/WebSim/build.sh 出力先` で作ります。
 
 規則のテスト: `dotnet test tests/Rules.Tests`

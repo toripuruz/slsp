@@ -29,7 +29,7 @@ public static class Trainer
     {
         var hash = 17u;
         void Add(int v) => hash = unchecked((hash ^ (uint)v) * 16777619);
-        foreach (var c in Balance.All)
+        foreach (var c in CardSet.Current.All)
         {
             foreach (var ch in c.Name) Add(ch);
             foreach (var v in new[] { c.Cost, c.RedCost, c.BlueCost, c.UpgradeCostBy, c.Retain ? 1 : 0, c.Exhaust ? 1 : 0, (int)c.Type, (int)c.Rarity }) Add(v);
@@ -49,7 +49,7 @@ public static class Trainer
     public static Battle RandomBattle(int seed, bool hidesDraws = false)
     {
         var r = new Random(seed);
-        var deck = Balance.StartingDeck.ToList();
+        var deck = CardSet.Current.StartingDeck.ToList();
         for (var i = r.Next(3); i > 0; i--) deck.RemoveAt(r.Next(deck.Count));
         var count = r.Next(15);
         var axis = (DragonType)r.Next(4); // 半分は1つの軸に寄せる
@@ -64,8 +64,8 @@ public static class Trainer
         var upgraded = r.Next(3) == 0 ? r.NextDouble() : r.NextDouble() * 0.3;
         var enemy = Scenarios.TrainingEnemies[r.Next(Scenarios.TrainingEnemies.Length)];
         enemy = enemy with { Hp = (int)(enemy.Hp * (0.7 + 0.7 * r.NextDouble())) };
-        return new Battle(enemy, deck.Select(c => new SimCard(c, r.NextDouble() < upgraded)).ToList(),
-            r.Next(3) == 0 ? 74 : r.Next(12, 75), Balance.PendantKi, seed, hidesDraws);
+        return CardSet.Current.NewBattle(enemy, deck.Select(c => new SimCard(c, r.NextDouble() < upgraded)).ToList(),
+            r.Next(3) == 0 ? 74 : r.Next(12, 75), seed, hidesDraws);
     }
 
     private static Battle BattleWith(List<SimCard> deck, int seed, bool hidesDraws)
@@ -74,9 +74,9 @@ public static class Trainer
         var enemy = Scenarios.TrainingEnemies[r.Next(Scenarios.TrainingEnemies.Length)];
         enemy = enemy with { Hp = (int)(enemy.Hp * (0.8 + 0.5 * r.NextDouble())) };
         // 途中までのデッキや、1枚多いデッキの良し悪しも比べられるようにする
-        var cards = deck.Take(r.Next(Balance.StartingDeck.Count, deck.Count + 1)).ToList();
+        var cards = deck.Take(r.Next(CardSet.Current.StartingDeck.Count, deck.Count + 1)).ToList();
         if (r.Next(2) == 0) cards.Add(new SimCard(Runs.Rewards[r.Next(Runs.Rewards.Length)], r.Next(4) == 0));
-        return new Battle(enemy, cards, r.Next(20, 75), Balance.PendantKi, seed, hidesDraws);
+        return CardSet.Current.NewBattle(enemy, cards, r.Next(20, 75), seed, hidesDraws);
     }
 
     public static ValueNet Train(int rounds, int battles, Action<string> log)

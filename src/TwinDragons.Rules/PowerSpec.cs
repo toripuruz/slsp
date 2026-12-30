@@ -3,7 +3,13 @@ namespace TwinDragons.Rules;
 /// <summary>使い終わったカード。双龍以外のカードはTypeがNeutralになる。</summary>
 /// <param name="BaseCost">書かれている元のコスト。戦闘中の増減は含めない。</param>
 /// <param name="Crossed">このカードで交差したか。</param>
-public readonly record struct PlayedCard(DragonType Type, bool IsAttack, int BaseCost, bool Crossed);
+public readonly record struct PlayedCard(DragonType Type, bool IsAttack, int BaseCost, bool Crossed)
+{
+    /// <summary>「型の版」だけで使う。同じ型をこのターンに先に使っていたか。</summary>
+    public bool RepeatsKata { get; init; }
+    /// <summary>「型の版」だけで使う。このターンに初めての型だったか。型のないカードはどちらもfalse。</summary>
+    public bool NewKata { get; init; }
+}
 
 /// <summary>
 /// パワー1種の定義。カードと同じく、MODとシミュレーターの両方で同じものを使う。

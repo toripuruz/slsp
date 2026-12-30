@@ -12,5 +12,6 @@
     <Compile Include="../../src/TwinDragons.Rules/*.cs" LinkBase="Rules"/>
     <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/cards.json" LogicalName="cards.json"/>
     <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/powers.json" LogicalName="powers.json"/>
+    <EmbeddedResource Include="kata.json" LogicalName="kata.json"/>
   </ItemGroup>
 </Project>
