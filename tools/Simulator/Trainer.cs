@@ -37,6 +37,7 @@ public static class Trainer
             foreach (var v in new[] { c.Cost, c.RedCost, c.BlueCost, c.UpgradeCostBy, c.Retain ? 1 : 0, c.Exhaust ? 1 : 0, (int)c.Type, (int)c.Rarity }) Add(v);
             foreach (var num in c.Vars.Values) { Add(num.Base); Add(num.Upgraded); }
         }
+        if (CardSet.Current.HasFront) foreach (var p in CardSet.Current.Relic) Add(p.Amount);
         foreach (var e in Scenarios.TrainingEnemies)
         {
             Add(e.Hp);

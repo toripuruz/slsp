@@ -31,6 +31,9 @@ public interface IPowerContext : IEffects
 {
     /// <summary>「型の版」だけで使う。このターンに使った型の種類。</summary>
     int KataKindsThisTurn => 0;
+    /// <summary>「兄妹の版」だけで使う。前に立っている方。</summary>
+    DragonType? Front => null;
+    bool Has(PowerSpec power) => false;
     int Amount { get; }
     /// <summary>このパワーだけの数え場所。戦闘が終わるまで残る。</summary>
     int Counter { get; set; }

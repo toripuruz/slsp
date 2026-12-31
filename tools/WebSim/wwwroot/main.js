@@ -11,7 +11,7 @@ const SAVE = 'twin-dragons-v1';
 let api, version, state, prev, picked = -1;
 let log = null; // { set, deck, enemy, seed, acts:[[name,index]] } 同じ操作をたどれば同じ局面になる
 let comment = '', practice = { deck: '赤龍', enemy: 'エリート' };
-let set = '型の版'; // これから始める戦いの版。戦いの途中の版は log.set
+let set = '兄妹の版'; // これから始める戦いの版。戦いの途中の版は log.set
 
 const store = {
   save() { try { localStorage.setItem(SAVE, JSON.stringify({ version, log, comment, practice, set })); } catch {} },
@@ -71,13 +71,22 @@ function draw() {
     $(id).innerHTML = `${label}の気 ${now}` + Array.from({ length: s.kiCap }, (_, i) =>
       `<i class="${i < now ? 'on' : ''} ${i >= before && i < now ? 'new' : ''}"></i>`).join('');
   }
-  $('redPips').parentElement.hidden = !!s.kata;
+  $('redPips').parentElement.hidden = !!(s.kata || s.front);
+  $('front').hidden = !s.front;
+  if (s.front) {
+    const acts = { red: `敵に${s.blow}ダメージ`, blue: `次のターン+${s.read}枚` };
+    $('front').innerHTML = `<b class="${s.front}">${s.front === 'red' ? '妹' : '兄'}が前</b><span>終わりに：${s.both ? `${acts.red}、${acts.blue}` : acts[s.front]}</span>`;
+    if (prev?.front && prev.front !== s.front) replay($('front'), 'swap');
+  }
+  $('us').dataset.front = s.front ?? '';
   $('kata').hidden = !s.kata;
   $('kata').innerHTML = (s.kata ?? []).map((k, i) => `<span class="${k.count ? 'on' : ''} ${k.stance ? 'stance' : ''} ${prev?.kata && k.count > prev.kata[i].count ? 'new' : ''}">${k.name}<b>${k.count > 1 ? `×${k.count}` : ''}</b></span>`).join('');
-  $('cross').innerHTML = `交差<b>${s.crossings}</b>${s.kata ? `<small class="${s.lastColor ?? ''}">${{ red: '前は赤', blue: '前は青' }[s.lastColor] ?? '前は無'}</small>` : ''}`;
-  $('hand').classList.toggle('many', s.hand.length > 5);
+  $('cross').innerHTML = `${s.front ? '入れ替わり' : '交差'}<b>${s.crossings}</b>${s.kata ? `<small class="${s.lastColor ?? ''}">${{ red: '前は赤', blue: '前は青' }[s.lastColor] ?? '前は無'}</small>` : ''}`;
+  $('hand').classList.toggle('many', s.hand.length > 7);
+  $('hand').classList.toggle('mid', s.hand.length > 5 && s.hand.length < 8);
+  $('hand').style.gridTemplateColumns = s.hand.length > 5 && s.hand.length < 8 ? `repeat(${s.hand.length},minmax(0,1fr))` : '';
   $('hand').innerHTML = s.hand.map((c, i) =>
-    `<button class="${c.type} ${c.canPlay ? '' : 'off'} ${c.primed ? 'primed' : ''}" data-cost="${esc(c.redCost ? `${c.cost} 赤青` : c.cost)}" aria-pressed="${i === picked}" aria-label="${esc(`${c.name} コスト${costOf(c)}`)}">${c.kata ? `<span class="kata ${c.inherits ? 'inherits' : ''}">${c.kata}</span>` : ''}<span class="name ${c.name.length > 5 ? 'long xl' : c.name.length > 4 ? 'long' : ''}">${esc(c.name)}</span><span class="num">${esc(c.summary)}</span></button>`).join('');
+    `<button class="${c.type} ${c.canPlay ? '' : 'off'} ${c.primed ? 'primed' : ''}" data-cost="${esc(c.redCost ? `${c.cost} 赤青` : c.cost)}" aria-pressed="${i === picked}" aria-label="${esc(`${c.name} コスト${costOf(c)}`)}">${c.owner ? `<span class="kata">${c.owner === '二人' ? '双' : c.owner}</span>` : ''}${c.kata ? `<span class="kata ${c.inherits ? 'inherits' : ''}">${c.kata}</span>` : ''}<span class="name ${c.name.length > 5 ? 'long xl' : c.name.length > 4 ? 'long' : ''}">${esc(c.name)}</span><span class="num">${esc(c.summary)}</span></button>`).join('');
   [...$('hand').children].forEach((el, i) => el.addEventListener('click', () => {
     if (picked === i && state.hand[i].canPlay) return act('play', i);
     picked = i;
@@ -138,8 +147,9 @@ function animate(name) {
     if (type === 'blue' || type === 'purple') replay($('blueHero'), 'lunge');
   }
   if (name === 'end' && prev) {
+    if (state.hits.length && prev.front) { state.hits.forEach(h => pop(h, h >= 12 ? 'heavy' : '', 0)); replay($('redHero'), 'lunge'); }
     const lost = prev.hp - state.hp;
-    if (prev.enemy.hits) pop(lost > 0 ? `-${lost}` : '防いだ', 'hurt', 0);
+    if (prev.enemy.hits && state.phase !== 'reward' && state.phase !== 'won') pop(lost > 0 ? `-${lost}` : '防いだ', 'hurt', 0);
   }
 }
 
@@ -241,7 +251,7 @@ function showResult() {
   show(`<h1>${won ? (state.mode !== 'practice' ? `${MODES[state.mode]}を制した！` : '勝ち！') : '負け'}</h1>
     <ul id="notes">${state.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
     <label for="comment"><h2>感想</h2></label>
-    <textarea id="comment" placeholder="${log.set === '型の版' ? '重ねやすい、型がそろわない、このカードが楽しい、など' : '気が余る、発勁が出しにくい、このカードが楽しい、など'}">${esc(comment)}</textarea>
+    <textarea id="comment" placeholder="${log.set === '兄妹の版' ? 'どちらで締めるか迷った、最初に取りたいカードがあった、このカードが楽しい、など' : log.set === '型の版' ? '重ねやすい、型がそろわない、このカードが楽しい、など' : '気が余る、発勁が出しにくい、このカードが楽しい、など'}">${esc(comment)}</textarea>
     <button class="sub" data-copy>結果と感想をコピー</button><p id="copied" role="status">コピーした文をチャットに貼ると、調整に使います。</p>
     <button class="big" data-again>もう一度</button><button class="sub" data-menu>メニューへ</button>`, {
     '[data-copy]': async () => {
@@ -258,7 +268,7 @@ function showMenu() {
   const going = state && log && !['won', 'lost'].includes(state.phase);
   const row = (key, items, cls) => `<div class="row ${cls}" data-row="${key}">${items.map(x => `<button data-pick="${key}" data-v="${x}" aria-pressed="${practice[key] === x}">${x}</button>`).join('')}</div>`;
   show(`<h1>双龍の稽古場</h1>
-    <div class="row two">${['型の版', '気の版'].map(v => `<button data-set="${v}" aria-pressed="${set === v}">${v}</button>`).join('')}</div>
+    <div class="row three">${Object.keys(SETS).map(v => `<button data-set="${v}" aria-pressed="${set === v}">${v}</button>`).join('')}</div>
     <p>${SETS[set]}</p>
     ${going ? '<button class="big" data-go>続きから（${log.set}）</button>' : ''}
     <button class="${going ? 'sub' : 'big'}" data-blitz>ブリッツを始める（4戦、短め）</button>
@@ -280,11 +290,26 @@ function showMenu() {
 const closeHelp = { '[data-x]': () => state ? hide() : showMenu() };
 
 const SETS = {
-  型の版: '試作中の新しい版。同じ型を重ねる赤龍、いろいろな型を使う青龍、赤と青を交互に使う紫龍。最後の型は次のターンに残ります。',
+  兄妹の版: '試作中の新しい版。使ったカードの持ち主が前に立ち、ターンの終わりに、前にいる方がもう一度動きます。',
+  型の版: '1つ前の試作。同じ型を重ねる赤龍、いろいろな型を使う青龍、赤と青を交互に使う紫龍。最後の型は次のターンに残ります。',
   気の版: '今のMODと同じ版。気を貯めて、重い一撃の赤龍、連撃の青龍、二つを合わせる紫龍で使います。',
 };
 
-const showHelp = () => ((state ? log?.set : null) ?? set) === '型の版' ? show(`<h1>遊び方（型の版）</h1><ul>
+const showDuoHelp = () => show(`<h1>遊び方（兄妹の版）</h1><ul>
+  <li><b>エナジー</b>は毎ターン3。カードの左上の数だけ使います。</li>
+  <li><b>前に立つ</b>：赤いカードを使うと妹が、青いカードを使うと兄が前に出ます。紫のカードは二人の技で、使うと必ず入れ替わります。ストライク、防御、共通のカードでは変わりません。</li>
+  <li><b>ターンの終わり</b>に、前にいる方がもう一度動きます。妹なら<b>妹の一撃</b>で敵にダメージ、兄なら<b>兄の読み</b>で次のターンの手札が増えます。</li>
+  <li>戦闘は妹が前で始まります。前にいる方は、次のターンもそのままです。</li>
+  <li><b>赤龍</b>は妹の一撃を育てます。<b>青龍</b>は増えた手札を力に変えます。<b>紫龍</b>は入れ替わるほど強くなります。</li>
+  <li><b>入れ替わり</b>：前に立つ方が変わった回数です。前に出るのは効果より先なので、使うカード自身の入れ替わりも数えます。</li>
+  <li><b>金色の枠</b>：今使うと追加の効果が出るカード。手札の数字は、今使った時の値です。</li>
+  <li><b>弱体</b>：受けるアタックのダメージが1.5倍になります。<b>脱力</b>：与えるアタックのダメージが0.75倍になります。</li>
+  <li><b>盾</b>（ブロック）は敵の攻撃を防ぎ、次の自分のターンに消えます。</li>
+  <li>手札は毎ターン5枚。使わなかったカードは捨て札に行きます。</li></ul>
+  <button class="big" data-x>閉じる</button>`, closeHelp);
+
+const helpSet = () => (state ? log?.set : null) ?? set;
+const showHelp = () => helpSet() === '兄妹の版' ? showDuoHelp() : helpSet() === '型の版' ? show(`<h1>遊び方（型の版）</h1><ul>
   <li><b>エナジー</b>は毎ターン3。カードの左上の数だけ使います。</li>
   <li><b>型</b>：ストライクと防御のほかのカードには、拳・掌・脚・歩のどれか1つが付いています。そのターンに使った型は、画面の中ほどで光ります。</li>
   <li><b>構え</b>：最後に使ったカードの型と色は、次のターンに残ります。白い下線の型が今の構えです。ストライクと防御は構えを変えません。</li>
@@ -329,7 +354,7 @@ try {
   version = api.Version();
   const saved = store.load();
   if (saved?.practice) practice = saved.practice;
-  if (saved?.set) set = saved.set;
+  if (saved?.set && saved.version === version) set = saved.set;
   if (saved?.log && saved.version === version) {
     log = saved.log;
     comment = saved.comment ?? '';

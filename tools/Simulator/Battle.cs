@@ -49,18 +49,24 @@ public sealed class Battle
     public int KataUsed;
     /// <summary>構え。最後に使った型と色が、次のターンに残る。</summary>
     public bool KeepsStance { get; }
+    /// <summary>「兄妹の版」。使ったカードの持ち主が、効果の前に前へ出る。</summary>
+    public bool HasFront { get; }
+    public DragonType? Front => HasFront ? Cross.LastColor : null;
+    /// <summary>次のターンの始めに、いつもより多く引く枚数。</summary>
+    public int ExtraDraw;
     public Kata? LastKata;
     public DeckCounts DeckCounts { get; }
 
     private static DeckCounts Count(IReadOnlyList<SimCard> deck) => new(
         deck.Where(c => c.Spec.Kata != null).GroupBy(c => c.Spec.Kata).Select(g => g.Count()).DefaultIfEmpty().Max(),
         deck.Select(c => c.Spec).Distinct(ReferenceEqualityComparer.Instance).Count(),
-        Math.Min(deck.Count(c => c.Spec.Type == DragonType.Red), deck.Count(c => c.Spec.Type == DragonType.Blue)));
+        Math.Min(deck.Count(c => c.Spec.Type == DragonType.Red), deck.Count(c => c.Spec.Type == DragonType.Blue)),
+        deck.Count(c => c.Spec.Type == DragonType.Red));
     public int RepeatCount, KindTotal;
     public int HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent;
     private SimRandom _rng;
 
-    public Battle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int startKi, int seed, bool hidesDraws = false, SimPower? relic = null, bool keepsStance = false)
+    public Battle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int startKi, int seed, bool hidesDraws = false, SimPower[]? relic = null, bool keepsStance = false, bool hasFront = false)
     {
         HidesDraws = hidesDraws;
         Enemy = enemy;
@@ -68,8 +74,9 @@ public sealed class Battle
         Hp = hp;
         Red = Blue = KiRules.Clamp(startKi);
         KeepsStance = keepsStance;
-        Cross = new() { KeepsColor = keepsStance };
-        if (relic != null) Powers.Add(relic);
+        HasFront = hasFront;
+        Cross = new() { KeepsColor = keepsStance, LastColor = hasFront ? DragonType.Red : null };
+        Powers.AddRange(relic ?? []);
         _rng = new SimRandom((ulong)seed);
         SimCard[] cards = [.. deck];
         if (keepsStance) DeckCounts = Count(cards);
@@ -83,7 +90,7 @@ public sealed class Battle
             (b.Enemy, b.EnemyHp, b.Hp, b.Block, b.Energy, b.Red, b.Blue, b.Turn);
         (WastedKi, HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent) = (b.WastedKi, b.HakkeiCount, b.CrossTotal, b.HitTotal, b.KiGained, b.KiSpent);
         (AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
-        DeckCounts = b.DeckCounts;
+        (DeckCounts, HasFront, ExtraDraw) = (b.DeckCounts, b.HasFront, b.ExtraDraw);
         (KataUsed, LastKata, KeepsStance, RepeatCount, KindTotal) = (b.KataUsed, b.LastKata, b.KeepsStance, b.RepeatCount, b.KindTotal);
         (EnemyVulnerable, EnemyWeak) = (b.EnemyVulnerable, b.EnemyWeak);
         Powers = [.. b.Powers];
@@ -123,10 +130,25 @@ public sealed class Battle
         !Won && card.Cost <= Energy && card.Spec.RedCost <= Red && card.Spec.BlueCost <= Blue;
 
     /// <summary>発勁や交差の条件を満たしているか。</summary>
-    public bool IsPrimed(SimCard card) => card.Spec.IsPrimed?.Invoke(new Context(this, card)) ?? false;
+    public bool IsPrimed(SimCard card) => card.Spec.IsPrimed?.Invoke(new Context(this, card, WouldSwitch(card.Spec))) ?? false;
 
     /// <summary>今使うと、カードの数値に上乗せされる量。</summary>
-    public int Extra(SimCard card) => card.Spec.Extra?.Invoke(new Context(this, card)) ?? 0;
+    public int Extra(SimCard card) => card.Spec.Extra?.Invoke(new Context(this, card, WouldSwitch(card.Spec))) ?? 0;
+
+    /// <summary>「兄妹の版」で、使うと前に立つ方が入れ替わるか。二人のカードは必ず入れ替わる。</summary>
+    public bool WouldSwitch(CardSpec spec) => HasFront && spec.Type != DragonType.Neutral && spec.Type != Front;
+
+    private bool RecordColor(CardSpec spec)
+    {
+        var crossed = Cross.Record(Turn, spec.Type);
+        if (spec.AlwaysCrosses || HasFront && spec.Type == DragonType.Purple)
+        {
+            Cross.Force(Turn);
+            crossed = true;
+        }
+        if (crossed) CrossTotal++;
+        return crossed;
+    }
 
     public Kata? KataOf(SimCard card) => card.Spec.InheritsKata ? LastKata : card.Spec.Kata;
     public int KataCount(Kata kata) => KataUsed >> 8 * (int)kata & 255;
@@ -146,15 +168,10 @@ public sealed class Battle
         var spec = card.Spec;
         var powersBefore = Powers.ToArray();
         // シミュレーターの操作はすべて即座に終わるので、待たずに結果が出る
-        card.Spec.Play(new Context(this, card)).GetAwaiter().GetResult();
+        var crossed = HasFront && RecordColor(spec);
+        spec.Play(new Context(this, card, crossed, playing: true)).GetAwaiter().GetResult();
+        if (!HasFront) crossed = RecordColor(spec);
 
-        var crossed = Cross.Record(Turn, spec.Type);
-        if (spec.AlwaysCrosses)
-        {
-            Cross.Force(Turn);
-            crossed = true;
-        }
-        if (crossed) CrossTotal++;
         if (spec.Kind == SpecKind.Attack) AttacksThisTurn++;
         var kata = KataOf(card);
         var repeats = kata is { } k && KataCount(k) > 0;
@@ -176,8 +193,10 @@ public sealed class Battle
     public void EndTurn()
     {
         KindTotal += KataKinds;
+        LastHits = [];
         foreach (var power in Powers.ToArray())
             power.Spec.TurnEnd?.Invoke(new PowerContext(this, power.Spec, power.Amount)).GetAwaiter().GetResult();
+        if (Won) return;
 
         var (damage, hits) = EnemyAttack;
         for (var i = 0; i < hits; i++)
@@ -207,7 +226,9 @@ public sealed class Battle
         Energy = EnergyPerTurn;
         AttacksThisTurn = 0;
         KataUsed = KeepsStance && LastKata is { } kept ? 1 << 8 * (int)kept : 0;
-        if (!HidesDraws) DrawCards(HandSize);
+        if (HidesDraws) return; // 引いていない間は、多く引く枚数もそのまま残して見積もりに使う
+        DrawCards(HandSize + ExtraDraw);
+        ExtraDraw = 0;
     }
 
     private void DrawCards(int count)
@@ -245,7 +266,7 @@ public sealed class Battle
     private class Effects(Battle b) : IEffects
     {
         protected Battle B { get; } = b;
-        public int CrossingsThisTurn => B.Cross.CountOn(B.Turn);
+        public virtual int CrossingsThisTurn => B.Cross.CountOn(B.Turn);
         public int AttacksThisTurn => B.AttacksThisTurn;
         public Task GainBlock(int amount) { B.Block += amount; return Task.CompletedTask; }
         public Task GainKi(KiColor color, int amount) { B.GainKi(color, amount); return Task.CompletedTask; }
@@ -263,12 +284,15 @@ public sealed class Battle
             if (!B.HidesDraws) B.DrawCards(amount);
             return Task.CompletedTask;
         }
+        public Task DrawNextTurn(int amount) { B.ExtraDraw += amount; return Task.CompletedTask; }
     }
 
     private sealed class PowerContext(Battle b, PowerSpec spec, int amount) : Effects(b), IPowerContext
     {
         public int Amount => amount;
         public int KataKindsThisTurn => B.KataKinds;
+        public DragonType? Front => B.Front;
+        public bool Has(PowerSpec power) => B.Powers.Any(p => p.Spec == power);
         public int Counter
         {
             get => B.Powers.First(p => p.Spec == spec).Counter;
@@ -288,12 +312,16 @@ public sealed class Battle
         public Task DamageAllEnemies(int damage) { B.HitEnemy(damage); return Task.CompletedTask; }
     }
 
-    private sealed class Context(Battle b, SimCard card) : Effects(b), ICardContext
+    private sealed class Context(Battle b, SimCard card, bool switches, bool playing = false) : Effects(b), ICardContext
     {
         public int this[string var] => card.Var(var);
         public int Ki(KiColor color) => color == KiColor.Red ? B.Red : B.Blue;
-        // 今のカードは、効果が終わるまで数に入らない
-        public int CrossingsThisCombat => B.Cross.Total;
+        // 今のカードは、効果が終わるまで数に入らない。「兄妹の版」では先に前へ出るので、手札にあるうちから数に入れる
+        public int CrossingsThisCombat => B.Cross.Total + (switches && !playing ? 1 : 0);
+        public override int CrossingsThisTurn => B.Cross.CountOn(B.Turn) + (switches && !playing ? 1 : 0);
+        public bool SwitchesFront => switches;
+        public int OtherCardsInHand => B.Hand.Count - (playing ? 0 : 1);
+        public int AmountOf(PowerSpec power) => B.Powers.FirstOrDefault(p => p.Spec == power)?.Amount ?? 0;
         public int OtherPurplesThisCombat => B.Cross.Purples;
         public int OtherAttacksThisTurn => B.AttacksThisTurn;
         public DeckCounts Deck => B.DeckCounts;

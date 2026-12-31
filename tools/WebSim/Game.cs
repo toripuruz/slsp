@@ -38,6 +38,7 @@ public sealed partial class Game
     }
 
     private bool IsKata => _set == CardSet.Kata;
+    private bool IsDuo => _set == CardSet.Duo;
 
     private Battle NewBattle() => _set.NewBattle(_enemies[_fight], _deck, _hp, _rng.Next(int.MaxValue));
 
@@ -57,9 +58,9 @@ public sealed partial class Game
     {
         if (_phase != "battle") return;
         _undo.Clear(); // 次の手札を見た後は戻せない
-        _battle.LastHits = [];
         _battle.EndTurn();
-        if (_battle.Lost) Lose();
+        if (_battle.Won) FinishFight(); // 妹の一撃で倒した時
+        else if (_battle.Lost) Lose();
     }
 
     private void Lose()
@@ -97,8 +98,11 @@ public sealed partial class Game
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
-        + (IsKata ? $"交差{_battle.CrossTotal} 重ね{_battle.RepeatCount} 型の種類は平均{(double)(_battle.KindTotal + (_battle.Lost ? 0 : _battle.KataKinds)) / _battle.Turn:F1}" :
+        + (IsDuo ? $"入れ替わり{_battle.CrossTotal} 妹の一撃{Amount(DuoCards.SisterBlow)} 兄の読み{Amount(DuoCards.BrotherRead)}"
+            : IsKata ? $"交差{_battle.CrossTotal} 重ね{_battle.RepeatCount} 型の種類は平均{(double)(_battle.KindTotal + (_battle.Lost ? 0 : _battle.KataKinds)) / _battle.Turn:F1}" :
             $"当てた回数{_battle.HitTotal} 発勁{_battle.HakkeiCount} 交差{_battle.CrossTotal} 得た気{_battle.KiGained} 使った気{_battle.KiSpent}"));
+
+    private int Amount(PowerSpec power) => _battle.Powers.FirstOrDefault(p => p.Spec == power)?.Amount ?? 0;
 
     /// <param name="index">もらうカード。-1なら何ももらわない。</param>
     public void TakeReward(int index)
@@ -144,6 +148,11 @@ public sealed partial class Game
             ["phase"] = _phase,
             ["set"] = _set.Name,
             ["lastColor"] = IsKata ? b.Cross.LastColor?.ToString().ToLowerInvariant() : null,
+            ["front"] = b.Front?.ToString().ToLowerInvariant(),
+            ["blow"] = Amount(DuoCards.SisterBlow),
+            ["read"] = Amount(DuoCards.BrotherRead),
+            ["both"] = Amount(DuoCards.Unison.Power!) > 0,
+            ["extraDraw"] = b.ExtraDraw,
             ["mode"] = _mode,
             ["wares"] = StallsJson(),
             ["waresLeft"] = _waresLeft,
@@ -167,7 +176,7 @@ public sealed partial class Game
             ["powers"] = Array([
                 .. Debuff("敵の弱体", b.EnemyVulnerable, "敵が受けるアタックのダメージが1.5倍になる。数字は残りターン。"),
                 .. Debuff("敵の脱力", b.EnemyWeak, "敵のアタックのダメージが0.75倍になる。数字は残りターン。"),
-                .. b.Powers.Select(p => Power(p, _set))]),
+                .. b.Powers.Where(p => !CardSet.Duo.Relic.Any(r => r.Spec == p.Spec)).Select(p => Power(p, _set))]),
             ["crossings"] = b.Cross.CountOn(b.Turn),
             ["draw"] = b.Draw.Count,
             ["discard"] = b.Discard.Count,
@@ -181,9 +190,9 @@ public sealed partial class Game
                 ["damage"] = damage,
                 ["hits"] = hits,
             },
-            ["hand"] = Array(b.Hand.Select(c => Card(c, b))),
-            ["deck"] = Array(_deck.Select(c => Card(c))),
-            ["rewards"] = Array(_rewards.Select(c => Card(c, deckExtra: DeckExtra(c)))),
+            ["hand"] = Array(b.Hand.Select(c => Card(c, b, IsDuo))),
+            ["deck"] = Array(_deck.Select(c => Card(c, duo: IsDuo))),
+            ["rewards"] = Array(_rewards.Select(c => Card(c, duo: IsDuo, deckExtra: DeckExtra(c)))),
             ["added"] = Names(_deck.Select(c => c.Spec), _set.StartingDeck),
             ["removed"] = Names(_set.StartingDeck, _deck.Select(c => c.Spec)),
             ["notes"] = Array(_notes.Select(n => (JsonNode)n)),
@@ -218,17 +227,18 @@ public sealed partial class Game
     }
 
     /// <summary>その版の全カード。カード一覧に使う。</summary>
-    public static string CardsJson(CardSet set) => Array(set.All.Select(s => Card(new SimCard(s)))).ToJsonString();
+    public static string CardsJson(CardSet set) => Array(set.All.Select(s => Card(new SimCard(s), duo: set == CardSet.Duo))).ToJsonString();
 
     /// <summary>デッキの中身で伸びるカードを、今もらった場合に上乗せされる量。</summary>
     private int DeckExtra(SimCard c) => !c.Spec.Vars.ContainsKey(V.PerDeck) ? 0
         : _set.NewBattle(Scenarios.Mob, [.. _deck, c], _hp, 0).Extra(c);
 
-    private static JsonNode Card(SimCard c, Battle? b = null, int deckExtra = 0) => new JsonObject
+    private static JsonNode Card(SimCard c, Battle? b = null, bool duo = false, int deckExtra = 0) => new JsonObject
     {
         ["name"] = CardText.Name(c),
         ["type"] = c.Spec.Type.ToString().ToLowerInvariant(),
-        ["typeName"] = CardText.TypeName(c.Spec.Type) + (c.Spec.Kata is { } kata ? $" ・ {CardText.KataName(kata)}の型" : c.Spec.InheritsKata ? " ・ 直前の型" : ""),
+        ["owner"] = duo && c.Spec.Type != DragonType.Neutral ? CardText.OwnerName(c.Spec.Type) : null,
+        ["typeName"] = CardText.TypeName(c.Spec.Type) + (duo && c.Spec.Type != DragonType.Neutral ? $" ・ {CardText.OwnerName(c.Spec.Type)}" : "") + (c.Spec.Kata is { } kata ? $" ・ {CardText.KataName(kata)}の型" : c.Spec.InheritsKata ? " ・ 直前の型" : ""),
         ["kata"] = (b?.KataOf(c) ?? c.Spec.Kata) is { } k ? CardText.KataName(k) : c.Spec.InheritsKata ? "継" : null,
         ["inherits"] = c.Spec.InheritsKata,
         ["attack"] = c.Spec.Kind == SpecKind.Attack,
@@ -256,6 +266,7 @@ public sealed partial class Game
         var has = c.Spec.Vars.ContainsKey;
         if (has(V.Damage)) return c.Var(V.Damage) + extra + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
         if (has(V.Block) && c.Var(V.Block) > 0) return "盾" + (c.Var(V.Block) + extra) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
+        if (has(V.Hits) && extra == 0 && c.Spec.Kind == SpecKind.Attack) return $"一撃×{c.Var(V.Hits)}";
         if (has(V.Force)) return "剛勁" + c.Var(V.Force);
         if (c.Spec.Kind == SpecKind.Power) return "パワー";
         if (has(V.Energy)) return $"力+{c.Var(V.Energy)}";

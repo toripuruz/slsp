@@ -4,10 +4,10 @@ using TwinDragons.Simulator;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-// 最初に「型」と付けると、試作中の「型の版」で動かす。他の部品が読み込まれる前に決める
-if (args.FirstOrDefault() == "型")
+// 最初に「型」か「兄妹」と付けると、試作中の版で動かす。他の部品が読み込まれる前に決める
+if (args.FirstOrDefault() is "型" or "兄妹")
 {
-    CardSet.Current = CardSet.Kata;
+    CardSet.Current = CardSet.Named(args[0] + "の版");
     args = args[1..];
 }
 
@@ -29,7 +29,7 @@ switch (args.FirstOrDefault())
     case "train": Trainer.LoadOrTrain(again: true); break;
     default:
         Console.WriteLine("""
-            使い方(先頭に「型」を付けると、試作中の「型の版」になる。例: 型 runs):
+            使い方(先頭に「型」か「兄妹」を付けると、試作中の版になる。例: 兄妹 runs):
               balance [戦闘数]   3つの軸のデッキを比べる
               cards [デッキ数]   カードごとの強さと、AIが選ぶ割合を比べる
               runs [回数]        連戦を通しで遊ばせる
@@ -170,9 +170,10 @@ void ShowScale(int fights)
     var boss = Scenarios.Boss with { Hp = Scenarios.Boss.Hp * 3 / 2 };
     const int turns = 10;
     Console.WriteLine($"HPを1.5倍にしたボスとの戦闘で、ターンごとに与えたダメージの平均。初期デッキにその軸の8枚を足し、{fights}戦ずつ。最後のターンは含めない。");
-    Console.WriteLine("デッキ\t" + string.Join("\t", Enumerable.Range(1, turns).Select(t => $"{t}")) + "\t後半/前半");
+    Console.WriteLine("デッキ\t" + string.Join("\t", Enumerable.Range(1, turns).Select(t => $"{t}")) + "\t後半/前半" + (CardSet.Current.HasFront ? "\t妹で締めた割合" : ""));
     foreach (var (name, added) in decks)
     {
+        int ends = 0, sister = 0;
         var sums = new double[fights, turns];
         var reached = new int[fights];
         Parallel.For(0, fights, () => new Brain(net), (i, _, brain) =>
@@ -184,13 +185,15 @@ void ShowScale(int fights)
                 if (turn < turns) sums[i, turn] = hp - leaf.EnemyHp;
                 hp = leaf.EnemyHp;
                 reached[i] = Math.Min(turns, turn + 1);
+                Interlocked.Increment(ref ends);
+                if (leaf.Front == DragonType.Red) Interlocked.Increment(ref sister);
             });
             return brain;
         }, _ => { });
         double On(int turn) => Enumerable.Range(0, fights).Where(i => reached[i] > turn).Select(i => sums[i, turn]).DefaultIfEmpty(double.NaN).Average();
         var by = Enumerable.Range(0, turns).Select(On).ToArray();
         // 1ターン目は手札を整えるだけになりやすいので除く
-        Console.WriteLine($"{name}\t{string.Join("\t", by.Select(v => v.ToString("F1")))}\t{by[5..9].Average() / by[1..5].Average():F2}");
+        Console.WriteLine($"{name}\t{string.Join("\t", by.Select(v => v.ToString("F1")))}\t{by[5..9].Average() / by[1..5].Average():F2}{(CardSet.Current.HasFront ? $"\t{(double)sister / ends:P0}" : "")}");
     }
 }
 

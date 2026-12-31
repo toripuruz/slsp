@@ -27,7 +27,8 @@ public sealed class CrossTracker
 
     /// <summary>「型の版」だけで使う。最後に使った色を次のターンに残す。</summary>
     public bool KeepsColor { get; init; }
-    public DragonType? LastColor => _last;
+    /// <summary>「兄妹の版」では、最後に使った色が、前に立っている方を表す。</summary>
+    public DragonType? LastColor { get => _last; init => _last = value; }
 
     /// <summary>この戦闘で交差した回数。</summary>
     public int Total { get; private set; }

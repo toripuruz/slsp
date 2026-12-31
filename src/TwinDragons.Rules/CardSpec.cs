@@ -85,6 +85,10 @@ public static class V
     public const string Kinds = "Kinds";
     /// <summary>デッキの中身1つごとに増える量。</summary>
     public const string PerDeck = "PerDeck";
+    /// <summary>ここから3つは「兄妹の版」だけで使う。手札の他のカード1枚ごとに増える量、妹の一撃が増える量、次のターンに多く引く枚数。</summary>
+    public const string PerHand = "PerHand";
+    public const string Blow = "Blow";
+    public const string NextDraw = "NextDraw";
     public const string HpLoss = "HpLoss";
     /// <summary>付けるパワーの量。</summary>
     public const string Power = "Power";
@@ -94,7 +98,8 @@ public static class V
 /// <param name="MostKata">一番多い型のカードの枚数。型を引き継ぐカードは数えない。</param>
 /// <param name="Names">名前の違うカードの種類。</param>
 /// <param name="Pairs">赤龍と青龍のカードの、少ない方の枚数。</param>
-public readonly record struct DeckCounts(int MostKata, int Names, int Pairs);
+/// <param name="Reds">赤龍のカードの枚数。</param>
+public readonly record struct DeckCounts(int MostKata, int Names, int Pairs, int Reds);
 
 /// <summary>見るだけの戦闘状態。</summary>
 public interface ICardState
@@ -112,8 +117,14 @@ public interface ICardState
     int SameKataThisTurn => 0;
     /// <summary>「型の版」だけで使う。このターンに使った型の種類。今使っているカードの型も数える。</summary>
     int KataKindsThisTurn => 0;
-    /// <summary>「型の版」だけで使う。</summary>
+    /// <summary>「型の版」と「兄妹の版」だけで使う。</summary>
     DeckCounts Deck => default;
+    /// <summary>「兄妹の版」だけで使う。このカードで前に立つ方が入れ替わるか。</summary>
+    bool SwitchesFront => false;
+    /// <summary>「兄妹の版」だけで使う。手札にある他のカードの枚数。</summary>
+    int OtherCardsInHand => 0;
+    /// <summary>「兄妹の版」だけで使う。付いているパワーの量。</summary>
+    int AmountOf(PowerSpec power) => 0;
 }
 
 /// <summary>カードとパワーのどちらからも呼べる操作。MODではゲーム本体、シミュレーターでは簡易戦闘が実行する。</summary>
@@ -126,6 +137,8 @@ public interface IEffects
     Task GainEnergy(int amount);
     Task GainPower(PowerSpec power, int amount);
     Task Draw(int amount);
+    /// <summary>「兄妹の版」だけで使う。次のターンの始めに、いつもより多く引く。</summary>
+    Task DrawNextTurn(int amount) => throw new NotSupportedException();
 }
 
 /// <summary>カードの効果から呼べる操作。</summary>

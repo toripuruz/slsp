@@ -13,5 +13,6 @@
     <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/cards.json" LogicalName="cards.json"/>
     <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/powers.json" LogicalName="powers.json"/>
     <EmbeddedResource Include="kata.json" LogicalName="kata.json"/>
+    <EmbeddedResource Include="duo.json" LogicalName="duo.json"/>
   </ItemGroup>
 </Project>
