@@ -83,10 +83,18 @@ public static class V
     public const string PerSame = "PerSame";
     public const string PerTurnCross = "PerTurnCross";
     public const string Kinds = "Kinds";
+    /// <summary>デッキの中身1つごとに増える量。</summary>
+    public const string PerDeck = "PerDeck";
     public const string HpLoss = "HpLoss";
     /// <summary>付けるパワーの量。</summary>
     public const string Power = "Power";
 }
+
+/// <summary>「型の版」だけで使う。戦闘を始めた時のデッキの中身を数えたもの。戦闘中は変わらない。</summary>
+/// <param name="MostKata">一番多い型のカードの枚数。型を引き継ぐカードは数えない。</param>
+/// <param name="Names">名前の違うカードの種類。</param>
+/// <param name="Pairs">赤龍と青龍のカードの、少ない方の枚数。</param>
+public readonly record struct DeckCounts(int MostKata, int Names, int Pairs);
 
 /// <summary>見るだけの戦闘状態。</summary>
 public interface ICardState
@@ -104,6 +112,8 @@ public interface ICardState
     int SameKataThisTurn => 0;
     /// <summary>「型の版」だけで使う。このターンに使った型の種類。今使っているカードの型も数える。</summary>
     int KataKindsThisTurn => 0;
+    /// <summary>「型の版」だけで使う。</summary>
+    DeckCounts Deck => default;
 }
 
 /// <summary>カードとパワーのどちらからも呼べる操作。MODではゲーム本体、シミュレーターでは簡易戦闘が実行する。</summary>

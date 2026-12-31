@@ -58,9 +58,36 @@ public class KataTests
     [Fact]
     public void Commons_do_not_need_a_combo() => Assert.All(CardSet.Kata.Rewards.Where(c => c.Rarity == SpecRarity.Common), c =>
     {
-        Assert.NotNull(c.Kata);
-        Assert.True(c.Extra == null && c.IsPrimed == null, c.Name);
+        Assert.True(c.Kata != null || c.InheritsKata, c.Name);
+        Assert.True((c.Extra == null || c.Vars.ContainsKey(V.PerDeck)) && c.IsPrimed == null, c.Name);
     });
+
+    [Fact]
+    public void Deck_cards_grow_with_what_was_picked()
+    {
+        int Extra(CardSpec card, params CardSpec[] picked)
+        {
+            SimCard[] deck = [.. StartingDeck.Append(card).Concat(picked).Select(s => new SimCard(s))];
+            var b = CardSet.Kata.NewBattle(Dummy, deck, 74, 1);
+            return b.Extra(new(card));
+        }
+        // 最初のデッキの型は、先駆けの拳と後詰めの掌だけ。ストライクと防御は型を持たない
+        Assert.Equal(3 * 1, Extra(Signature));
+        Assert.Equal(3 * 3, Extra(Signature, DrivingPunch, CrushingFist, StepIn, AllOut));
+        Assert.Equal(2 * 5, Extra(HundredFlowers));
+        Assert.Equal(2 * 6, Extra(HundredFlowers, Parry, Parry));
+        Assert.Equal(2 * 1, Extra(PairedWings, DrivingPunch, StepIn));
+        Assert.Equal(2 * 3, Extra(PairedWings, DrivingPunch, StepIn, Parry, PalmStrike));
+    }
+
+    [Fact]
+    public void Deck_counts_do_not_change_during_a_battle()
+    {
+        var b = CardSet.Kata.NewBattle(Dummy, StartingDeck.Append(PairedWings).Select(s => new SimCard(s)), 74, 1);
+        var before = b.DeckCounts;
+        b.EndTurn();
+        Assert.Equal(before, b.Clone().DeckCounts);
+    }
 
     [Fact]
     public void AxeKick_and_PalmStrike_apply_their_debuffs()

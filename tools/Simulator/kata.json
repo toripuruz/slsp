@@ -74,5 +74,11 @@
   "TWINDRAGONSMOD-KATA_MASTERY_KICK_POWER.title": "脚の極み",
   "TWINDRAGONSMOD-KATA_MASTERY_KICK_POWER.smartDescription": "脚の型のアタックのダメージが{Amount}増える。",
   "TWINDRAGONSMOD-KATA_MASTERY_STEP_POWER.title": "歩の極み",
-  "TWINDRAGONSMOD-KATA_MASTERY_STEP_POWER.smartDescription": "歩の型のアタックのダメージが{Amount}増える。"
+  "TWINDRAGONSMOD-KATA_MASTERY_STEP_POWER.smartDescription": "歩の型のアタックのダメージが{Amount}増える。",
+  "TWINDRAGONSMOD-KATA_SIGNATURE.title": "十八番",
+  "TWINDRAGONSMOD-KATA_SIGNATURE.description": "直前の型を引き継ぐ。\n{Damage:diff()}ダメージを与える。\nデッキで一番多い型のカード1枚ごとに+{PerDeck:diff()}。",
+  "TWINDRAGONSMOD-KATA_HUNDRED_FLOWERS.title": "百花繚乱",
+  "TWINDRAGONSMOD-KATA_HUNDRED_FLOWERS.description": "{Damage:diff()}ダメージを与える。\nデッキにある名前の違うカード1種類ごとに+{PerDeck:diff()}。",
+  "TWINDRAGONSMOD-KATA_PAIRED_WINGS.title": "比翼連理",
+  "TWINDRAGONSMOD-KATA_PAIRED_WINGS.description": "{Damage:diff()}ダメージを与える。\nデッキの赤龍と青龍のうち、少ない方のカード1枚ごとに+{PerDeck:diff()}。"
 }

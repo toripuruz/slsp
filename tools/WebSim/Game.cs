@@ -183,7 +183,7 @@ public sealed partial class Game
             },
             ["hand"] = Array(b.Hand.Select(c => Card(c, b))),
             ["deck"] = Array(_deck.Select(c => Card(c))),
-            ["rewards"] = Array(_rewards.Select(c => Card(c))),
+            ["rewards"] = Array(_rewards.Select(c => Card(c, deckExtra: DeckExtra(c)))),
             ["added"] = Names(_deck.Select(c => c.Spec), _set.StartingDeck),
             ["removed"] = Names(_set.StartingDeck, _deck.Select(c => c.Spec)),
             ["notes"] = Array(_notes.Select(n => (JsonNode)n)),
@@ -220,7 +220,11 @@ public sealed partial class Game
     /// <summary>その版の全カード。カード一覧に使う。</summary>
     public static string CardsJson(CardSet set) => Array(set.All.Select(s => Card(new SimCard(s)))).ToJsonString();
 
-    private static JsonNode Card(SimCard c, Battle? b = null) => new JsonObject
+    /// <summary>デッキの中身で伸びるカードを、今もらった場合に上乗せされる量。</summary>
+    private int DeckExtra(SimCard c) => !c.Spec.Vars.ContainsKey(V.PerDeck) ? 0
+        : _set.NewBattle(Scenarios.Mob, [.. _deck, c], _hp, 0).Extra(c);
+
+    private static JsonNode Card(SimCard c, Battle? b = null, int deckExtra = 0) => new JsonObject
     {
         ["name"] = CardText.Name(c),
         ["type"] = c.Spec.Type.ToString().ToLowerInvariant(),
@@ -233,6 +237,7 @@ public sealed partial class Game
         ["blueCost"] = c.Spec.BlueCost,
         ["text"] = CardText.Description(c)
             + (b?.Extra(c) is > 0 and var extra ? $"（今+{extra}）" : "")
+            + (deckExtra > 0 ? $"（今のデッキなら+{deckExtra}）" : "")
             + (b != null && c.Spec.Extra == null && c.Spec.Vars.ContainsKey(V.PerCross) ? $"（今+{c.Var(V.PerCross) * b.Cross.Total}）" : "")
             + (b != null && c.Spec.Vars.ContainsKey(V.PerPurple) ? $"（今+{c.Var(V.PerPurple) * b.Cross.Purples}）" : ""),
         ["tags"] = (c.Spec.Kind == SpecKind.Power ? " ・ パワー" : "") + (c.Spec.Retain ? " ・ 保留" : "") + (c.Spec.Exhaust ? " ・ 廃棄" : ""),

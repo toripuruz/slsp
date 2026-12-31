@@ -50,6 +50,12 @@ public sealed class Battle
     /// <summary>構え。最後に使った型と色が、次のターンに残る。</summary>
     public bool KeepsStance { get; }
     public Kata? LastKata;
+    public DeckCounts DeckCounts { get; }
+
+    private static DeckCounts Count(IReadOnlyList<SimCard> deck) => new(
+        deck.Where(c => c.Spec.Kata != null).GroupBy(c => c.Spec.Kata).Select(g => g.Count()).DefaultIfEmpty().Max(),
+        deck.Select(c => c.Spec).Distinct(ReferenceEqualityComparer.Instance).Count(),
+        Math.Min(deck.Count(c => c.Spec.Type == DragonType.Red), deck.Count(c => c.Spec.Type == DragonType.Blue)));
     public int RepeatCount, KindTotal;
     public int HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent;
     private SimRandom _rng;
@@ -65,7 +71,9 @@ public sealed class Battle
         Cross = new() { KeepsColor = keepsStance };
         if (relic != null) Powers.Add(relic);
         _rng = new SimRandom((ulong)seed);
-        Draw = _rng.Shuffled(deck);
+        SimCard[] cards = [.. deck];
+        if (keepsStance) DeckCounts = Count(cards);
+        Draw = _rng.Shuffled(cards);
         StartTurn();
     }
 
@@ -75,6 +83,7 @@ public sealed class Battle
             (b.Enemy, b.EnemyHp, b.Hp, b.Block, b.Energy, b.Red, b.Blue, b.Turn);
         (WastedKi, HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent) = (b.WastedKi, b.HakkeiCount, b.CrossTotal, b.HitTotal, b.KiGained, b.KiSpent);
         (AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
+        DeckCounts = b.DeckCounts;
         (KataUsed, LastKata, KeepsStance, RepeatCount, KindTotal) = (b.KataUsed, b.LastKata, b.KeepsStance, b.RepeatCount, b.KindTotal);
         (EnemyVulnerable, EnemyWeak) = (b.EnemyVulnerable, b.EnemyWeak);
         Powers = [.. b.Powers];
@@ -287,6 +296,7 @@ public sealed class Battle
         public int CrossingsThisCombat => B.Cross.Total;
         public int OtherPurplesThisCombat => B.Cross.Purples;
         public int OtherAttacksThisTurn => B.AttacksThisTurn;
+        public DeckCounts Deck => B.DeckCounts;
         public int SameKataThisTurn => B.KataOf(card) is { } kata ? B.KataCount(kata) : 0;
         public int KataKindsThisTurn => B.KataKinds + (SameKataThisTurn == 0 && B.KataOf(card) != null ? 1 : 0);
 

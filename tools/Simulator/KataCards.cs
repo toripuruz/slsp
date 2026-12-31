@@ -49,7 +49,7 @@ public static class KataCards
         })
     { Kata = Palm };
 
-    // コモンは、どれも単体で使える。条件で強くなるカードはアンコモン以上に置く。
+    // コモンは、どれも単体で使える(デッキの中身で伸びるものは含む)。使う順番などの条件で強くなるカードはアンコモン以上に置く。
 
     // ---- 赤龍: 同じ型を重ねる ----
 
@@ -71,6 +71,10 @@ public static class KataCards
             await c.ApplyVulnerable(c[V.Vulnerable]);
         })
     { Kata = Kick, TargetsAll = true };
+
+    /// <summary>十八番。1つの型に寄せて集めるほど強い。</summary>
+    public static readonly CardSpec Signature = Hit("KataSignature", Red, null, Common, 2, new(11, 14),
+        (V.PerDeck, new(3, 4)), s => s[V.PerDeck] * s.Deck.MostKata);
 
     // 直前の型を引き継ぐカードは、特定の技に見えない名前にする。
     // 構えがあれば1回は重なるので、2回以上重ねた時に強くなるようにしてある。
@@ -121,6 +125,10 @@ public static class KataCards
     /// <summary>受け流し</summary>
     public static readonly CardSpec Parry = Guard("KataParry", Blue, Common, 1, new(8, 11));
 
+    /// <summary>百花繚乱。違うカードを集めるほど強い。</summary>
+    public static readonly CardSpec HundredFlowers = Hit("KataHundredFlowers", Blue, Palm, Common, 2, new(4, 8),
+        (V.PerDeck, 2), s => s[V.PerDeck] * s.Deck.Names);
+
     /// <summary>連環掌</summary>
     public static readonly CardSpec LinkedPalms = Hit("KataLinkedPalms", Blue, Palm, Uncommon, 1, new(6, 7),
         (V.PerKind, new(3, 4)), PerKind, Varied);
@@ -163,6 +171,10 @@ public static class KataCards
             await c.Attack(c[V.Damage]);
         })
     { Kata = Step };
+
+    /// <summary>比翼連理。赤龍と青龍を同じくらい集めるほど強い。</summary>
+    public static readonly CardSpec PairedWings = Hit("KataPairedWings", Purple, Kick, Common, 1, new(6, 7),
+        (V.PerDeck, new(2, 3)), s => s[V.PerDeck] * s.Deck.Pairs);
 
     /// <summary>紅蒼脚</summary>
     public static readonly CardSpec CrimsonAzureKick = new("KataCrimsonAzureKick", Purple, Attack, Uncommon, 1,
@@ -217,9 +229,9 @@ public static class KataCards
     public static readonly IReadOnlyList<CardSpec> All =
     [
         Strike, Defend, Vanguard, Rearguard,
-        DrivingPunch, StepIn, CrushingFist, AxeKick, AllOut, Undaunted, SingleMind,
-        PalmStrike, WhirlKick, Parry, LinkedPalms, CircleStep, Demonstration, SecretArt, EndlessForms,
-        TwinDragonPalm, BackToBack, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance, Ascension,
+        DrivingPunch, StepIn, CrushingFist, AxeKick, Signature, AllOut, Undaunted, SingleMind,
+        PalmStrike, WhirlKick, Parry, HundredFlowers, LinkedPalms, CircleStep, Demonstration, SecretArt, EndlessForms,
+        TwinDragonPalm, BackToBack, PairedWings, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance, Ascension,
         Roundhouse, LeapBack, SelfDefense, DeepBreath,
     ];
 
@@ -230,9 +242,9 @@ public static class KataCards
     public static readonly (string Name, CardSpec[] Added)[] Decks =
     [
         ("初期", []),
-        ("赤龍", [DrivingPunch, DrivingPunch, StepIn, CrushingFist, AxeKick, AllOut, Undaunted, SingleMind]),
-        ("青龍", [PalmStrike, WhirlKick, WhirlKick, Parry, LinkedPalms, CircleStep, EndlessForms, Demonstration]),
-        ("紫龍", [TwinDragonPalm, BackToBack, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance, DrivingPunch, PalmStrike]),
+        ("赤龍", [DrivingPunch, Signature, StepIn, CrushingFist, AxeKick, AllOut, Undaunted, SingleMind]),
+        ("青龍", [PalmStrike, WhirlKick, HundredFlowers, Parry, LinkedPalms, CircleStep, EndlessForms, Demonstration]),
+        ("紫龍", [TwinDragonPalm, PairedWings, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance, DrivingPunch, PalmStrike]),
     ];
 
     private static bool Varied(ICardState s) => s.KataKindsThisTurn >= 3;
