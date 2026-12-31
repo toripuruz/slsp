@@ -98,7 +98,7 @@ public sealed partial class Game
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
-        + (IsDuo ? $"入れ替わり{_battle.CrossTotal} 妹の一撃{Amount(DuoCards.SisterBlow)} 兄の読み{Amount(DuoCards.BrotherRead)}"
+        + (IsDuo ? $"交代{_battle.CrossTotal} 放った時のため平均{(double)_battle.ReleasedCharge / Math.Max(1, _battle.CrossTotal):F1} 妹の一撃{Amount(DuoCards.SisterBlow)} 兄の隙{Amount(DuoCards.BrotherRead)}"
             : IsKata ? $"交差{_battle.CrossTotal} 重ね{_battle.RepeatCount} 型の種類は平均{(double)(_battle.KindTotal + (_battle.Lost ? 0 : _battle.KataKinds)) / _battle.Turn:F1}" :
             $"当てた回数{_battle.HitTotal} 発勁{_battle.HakkeiCount} 交差{_battle.CrossTotal} 得た気{_battle.KiGained} 使った気{_battle.KiSpent}"));
 
@@ -149,10 +149,10 @@ public sealed partial class Game
             ["set"] = _set.Name,
             ["lastColor"] = IsKata ? b.Cross.LastColor?.ToString().ToLowerInvariant() : null,
             ["front"] = b.Front?.ToString().ToLowerInvariant(),
-            ["blow"] = Amount(DuoCards.SisterBlow),
-            ["read"] = Amount(DuoCards.BrotherRead),
+            ["charge"] = b.Charge,
+            ["blow"] = Amount(DuoCards.SisterBlow) * (1 + b.Charge),
+            ["opening"] = Amount(DuoCards.BrotherRead) * (1 + b.Charge),
             ["both"] = Amount(DuoCards.Unison.Power!) > 0,
-            ["extraDraw"] = b.ExtraDraw,
             ["mode"] = _mode,
             ["wares"] = StallsJson(),
             ["waresLeft"] = _waresLeft,
@@ -255,7 +255,7 @@ public sealed partial class Game
         ["upgraded"] = c.Upgraded,
         ["upgradedText"] = c.Upgraded ? null : CardText.Description(c with { Upgraded = true }),
         ["upgradedCost"] = (c with { Upgraded = true }).Cost,
-        ["summary"] = Summary(c, b?.Extra(c) ?? 0),
+        ["summary"] = Summary(c, (b?.Extra(c) ?? 0) + (duo && b != null && c.Spec.Kind == SpecKind.Attack ? b.AttackBonus(c) : 0)),
         ["canPlay"] = b?.CanPlay(c) ?? false,
         ["primed"] = b != null && b.IsPrimed(c),
     };
@@ -266,7 +266,6 @@ public sealed partial class Game
         var has = c.Spec.Vars.ContainsKey;
         if (has(V.Damage)) return c.Var(V.Damage) + extra + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
         if (has(V.Block) && c.Var(V.Block) > 0) return "盾" + (c.Var(V.Block) + extra) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
-        if (has(V.Hits) && extra == 0 && c.Spec.Kind == SpecKind.Attack) return $"一撃×{c.Var(V.Hits)}";
         if (has(V.Force)) return "剛勁" + c.Var(V.Force);
         if (c.Spec.Kind == SpecKind.Power) return "パワー";
         if (has(V.Energy)) return $"力+{c.Var(V.Energy)}";

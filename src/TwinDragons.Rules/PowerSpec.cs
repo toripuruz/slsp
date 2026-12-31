@@ -25,6 +25,8 @@ public sealed record PowerSpec(string Name)
     /// <summary>自分のアタックが1回当たるたび。</summary>
     public Func<IPowerContext, Task>? AfterHit { get; init; }
     public Func<IPowerContext, Task>? TurnEnd { get; init; }
+    /// <summary>「兄妹の版」だけで使う。交代した時、カードの効果より先に働く。Frontは下がる方、Chargeはそれまでのため。</summary>
+    public Func<IPowerContext, Task>? SwitchOut { get; init; }
 }
 
 public interface IPowerContext : IEffects
@@ -33,6 +35,7 @@ public interface IPowerContext : IEffects
     int KataKindsThisTurn => 0;
     /// <summary>「兄妹の版」だけで使う。前に立っている方。</summary>
     DragonType? Front => null;
+    int Charge => 0;
     bool Has(PowerSpec power) => false;
     int Amount { get; }
     /// <summary>このパワーだけの数え場所。戦闘が終わるまで残る。</summary>

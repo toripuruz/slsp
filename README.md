@@ -29,8 +29,8 @@ dotnet run -c Release --project tools/Simulator -- duel            # AIの強さ
 
 「自分で戦って学ぶ」「引きを何通りか想像して選ぶ」という考え方は、[AlphaDefect](https://arxiv.org/html/2611.31076v1) と [spire-mentor](https://github.com/tfriedel/spire-mentor) を参考にしました。コードは使っていません。
 
-もう1つの試作「兄妹の版」(使ったカードの持ち主が前に立ち、ターンの終わりに前にいる方がもう一度動く)は、先頭に `兄妹` を付けます。
-カードは `tools/Simulator/DuoCards.cs`、説明文は `tools/Simulator/duo.json` です。`scale` では、妹で締めたターンの割合も出ます。
+もう1つの試作「兄妹の版」(同じ方のカードを続けて使うとたまり、交代した時に下がる方が放つ)は、先頭に `兄妹` を付けます。
+カードは `tools/Simulator/DuoCards.cs`、説明文は `tools/Simulator/duo.json` です。`scale` では、1ターンの交代の回数と、放った時のためも出ます。
 
 試作中の「型の版」(最後の型と色が次のターンに残る。赤龍は同じ型を重ねる、青龍は型の種類、紫龍は交差)は、どのコマンドも先頭に `型` を付けると動きます(例: `-- 型 runs`)。
 カードは `tools/Simulator/KataCards.cs`、説明文は `tools/Simulator/kata.json` にあり、MODにはまだ入っていません。

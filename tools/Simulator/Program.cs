@@ -170,30 +170,32 @@ void ShowScale(int fights)
     var boss = Scenarios.Boss with { Hp = Scenarios.Boss.Hp * 3 / 2 };
     const int turns = 10;
     Console.WriteLine($"HPを1.5倍にしたボスとの戦闘で、ターンごとに与えたダメージの平均。初期デッキにその軸の8枚を足し、{fights}戦ずつ。最後のターンは含めない。");
-    Console.WriteLine("デッキ\t" + string.Join("\t", Enumerable.Range(1, turns).Select(t => $"{t}")) + "\t後半/前半" + (CardSet.Current.HasFront ? "\t妹で締めた割合" : ""));
+    Console.WriteLine("デッキ\t" + string.Join("\t", Enumerable.Range(1, turns).Select(t => $"{t}")) + "\t後半/前半" + (CardSet.Current.HasFront ? "\t1ターンの交代\t放った時のため" : ""));
     foreach (var (name, added) in decks)
     {
-        int ends = 0, sister = 0;
+        int ends = 0, switches = 0, charge = 0;
         var sums = new double[fights, turns];
         var reached = new int[fights];
         Parallel.For(0, fights, () => new Brain(net), (i, _, brain) =>
         {
             var hp = boss.Hp;
-            brain.Run(NewBattle(added, boss, i, false), i, leaf =>
+            var battle = NewBattle(added, boss, i, false);
+            brain.Run(battle, i, leaf =>
             {
                 var turn = leaf.Turn - 2; // 終えた後の局面なので、1つ先のターンになっている
                 if (turn < turns) sums[i, turn] = hp - leaf.EnemyHp;
                 hp = leaf.EnemyHp;
                 reached[i] = Math.Min(turns, turn + 1);
-                Interlocked.Increment(ref ends);
-                if (leaf.Front == DragonType.Red) Interlocked.Increment(ref sister);
             });
+            Interlocked.Add(ref ends, battle.Turn);
+            Interlocked.Add(ref switches, battle.CrossTotal);
+            Interlocked.Add(ref charge, battle.ReleasedCharge);
             return brain;
         }, _ => { });
         double On(int turn) => Enumerable.Range(0, fights).Where(i => reached[i] > turn).Select(i => sums[i, turn]).DefaultIfEmpty(double.NaN).Average();
         var by = Enumerable.Range(0, turns).Select(On).ToArray();
         // 1ターン目は手札を整えるだけになりやすいので除く
-        Console.WriteLine($"{name}\t{string.Join("\t", by.Select(v => v.ToString("F1")))}\t{by[5..9].Average() / by[1..5].Average():F2}{(CardSet.Current.HasFront ? $"\t{(double)sister / ends:P0}" : "")}");
+        Console.WriteLine($"{name}\t{string.Join("\t", by.Select(v => v.ToString("F1")))}\t{by[5..9].Average() / by[1..5].Average():F2}{(CardSet.Current.HasFront ? $"\t{(double)switches / ends:F1}\t{(double)charge / Math.Max(1, switches):F1}" : "")}");
     }
 }
 

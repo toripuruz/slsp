@@ -171,7 +171,7 @@ public sealed class Brain(ValueNet net)
         Add(b.EnemyVulnerable | b.EnemyWeak << 8 | b.CardsDrawnByEffects << 16);
         Add(b.KataUsed);
         Add((int?)b.LastKata ?? -1);
-        Add(b.ExtraDraw);
+        Add(b.Charge);
         Add(b.Cross.GetState());
         foreach (var p in b.Powers) Add(HashCode.Combine(p.Spec.Name, p.Amount, p.Counter));
         return h;

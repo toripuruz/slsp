@@ -80,7 +80,7 @@ public static class AutoPlayer
 
     private static string Key(Battle b) =>
         string.Join(',', b.Hand.Select(c => $"{c.Spec.Name}{c.Upgraded}{c.Growth}{c.Discount}").Order())
-        + $"|{b.Hp}|{b.AttacksThisTurn}|{b.KataUsed}|{b.LastKata}|{b.ExtraDraw}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.EnemyVulnerable}|{b.EnemyWeak}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{b.Cross.Total}|{LastColor(b)}";
+        + $"|{b.Hp}|{b.AttacksThisTurn}|{b.KataUsed}|{b.LastKata}|{b.Charge}|{b.CardsDrawnByEffects}|{string.Join(',', b.Powers.Select(p => $"{p.Spec.Name}{p.Amount}{p.Counter}"))}|{b.EnemyHp}|{b.EnemyVulnerable}|{b.EnemyWeak}|{b.Block}|{b.Energy}|{b.Red}|{b.Blue}|{b.Cross.CountOn(b.Turn)}|{b.Cross.Total}|{LastColor(b)}";
 
     // 交差は「次に何色を使うと成立するか」だけが先の結果に影響する
     private static bool LastColor(Battle b) => b.Cross.Clone().Record(b.Turn, DragonType.Red);
@@ -101,7 +101,7 @@ public static class AutoPlayer
         var turnsLeft = Math.Clamp(b.EnemyHp / 18.0, 0.5, 6);
         var powers = b.Powers.Sum(p => p.Amount * PowerValue(p.Spec)) * turnsLeft * taste.Power * taste.Damage;
         if (b.HasFront)
-            draws += b.ExtraDraw * 3 + (b.Front == DragonType.Blue ? 3 * AmountOf(b, DuoCards.BrotherRead) : taste.Damage * AmountOf(b, DuoCards.SisterBlow));
+            draws += AmountOf(b, DuoCards.Opening) + 0.7 * (1 + b.Charge) * (b.Front == DragonType.Blue ? 1.5 * AmountOf(b, DuoCards.BrotherRead) : AmountOf(b, DuoCards.SisterBlow));
         return -taste.Damage * b.EnemyHp + 1.2 * (b.Hp - lost) + 1.0 * (b.Red + b.Blue) + 1.1 * (AmountOf(b, Balance.CoiledForce) + stance) + held + draws + powers
             // 次のターン以降にも残る弱体と脱力
             + 6 * Math.Max(0, b.EnemyVulnerable - 1) + 4 * Math.Max(0, b.EnemyWeak - 1);
@@ -126,7 +126,8 @@ public static class AutoPlayer
         [Balance.CrimsonAzureFlow.Power!] = 4,
         [Balance.IronShirt.Power!] = 1,
         [Balance.AUn.Power!] = 6,
-        [DuoCards.BrotherRead] = 3,
+        [DuoCards.BrotherRead] = 1,
+        [DuoCards.Opening] = 0, // 1回だけなので、上で別に数える
         [DuoCards.Unison.Power!] = 5,
         [DuoCards.ThousandArts.Power!] = 4,
         [DuoCards.Resonance.Power!] = 2,

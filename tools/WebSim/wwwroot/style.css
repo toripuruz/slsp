@@ -92,7 +92,7 @@ textarea{width:100%;min-height:88px;font:inherit;padding:10px;border-radius:8px;
 #hand .kata.inherits{background:#fff;color:var(--c);border:2px dashed var(--c);line-height:1.3}
 #cross small{display:block;font-size:11px;line-height:1.4;border-radius:4px;padding:0 4px;margin-top:2px;background:#54405f}#cross .red{background:var(--red)}#cross .blue{background:var(--blue)}
 #front{flex:1}#front[hidden]{display:none}#front b{display:inline-block;border-radius:6px;padding:0 12px;font:400 20px/1.5 "Yuji Syuku","Hiragino Mincho ProN",serif;color:#fff}#front .red{background:var(--red)}#front .blue{background:var(--blue)}
-#front span{display:block;font-size:13px;line-height:1.35;font-weight:700;margin-top:2px}#front.swap b{animation:new .4s}
+#front span{display:block;font-size:13px;line-height:1.35;font-weight:700;margin-top:2px}#front.swap b{animation:new .4s}#front strong{margin-left:8px;font-size:17px}
 #redHero,#blueHero{transition:translate .25s,opacity .25s}
 [data-front=red] #redHero,[data-front=blue] #blueHero{translate:8px 0}
 [data-front=red] #blueHero,[data-front=blue] #redHero{translate:-6px 0;opacity:.5}

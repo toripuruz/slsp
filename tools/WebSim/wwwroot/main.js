@@ -74,14 +74,13 @@ function draw() {
   $('redPips').parentElement.hidden = !!(s.kata || s.front);
   $('front').hidden = !s.front;
   if (s.front) {
-    const acts = { red: `敵に${s.blow}ダメージ`, blue: `次のターン+${s.read}枚` };
-    $('front').innerHTML = `<b class="${s.front}">${s.front === 'red' ? '妹' : '兄'}が前</b><span>終わりに：${s.both ? `${acts.red}、${acts.blue}` : acts[s.front]}</span>`;
-    if (prev?.front && prev.front !== s.front) replay($('front'), 'swap');
+    const acts = { red: `敵に${s.blow}ダメージ`, blue: `1枚引き、隙+${s.opening}` };
+    $('front').innerHTML = `<b class="${s.front}">${s.front === 'red' ? '妹' : '兄'}が前</b><strong>ため${s.charge}</strong><span>交代すると：${s.both ? `${acts.red}、${acts.blue}` : acts[s.front]}</span>`;
   }
   $('us').dataset.front = s.front ?? '';
   $('kata').hidden = !s.kata;
   $('kata').innerHTML = (s.kata ?? []).map((k, i) => `<span class="${k.count ? 'on' : ''} ${k.stance ? 'stance' : ''} ${prev?.kata && k.count > prev.kata[i].count ? 'new' : ''}">${k.name}<b>${k.count > 1 ? `×${k.count}` : ''}</b></span>`).join('');
-  $('cross').innerHTML = `${s.front ? '入れ替わり' : '交差'}<b>${s.crossings}</b>${s.kata ? `<small class="${s.lastColor ?? ''}">${{ red: '前は赤', blue: '前は青' }[s.lastColor] ?? '前は無'}</small>` : ''}`;
+  $('cross').innerHTML = `${s.front ? '交代' : '交差'}<b>${s.crossings}</b>${s.kata ? `<small class="${s.lastColor ?? ''}">${{ red: '前は赤', blue: '前は青' }[s.lastColor] ?? '前は無'}</small>` : ''}`;
   $('hand').classList.toggle('many', s.hand.length > 7);
   $('hand').classList.toggle('mid', s.hand.length > 5 && s.hand.length < 8);
   $('hand').style.gridTemplateColumns = s.hand.length > 5 && s.hand.length < 8 ? `repeat(${s.hand.length},minmax(0,1fr))` : '';
@@ -140,6 +139,7 @@ function pop(text, cls, delay) {
 }
 
 function animate(name) {
+  if (prev?.front && prev.front !== state.front) replay($('front'), 'swap');
   if (name === 'play' && state.hits.length) {
     state.hits.forEach((h, i) => pop(h, h >= 12 ? 'heavy' : '', i * 90));
     const type = prev?.hand[log.acts.at(-1)[1]]?.type;
@@ -147,9 +147,8 @@ function animate(name) {
     if (type === 'blue' || type === 'purple') replay($('blueHero'), 'lunge');
   }
   if (name === 'end' && prev) {
-    if (state.hits.length && prev.front) { state.hits.forEach(h => pop(h, h >= 12 ? 'heavy' : '', 0)); replay($('redHero'), 'lunge'); }
     const lost = prev.hp - state.hp;
-    if (prev.enemy.hits && state.phase !== 'reward' && state.phase !== 'won') pop(lost > 0 ? `-${lost}` : '防いだ', 'hurt', 0);
+    if (prev.enemy.hits) pop(lost > 0 ? `-${lost}` : '防いだ', 'hurt', 0);
   }
 }
 
@@ -251,7 +250,7 @@ function showResult() {
   show(`<h1>${won ? (state.mode !== 'practice' ? `${MODES[state.mode]}を制した！` : '勝ち！') : '負け'}</h1>
     <ul id="notes">${state.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
     <label for="comment"><h2>感想</h2></label>
-    <textarea id="comment" placeholder="${log.set === '兄妹の版' ? 'どちらで締めるか迷った、最初に取りたいカードがあった、このカードが楽しい、など' : log.set === '型の版' ? '重ねやすい、型がそろわない、このカードが楽しい、など' : '気が余る、発勁が出しにくい、このカードが楽しい、など'}">${esc(comment)}</textarea>
+    <textarea id="comment" placeholder="${log.set === '兄妹の版' ? 'いつ交代するか迷った、最初に取りたいカードがあった、このカードが楽しい、など' : log.set === '型の版' ? '重ねやすい、型がそろわない、このカードが楽しい、など' : '気が余る、発勁が出しにくい、このカードが楽しい、など'}">${esc(comment)}</textarea>
     <button class="sub" data-copy>結果と感想をコピー</button><p id="copied" role="status">コピーした文をチャットに貼ると、調整に使います。</p>
     <button class="big" data-again>もう一度</button><button class="sub" data-menu>メニューへ</button>`, {
     '[data-copy]': async () => {
@@ -290,18 +289,19 @@ function showMenu() {
 const closeHelp = { '[data-x]': () => state ? hide() : showMenu() };
 
 const SETS = {
-  兄妹の版: '試作中の新しい版。使ったカードの持ち主が前に立ち、ターンの終わりに、前にいる方がもう一度動きます。',
+  兄妹の版: '試作中の新しい版。同じ方のカードを続けて使うと力がたまり、交代した時に放ちます。',
   型の版: '1つ前の試作。同じ型を重ねる赤龍、いろいろな型を使う青龍、赤と青を交互に使う紫龍。最後の型は次のターンに残ります。',
   気の版: '今のMODと同じ版。気を貯めて、重い一撃の赤龍、連撃の青龍、二つを合わせる紫龍で使います。',
 };
 
 const showDuoHelp = () => show(`<h1>遊び方（兄妹の版）</h1><ul>
   <li><b>エナジー</b>は毎ターン3。カードの左上の数だけ使います。</li>
-  <li><b>前に立つ</b>：赤いカードを使うと妹が、青いカードを使うと兄が前に出ます。紫のカードは二人の技で、使うと必ず入れ替わります。ストライク、防御、共通のカードでは変わりません。</li>
-  <li><b>ターンの終わり</b>に、前にいる方がもう一度動きます。妹なら<b>妹の一撃</b>で敵にダメージ、兄なら<b>兄の読み</b>で次のターンの手札が増えます。</li>
-  <li>戦闘は妹が前で始まります。前にいる方は、次のターンもそのままです。</li>
-  <li><b>赤龍</b>は妹の一撃を育てます。<b>青龍</b>は増えた手札を力に変えます。<b>紫龍</b>は入れ替わるほど強くなります。</li>
-  <li><b>入れ替わり</b>：前に立つ方が変わった回数です。前に出るのは効果より先なので、使うカード自身の入れ替わりも数えます。</li>
+  <li><b>前に立つ</b>：赤いカードを使うと妹が、青いカードを使うと兄が前に出ます。紫のカードは二人の技で、使うと必ず交代します。ストライク、防御、共通のカードでは変わりません。</li>
+  <li><b>ため</b>：前にいる方のカードを続けて使うと、1枚ごとに1つたまります。次のターンにも残ります。</li>
+  <li><b>交代</b>すると、下がる方がためを放ちます。妹は<b>妹の一撃</b>で敵にダメージ、兄はカードを1枚引いて<b>隙</b>を作ります。ため1つごとに、もう1回分強くなります。</li>
+  <li><b>隙</b>：次に使うアタックのダメージが、1発ごとに増えます。使うまで残ります。</li>
+  <li>放つのはカードの効果より先です。兄から妹に交代すると、そのカードのアタックから隙が乗ります。「交代する」と書かれたカードは、効果の後に交代します。</li>
+  <li><b>赤龍</b>はためた一撃を育てます。<b>青龍</b>は隙と連撃で攻めます。<b>紫龍</b>は交代するほど強くなります。戦闘は妹が前で始まります。</li>
   <li><b>金色の枠</b>：今使うと追加の効果が出るカード。手札の数字は、今使った時の値です。</li>
   <li><b>弱体</b>：受けるアタックのダメージが1.5倍になります。<b>脱力</b>：与えるアタックのダメージが0.75倍になります。</li>
   <li><b>盾</b>（ブロック）は敵の攻撃を防ぎ、次の自分のターンに消えます。</li>
