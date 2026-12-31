@@ -23,7 +23,7 @@ public static partial class Api
             hash = unchecked(hash * 31 + spec.Cost);
             foreach (var num in spec.Vars.Values) hash = unchecked((hash * 31 + num.Base) * 31 + num.Upgraded);
         }
-        return $"r4-{CardSet.Ki.All.Count}-{CardSet.Kata.All.Count}-{hash}"; // 連戦の流れを変えたら r の数字を上げる
+        return $"r5-{CardSet.Ki.All.Count}-{CardSet.Kata.All.Count}-{hash}"; // 連戦の流れを変えたら r の数字を上げる
     }
 
     [JSExport]
@@ -42,6 +42,10 @@ public static partial class Api
             case "end": _game.EndTurn(); break;
             case "undo": _game.Undo(); break;
             case "take": _game.TakeReward(index); break;
+            case "draft": _game.Draft(index); break;
+            case "ware": _game.TakeWare(index); break;
+            case "deck": _game.PickDeck(index); break;
+            case "leave": _game.LeaveShop(); break;
             case "rest": _game.Rest(); break;
             case "upgrade": _game.UpgradeCard(index); break;
         }

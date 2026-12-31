@@ -5,13 +5,14 @@ using TwinDragons.Simulator;
 namespace TwinDragons.Web;
 
 /// <summary>
-/// 1回の挑戦。連戦はカードを増やしながら5戦(戦闘の後は回復せず、休憩所で回復か強化を選ぶ)、練習は決まったデッキで1戦。
+/// 1回の挑戦。ブリッツは Blitz.cs。連戦はカードを増やしながら5戦(戦闘の後は回復せず、休憩所で回復か強化を選ぶ)、練習は決まったデッキで1戦。
 /// 同じ乱数の種と同じ操作からは必ず同じ結果になるので、画面側は操作だけを保存して続きから再開できる。
 /// </summary>
-public sealed class Game
+public sealed partial class Game
 {
     private readonly CardSet _set;
-    private readonly bool _isRun;
+    private readonly string _mode; // run, blitz, practice
+    private bool IsBlitz => _mode == "blitz";
     private readonly EnemyPlan[] _enemies;
     private readonly List<SimCard> _deck;
     private readonly SimRandom _rng;
@@ -20,19 +21,20 @@ public sealed class Game
     private Battle _battle;
     private int _fight;
     private int _hp = Balance.StartingHp;
-    private List<CardSpec> _rewards = [];
+    private List<SimCard> _rewards = [];
     private int _picksLeft;
-    private string _phase = "battle"; // battle, reward, rest, won, lost
+    private string _phase = "battle"; // battle, reward, rest, won, lost。ブリッツでは draft, shop, pickDeck も
 
     public Game(CardSet set, string deck, string enemy, int seed)
     {
         _set = set;
-        _isRun = deck == "";
+        _mode = deck switch { "" => "run", "blitz" => "blitz", _ => "practice" };
         _rng = new SimRandom((ulong)seed);
-        var added = _isRun ? [] : set.Decks.First(d => d.Name == deck).Added;
+        var added = _mode != "practice" ? [] : set.Decks.First(d => d.Name == deck).Added;
         _deck = [.. set.StartingDeck.Concat(added).Select(s => new SimCard(s))];
-        _enemies = _isRun ? Scenarios.Run : [Scenarios.Enemies.First(e => e.Name == enemy)];
+        _enemies = IsBlitz ? BlitzFights : _mode == "run" ? Scenarios.Run : [Scenarios.Enemies.First(e => e.Name == enemy)];
         _battle = NewBattle();
+        if (IsBlitz) StartDraft();
     }
 
     private bool IsKata => _set == CardSet.Kata;
@@ -82,13 +84,16 @@ public sealed class Game
             _phase = "won";
             return;
         }
-        _picksLeft = Runs.PicksPerWin;
+        _picksLeft = IsBlitz ? 1 : Runs.PicksPerWin;
         _phase = "reward";
         OfferCards();
     }
 
     private void OfferCards() =>
-        _rewards = [.. Runs.Offer(_set.Rewards, _rng.Next)];
+        _rewards = !IsBlitz ? [.. Runs.Offer(_set.Rewards, _rng.Next).Select(c => new SimCard(c))]
+            : _stalls.Count == 0 ? OfferOnly(_fight == 2 ? SpecRarity.Uncommon : SpecRarity.Common)
+            : _ware == Ware.RareCards ? OfferOnly(SpecRarity.Rare)
+            : [.. Runs.Offer(_set.Rewards, _rng.Next, rare: 10, uncommon: 50).Select(c => new SimCard(c, _ware == Ware.UpgradedCards))];
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
@@ -99,9 +104,11 @@ public sealed class Game
     public void TakeReward(int index)
     {
         if (_phase != "reward" || index >= _rewards.Count) return;
-        if (index >= 0) _deck.Add(new SimCard(_rewards[index]));
+        if (index >= 0) _deck.Add(_rewards[index]);
         if (--_picksLeft > 0) OfferCards();
-        else if (Runs.HasRestBefore(_fight + 1)) _phase = "rest";
+        else if (_stalls.Count > 0) AfterWare();
+        else if (IsBlitz && _fight == 1) OpenShop();
+        else if (IsBlitz ? _fight == 2 : Runs.HasRestBefore(_fight + 1)) _phase = "rest";
         else NextFight();
     }
 
@@ -137,7 +144,12 @@ public sealed class Game
             ["phase"] = _phase,
             ["set"] = _set.Name,
             ["lastColor"] = IsKata ? b.Cross.LastColor?.ToString().ToLowerInvariant() : null,
-            ["isRun"] = _isRun,
+            ["mode"] = _mode,
+            ["wares"] = StallsJson(),
+            ["waresLeft"] = _waresLeft,
+            ["wareName"] = Describe(_ware).Name,
+            ["wareText"] = Describe(_ware).Text,
+            ["wareUpgrades"] = _ware == Ware.Upgrade,
             ["kata"] = IsKata ? Array(Enum.GetValues<Kata>().Select(k => (JsonNode)new JsonObject { ["name"] = CardText.KataName(k), ["count"] = b.KataCount(k), ["stance"] = b.LastKata == k })) : null,
             ["picksLeft"] = _picksLeft,
             ["restHeal"] = Math.Min(Runs.RestHeal, Balance.StartingHp - _hp),
@@ -145,7 +157,7 @@ public sealed class Game
             ["fights"] = _enemies.Length,
             ["turn"] = b.Turn,
             ["maxHp"] = Balance.StartingHp,
-            ["hp"] = Math.Max(0, _phase is "reward" or "rest" ? _hp : b.Hp),
+            ["hp"] = Math.Max(0, _phase is not ("battle" or "won" or "lost") ? _hp : b.Hp),
             ["block"] = b.Block,
             ["energy"] = b.Energy,
             ["maxEnergy"] = Battle.EnergyPerTurn,
@@ -171,9 +183,19 @@ public sealed class Game
             },
             ["hand"] = Array(b.Hand.Select(c => Card(c, b))),
             ["deck"] = Array(_deck.Select(c => Card(c))),
-            ["rewards"] = Array(_rewards.Select(s => Card(new SimCard(s)))),
+            ["rewards"] = Array(_rewards.Select(c => Card(c))),
+            ["added"] = Names(_deck.Select(c => c.Spec), _set.StartingDeck),
+            ["removed"] = Names(_set.StartingDeck, _deck.Select(c => c.Spec)),
             ["notes"] = Array(_notes.Select(n => (JsonNode)n)),
         }.ToJsonString();
+    }
+
+    /// <summary>allのうち、exceptにない分のカード名。同じカードは枚数で数える。</summary>
+    private static JsonArray Names(IEnumerable<CardSpec> all, IEnumerable<CardSpec> except)
+    {
+        var rest = all.ToList();
+        foreach (var spec in except) rest.Remove(spec);
+        return Array(rest.Select(s => (JsonNode)CardText.Name(new SimCard(s))));
     }
 
     private static JsonArray Array(IEnumerable<JsonNode> items) => new([.. items]);

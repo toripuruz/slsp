@@ -15,13 +15,13 @@ public static class Runs
     public static bool HasRestBefore(int fight) => fight is 2 or 4;
 
     /// <summary>勝った時に並ぶカード。本編の通常の戦闘と同じ、コモン60%、アンコモン37%、レア3%の割合で選ぶ。</summary>
-    public static CardSpec[] Offer(CardSpec[] pool, Func<int, int> next)
+    public static CardSpec[] Offer(CardSpec[] pool, Func<int, int> next, int count = 3, int rare = 3, int uncommon = 37)
     {
         List<CardSpec> offered = [];
-        while (offered.Count < 3)
+        while (offered.Count < count)
         {
             var roll = next(100);
-            var rarity = roll < 3 ? SpecRarity.Rare : roll < 40 ? SpecRarity.Uncommon : SpecRarity.Common;
+            var rarity = roll < rare ? SpecRarity.Rare : roll < rare + uncommon ? SpecRarity.Uncommon : SpecRarity.Common;
             var left = pool.Where(c => c.Rarity == rarity && !offered.Contains(c)).ToArray();
             if (left.Length > 0) offered.Add(left[next(left.Length)]);
         }
