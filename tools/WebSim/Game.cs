@@ -217,6 +217,9 @@ public sealed partial class Game
         };
     }
 
+    /// <summary>その版の全カード。カード一覧に使う。</summary>
+    public static string CardsJson(CardSet set) => Array(set.All.Select(s => Card(new SimCard(s)))).ToJsonString();
+
     private static JsonNode Card(SimCard c, Battle? b = null) => new JsonObject
     {
         ["name"] = CardText.Name(c),
@@ -236,6 +239,7 @@ public sealed partial class Game
         ["rare"] = c.Spec.Rarity.ToString().ToLowerInvariant(),
         ["upgraded"] = c.Upgraded,
         ["upgradedText"] = c.Upgraded ? null : CardText.Description(c with { Upgraded = true }),
+        ["upgradedCost"] = (c with { Upgraded = true }).Cost,
         ["summary"] = Summary(c, b?.Extra(c) ?? 0),
         ["canPlay"] = b?.CanPlay(c) ?? false,
         ["primed"] = b != null && b.IsPrimed(c),

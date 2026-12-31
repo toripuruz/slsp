@@ -34,6 +34,9 @@ public static partial class Api
     }
 
     [JSExport]
+    internal static string Cards(string set) => Game.CardsJson(set == CardSet.Kata.Name ? CardSet.Kata : CardSet.Ki);
+
+    [JSExport]
     internal static string Act(string action, int index)
     {
         switch (action)

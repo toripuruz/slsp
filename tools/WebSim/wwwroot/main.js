@@ -157,6 +157,26 @@ function showReward() {
   });
 }
 
+const RARITY = { basic: '初期', common: 'コモン', uncommon: 'アンコモン', rare: 'レア' };
+let listed = 'red';
+
+function showCards() {
+  const all = JSON.parse(api.Cards(set));
+  const axes = { red: '赤龍', blue: '青龍', purple: '紫龍', neutral: '共通' };
+  const cards = all.filter(c => c.type === listed);
+  const up = c => (c.upgradedCost !== c.cost ? `コスト${c.upgradedCost}。` : '') + (c.upgradedText !== c.text ? c.upgradedText : '');
+  show(`<h1>カード一覧</h1><p>${set}の全${all.length}枚。${axes[listed]}は${cards.length}枚です。</p>
+    <div class="row">${Object.entries(axes).map(([k, v]) => `<button data-axis="${k}" aria-pressed="${k === listed}">${v}</button>`).join('')}</div>
+    ${Object.entries(RARITY).map(([r, name]) => {
+      const group = cards.filter(c => c.rare === r);
+      return group.length ? `<h2>${name}</h2><div class="list">${group.map(c => cardHtml(c, 'div', '', `${c.text}\n[gold]強化後[/gold]：${up(c).replace(/\n/g, ' ')}`)).join('')}</div>` : '';
+    }).join('')}
+    <button class="big" data-back>メニューに戻る</button>`, {
+    '[data-axis]': (_, el) => { listed = el.dataset.axis; showCards(); },
+    '[data-back]': () => showMenu(),
+  });
+}
+
 function showDraft() {
   show(`<h1>ブリッツ</h1><p>最初に${state.picksLeft === 3 ? '3枚' : `あと${state.picksLeft}枚`}選びます。この後は、雑魚2戦、商人、エリート、休憩所、ボスと続きます。</p>
     <div class="list">${state.rewards.map(c => cardHtml(c, 'button', 'data-d')).join('')}</div>
@@ -243,12 +263,14 @@ function showMenu() {
     ${going ? '<button class="big" data-go>続きから（${log.set}）</button>' : ''}
     <button class="${going ? 'sub' : 'big'}" data-blitz>ブリッツを始める（4戦、短め）</button>
     <button class="sub" data-run>連戦を始める（5戦、長め）</button>
+    <button class="sub" data-cards>カード一覧（${set}）</button>
     <h2>練習</h2>${row('deck', ['初期', '赤龍', '青龍', '紫龍'], '')}${row('enemy', ['雑魚', 'エリート', 'ボス'], 'three')}
     <button class="sub" data-train>この組み合わせで1戦</button>
     <p id="notes">敵の強さは本編の1層が目安で、固有の能力はありません。途中でやめても、続きから遊べます。</p>`, {
     '[data-go]': () => { hide(); draw(); },
     '[data-blitz]': () => start('blitz', ''),
     '[data-run]': () => start('', ''),
+    '[data-cards]': () => showCards(),
     '[data-train]': () => start(practice.deck, practice.enemy),
     '[data-set]': (_, el) => { set = el.dataset.set; store.save(); showMenu(); },
     '[data-pick]': (_, el) => { practice[el.dataset.pick] = el.dataset.v; store.save(); showMenu(); },
