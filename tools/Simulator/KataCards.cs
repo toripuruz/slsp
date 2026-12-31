@@ -83,9 +83,18 @@ public static class KataCards
     public static readonly CardSpec Undaunted = Guard("KataUndaunted", Red, Uncommon, 1, new(5, 7),
         (V.PerSame, new(3, 4)), PerSame, s => s.SameKataThisTurn >= 2) with { Kata = null, InheritsKata = true };
 
-    /// <summary>一意専心</summary>
-    public static readonly CardSpec SingleMind = PowerCard("KataSingleMind", Red, Fist, Uncommon, 1, new(4, 6),
-        new("KataSingleMindPower") { DamageBonus = (amount, card) => card.RepeatsKata ? amount : 0 });
+    /// <summary>極み。型ごとに別々に貯まる。一意専心で増え、戦闘が終わるまで残る。</summary>
+    public static readonly PowerSpec[] Mastery = [.. Enum.GetValues<Kata>().Select(kata => new PowerSpec($"KataMastery{kata}Power")
+    {
+        DamageBonus = (amount, card) => card.Kata == kata ? amount : 0,
+    })];
+
+    /// <summary>一意専心。同じ型にこだわるほど、その型が戦闘中ずっと重くなる。</summary>
+    public static readonly CardSpec SingleMind = PowerCard("KataSingleMind", Red, Fist, Uncommon, 1, new(2, 3),
+        new("KataSingleMindPower")
+        {
+            AfterCard = (p, card) => card is { RepeatsKata: true, Kata: { } kata } ? p.GainPower(Mastery[(int)kata], p.Amount) : Task.CompletedTask,
+        });
 
     // ---- 青龍: 型の種類を増やす ----
 
@@ -132,9 +141,13 @@ public static class KataCards
         c => c.Attack(c[V.Damage] + (Varied(c) ? c[V.Damage] : 0)))
     { Kata = Palm, IsPrimed = Varied, Extra = s => Varied(s) ? s[V.Damage] : 0 };
 
-    /// <summary>千変万化</summary>
+    /// <summary>千変万化。型を3種類以上使ったターンごとに、ダメージが育つ。</summary>
     public static readonly CardSpec EndlessForms = PowerCard("KataEndlessForms", Blue, Palm, Uncommon, 1, new(2, 3),
-        new("KataEndlessFormsPower") { AfterCard = (p, card) => card.NewKata ? p.DamageAllEnemies(p.Amount) : Task.CompletedTask });
+        new("KataEndlessFormsPower")
+        {
+            AfterCard = (p, card) => card.NewKata ? p.DamageAllEnemies(p.Amount) : Task.CompletedTask,
+            TurnEnd = p => p.KataKindsThisTurn >= 3 ? p.GainPower(EndlessForms!.Power!, 1) : Task.CompletedTask,
+        });
 
     // ---- 紫龍: 赤龍と青龍を交互に使う ----
 
@@ -169,9 +182,17 @@ public static class KataCards
     public static readonly CardSpec YinYangPalm = Hit("KataYinYangPalm", Purple, Palm, Uncommon, 1, new(7, 9),
         (V.PerCross, new(2, 3)), s => s[V.PerCross] * s.CrossingsThisCombat, s => s.CrossingsThisCombat > 0);
 
-    /// <summary>共鳴</summary>
-    public static readonly CardSpec Resonance = PowerCard("KataResonance", Purple, Palm, Uncommon, 1, new(3, 5),
-        new("KataResonancePower") { AfterCard = (p, card) => card.Crossed ? p.DamageAllEnemies(p.Amount) : Task.CompletedTask });
+    /// <summary>共鳴。交差するたびに、次の共鳴が大きくなる。</summary>
+    public static readonly CardSpec Resonance = PowerCard("KataResonance", Purple, Palm, Uncommon, 1, new(2, 4),
+        new("KataResonancePower")
+        {
+            AfterCard = async (p, card) =>
+            {
+                if (!card.Crossed) return;
+                await p.DamageAllEnemies(p.Amount);
+                await p.GainPower(Resonance!.Power!, 1);
+            },
+        });
 
     /// <summary>紫龍・天衝</summary>
     public static readonly CardSpec Ascension = Hit("KataAscension", Purple, Fist, Rare, 2, new(16, 20),

@@ -33,7 +33,7 @@ public sealed record CardSet(
     {
         Relic = new SimPower(KataCards.Pendant, KataCards.PendantBlock),
         KeepsStance = true,
-        OtherPowers = [KataCards.Pendant],
+        OtherPowers = [KataCards.Pendant, .. KataCards.Mastery],
     };
 
     /// <summary>コマンドラインのAIが使う版。AIの部品を使い始めた後は変えない。</summary>

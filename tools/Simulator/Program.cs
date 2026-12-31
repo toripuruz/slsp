@@ -24,6 +24,7 @@ switch (args.FirstOrDefault())
     case "runs": ShowRuns(Number(1, 3000)); break;
     case "lean": ShowLean(Number(1, 1500)); break;
     case "rust": ExportRust(args[1]); break;
+    case "scale": ShowScale(Number(1, 1500)); break;
     case "duel": ShowDuel(Number(1, 2000)); break;
     case "train": Trainer.LoadOrTrain(again: true); break;
     default:
@@ -33,6 +34,7 @@ switch (args.FirstOrDefault())
               cards [デッキ数]   カードごとの強さと、AIが選ぶ割合を比べる
               runs [回数]        連戦を通しで遊ばせる
               lean [戦闘数]      1つの軸に寄せるほど強くなるか確かめる
+              scale [戦闘数]     ターンが進むほどダメージが伸びるか確かめる
               duel [戦闘数]      AIの強さと速さを確かめる
               rust [出力先]      本家を模した環境(tools/FullRun)で使う数値の表を書き出す
               train              AIを育て直す(カードの効果の書き方だけを変えた時に使う)
@@ -158,6 +160,37 @@ void ShowLean(int fights)
             });
             return $"{100 * results.Average(r => Brain.Outcome(r.Won, r.HpLeft)):F1} ({results.Average(r => r.Won ? 1.0 : 0):P0})";
         })));
+    }
+}
+
+// 長い戦闘で、ターンごとに与えたダメージの平均。伸びるカードがあるデッキは右に行くほど大きくなる
+void ShowScale(int fights)
+{
+    var net = Trainer.LoadOrTrain();
+    var boss = Scenarios.Boss with { Hp = Scenarios.Boss.Hp * 3 / 2 };
+    const int turns = 10;
+    Console.WriteLine($"HPを1.5倍にしたボスとの戦闘で、ターンごとに与えたダメージの平均。初期デッキにその軸の8枚を足し、{fights}戦ずつ。最後のターンは含めない。");
+    Console.WriteLine("デッキ\t" + string.Join("\t", Enumerable.Range(1, turns).Select(t => $"{t}")) + "\t後半/前半");
+    foreach (var (name, added) in decks)
+    {
+        var sums = new double[fights, turns];
+        var reached = new int[fights];
+        Parallel.For(0, fights, () => new Brain(net), (i, _, brain) =>
+        {
+            var hp = boss.Hp;
+            brain.Run(NewBattle(added, boss, i, false), i, leaf =>
+            {
+                var turn = leaf.Turn - 2; // 終えた後の局面なので、1つ先のターンになっている
+                if (turn < turns) sums[i, turn] = hp - leaf.EnemyHp;
+                hp = leaf.EnemyHp;
+                reached[i] = Math.Min(turns, turn + 1);
+            });
+            return brain;
+        }, _ => { });
+        double On(int turn) => Enumerable.Range(0, fights).Where(i => reached[i] > turn).Select(i => sums[i, turn]).DefaultIfEmpty(double.NaN).Average();
+        var by = Enumerable.Range(0, turns).Select(On).ToArray();
+        // 1ターン目は手札を整えるだけになりやすいので除く
+        Console.WriteLine($"{name}\t{string.Join("\t", by.Select(v => v.ToString("F1")))}\t{by[5..9].Average() / by[1..5].Average():F2}");
     }
 }
 

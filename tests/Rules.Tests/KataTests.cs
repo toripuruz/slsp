@@ -34,7 +34,8 @@ public class KataTests
         Damage(8 + 6 + 12 + 8, Vanguard, Strike, AllOut);
         Assert.Equal(0, UseAll(Vanguard, Defend, Strike).CrossTotal);
     }
-    [Fact] public void SingleMind_adds_to_repeated_attacks_of_any_color() => Damage(6 + 7 + 7 + 4, SingleMind, Strike, PalmStrike, PalmStrike);
+    [Fact] public void SingleMind_grows_the_repeated_kata_only() => Damage(6 + 7 + 7 + (7 + 2) + 9, SingleMind, Strike, PalmStrike, PalmStrike, PalmStrike, DrivingPunch);
+    [Fact] public void SingleMind_also_counts_inherited_katas() => Damage(5 + 12 + 8 + (5 + 2), SingleMind, StepIn, AllOut, StepIn);
 
     [Fact] public void LinkedPalms_counts_its_own_kata() => Damage(6 + 3, LinkedPalms);
     [Fact] public void LinkedPalms_ignores_repeats() => Damage(8 + 8 + 6 + 6, Vanguard, Vanguard, LinkedPalms);
@@ -42,6 +43,16 @@ public class KataTests
     [Fact] public void Demonstration_draws_more_with_three_kinds() { Draws(1, Vanguard, Demonstration); Draws(2, Vanguard, StepIn, Demonstration); }
     [Fact] public void SecretArt_doubles_with_three_kinds() { Damage(8 + 18, Vanguard, SecretArt); Damage(8 + 5 + 36, Vanguard, StepIn, SecretArt); }
     [Fact] public void EndlessForms_answers_only_new_katas() => Damage(8 + 2 + 8 + 6 + 5 + 2, EndlessForms, Vanguard, Vanguard, Strike, StepIn);
+
+    [Fact]
+    public void EndlessForms_grows_after_a_turn_with_three_kinds()
+    {
+        var b = UseAll(EndlessForms, Vanguard, StepIn);
+        b.EndTurn();
+        Assert.Equal(3, b.Powers.Single().Amount);
+        b.EndTurn(); // 構えの1種類だけのターンでは増えない
+        Assert.Equal(3, b.Powers.Single().Amount);
+    }
 
     /// <summary>コモンは、最初に取っても無駄にならないように、1枚だけで使っても決まった効果が出る。</summary>
     [Fact]
@@ -75,9 +86,9 @@ public class KataTests
         Assert.Equal(1, UseAll(TwinDragonPalm, Vanguard).CrossTotal);
         Assert.Equal(1, UseAll(Vanguard, TwinDragonPalm, CircleStep).CrossTotal);
         Assert.Equal(2, UseAll(Vanguard, TwinDragonPalm, Vanguard).CrossTotal);
-        Damage(8 + 3, Resonance, TwinDragonPalm);
+        Damage(8 + 2, Resonance, TwinDragonPalm);
     }
-    [Fact] public void Resonance_answers_each_crossing() => Damage(8 + 3 + 8 + 3, Resonance, Vanguard, CircleStep, Vanguard);
+    [Fact] public void Resonance_grows_with_each_crossing() => Damage(8 + 2 + 8 + 3, Resonance, Vanguard, CircleStep, Vanguard);
     [Fact] public void CrimsonAzureKick_refunds_after_a_crossing() => Assert.Equal(99 - 3 + 1, UseAll(Vanguard, CircleStep, CrimsonAzureKick).Energy);
 
     [Theory]

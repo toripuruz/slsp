@@ -159,7 +159,7 @@ public sealed class Battle
         if (spec.Kind != SpecKind.Power && !spec.Exhaust) Discard.Add(card);
         if (Won) return;
 
-        var played = new PlayedCard(spec.Type, spec.Kind == SpecKind.Attack, spec.Cost, crossed) { RepeatsKata = repeats, NewKata = kata != null && !repeats };
+        var played = new PlayedCard(spec.Type, spec.Kind == SpecKind.Attack, spec.Cost, crossed) { RepeatsKata = repeats, NewKata = kata != null && !repeats, Kata = kata };
         foreach (var power in powersBefore)
             power.Spec.AfterCard?.Invoke(new PowerContext(this, power.Spec, power.Amount), played).GetAwaiter().GetResult();
     }
@@ -259,6 +259,7 @@ public sealed class Battle
     private sealed class PowerContext(Battle b, PowerSpec spec, int amount) : Effects(b), IPowerContext
     {
         public int Amount => amount;
+        public int KataKindsThisTurn => B.KataKinds;
         public int Counter
         {
             get => B.Powers.First(p => p.Spec == spec).Counter;
@@ -291,7 +292,7 @@ public sealed class Battle
 
         public Task Attack(int damage, int hits = 1)
         {
-            var played = new PlayedCard(card.Spec.Type, true, card.Spec.Cost, false) { RepeatsKata = SameKataThisTurn > 0 };
+            var played = new PlayedCard(card.Spec.Type, true, card.Spec.Cost, false) { RepeatsKata = SameKataThisTurn > 0, Kata = B.KataOf(card) };
             damage += B.Powers.Sum(p => p.Spec.DamageBonus?.Invoke(p.Amount, played) ?? 0);
             if (B.EnemyVulnerable > 0) damage = damage * 3 / 2;
             for (var i = 0; i < hits && !B.Won; i++)

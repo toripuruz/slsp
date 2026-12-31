@@ -9,6 +9,8 @@ public readonly record struct PlayedCard(DragonType Type, bool IsAttack, int Bas
     public bool RepeatsKata { get; init; }
     /// <summary>「型の版」だけで使う。このターンに初めての型だったか。型のないカードはどちらもfalse。</summary>
     public bool NewKata { get; init; }
+    /// <summary>「型の版」だけで使う。引き継いだ型も反映した、使った時の型。</summary>
+    public Kata? Kata { get; init; }
 }
 
 /// <summary>
@@ -27,6 +29,8 @@ public sealed record PowerSpec(string Name)
 
 public interface IPowerContext : IEffects
 {
+    /// <summary>「型の版」だけで使う。このターンに使った型の種類。</summary>
+    int KataKindsThisTurn => 0;
     int Amount { get; }
     /// <summary>このパワーだけの数え場所。戦闘が終わるまで残る。</summary>
     int Counter { get; set; }

@@ -211,7 +211,7 @@ public sealed partial class Game
         return new JsonObject
         {
             ["name"] = CardText.PowerName(p),
-            ["type"] = (card?.Type ?? (p.Spec == Balance.CoiledForce ? DragonType.Red : DragonType.Purple)).ToString().ToLowerInvariant(),
+            ["type"] = (card?.Type ?? (p.Spec == Balance.RisingViolet || p.Spec == KataCards.Pendant ? DragonType.Purple : DragonType.Red)).ToString().ToLowerInvariant(),
             ["amount"] = p.Amount,
             ["text"] = text,
         };
