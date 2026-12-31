@@ -56,6 +56,9 @@ public sealed class Battle
     public int Charge;
     /// <summary>放った時のためを足したもの。どれだけためてから交代したかの目安。</summary>
     public int ReleasedCharge;
+    /// <summary>引く札を隠している間に、ターンの始めのパワーで引いた枚数。</summary>
+    public int PendingDraws;
+    private int _energySpent;
     public Kata? LastKata;
     public DeckCounts DeckCounts { get; }
 
@@ -92,7 +95,7 @@ public sealed class Battle
             (b.Enemy, b.EnemyHp, b.Hp, b.Block, b.Energy, b.Red, b.Blue, b.Turn);
         (WastedKi, HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent) = (b.WastedKi, b.HakkeiCount, b.CrossTotal, b.HitTotal, b.KiGained, b.KiSpent);
         (AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
-        (DeckCounts, HasFront, Charge, ReleasedCharge) = (b.DeckCounts, b.HasFront, b.Charge, b.ReleasedCharge);
+        (DeckCounts, HasFront, Charge, ReleasedCharge, PendingDraws, _energySpent) = (b.DeckCounts, b.HasFront, b.Charge, b.ReleasedCharge, b.PendingDraws, b._energySpent);
         (KataUsed, LastKata, KeepsStance, RepeatCount, KindTotal) = (b.KataUsed, b.LastKata, b.KeepsStance, b.RepeatCount, b.KindTotal);
         (EnemyVulnerable, EnemyWeak) = (b.EnemyVulnerable, b.EnemyWeak);
         Powers = [.. b.Powers];
@@ -129,7 +132,20 @@ public sealed class Battle
     public int IncomingDamage => EnemyAttack.Damage * EnemyAttack.Hits;
 
     public bool CanPlay(SimCard card) =>
-        !Won && card.Cost <= Energy && card.Spec.RedCost <= Red && card.Spec.BlueCost <= Blue;
+        !Won && CostOf(card) <= Energy && card.Spec.RedCost <= Red && card.Spec.BlueCost <= Blue;
+
+    /// <summary>今使う時のコスト。</summary>
+    public int CostOf(SimCard card) => card.Spec.CostsAll ? Energy
+        : card.Spec.CheaperPerSwitch ? Math.Max(0, card.Cost - Cross.CountOn(Turn)) : card.Cost;
+
+    /// <summary>パワーで変わった分も含めた、カードの色。</summary>
+    public DragonType TypeOf(CardSpec spec)
+    {
+        if (!HasFront) return spec.Type;
+        foreach (var p in Powers)
+            if (p.Spec.Recolors?.Invoke(spec) is { } type) return type;
+        return spec.Type;
+    }
 
     /// <summary>発勁や交差の条件を満たしているか。</summary>
     public bool IsPrimed(SimCard card) => card.Spec.IsPrimed?.Invoke(new Context(this, card, WouldSwitch(card.Spec))) ?? false;
@@ -138,7 +154,7 @@ public sealed class Battle
     public int Extra(SimCard card) => card.Spec.Extra?.Invoke(new Context(this, card, WouldSwitch(card.Spec))) ?? 0;
 
     /// <summary>「兄妹の版」で、使うと先に交代するか。二人のカードは必ず交代する。</summary>
-    public bool WouldSwitch(CardSpec spec) => HasFront && spec.Type != DragonType.Neutral && spec.Type != Front;
+    public bool WouldSwitch(CardSpec spec) => HasFront && TypeOf(spec) is var type && type != DragonType.Neutral && type != Front;
 
     private bool RecordColor(CardSpec spec)
     {
@@ -158,7 +174,7 @@ public sealed class Battle
         foreach (var power in Powers.ToArray())
             power.Spec.SwitchOut?.Invoke(new PowerContext(this, power.Spec, power.Amount)).GetAwaiter().GetResult();
         ReleasedCharge += Charge;
-        Charge = 0;
+        Charge = Powers.Any(p => p.Spec.KeepsHalfCharge) ? Charge / 2 : 0;
         Cross.Force(Turn);
         CrossTotal++;
     }
@@ -169,7 +185,7 @@ public sealed class Battle
         var b = Clone();
         b.HidesDraws = true;
         if (WouldSwitch(card.Spec)) b.SwitchFront();
-        return b.Powers.Sum(p => p.Spec.DamageBonus?.Invoke(p.Amount, new PlayedCard(card.Spec.Type, true, card.Spec.Cost, false)) ?? 0);
+        return b.Powers.Sum(p => p.Spec.DamageBonus?.Invoke(p.Amount, new PlayedCard(TypeOf(card.Spec), true, card.Spec.Cost, false)) ?? 0);
     }
 
     public Kata? KataOf(SimCard card) => card.Spec.InheritsKata ? LastKata : card.Spec.Kata;
@@ -182,7 +198,8 @@ public sealed class Battle
         if (!CanPlay(card)) throw new InvalidOperationException($"{card.Spec.Name} は使えない");
         Hand.RemoveAt(handIndex);
         LastHits = [];
-        Energy -= card.Cost;
+        _energySpent = CostOf(card);
+        Energy -= _energySpent;
         Red -= card.Spec.RedCost;
         Blue -= card.Spec.BlueCost;
         KiSpent += card.Spec.RedCost + card.Spec.BlueCost;
@@ -190,10 +207,16 @@ public sealed class Battle
         var spec = card.Spec;
         var crossed = WouldSwitch(spec);
         if (crossed) SwitchFront();
-        else if (HasFront && spec.Type == Front) Charge++;
+        var charged = HasFront && !crossed && TypeOf(spec) == Front;
+        if (charged) Charge += 1 + Powers.Where(p => p.Spec.AddsCharge).Sum(p => p.Amount);
         var powersBefore = Powers.ToArray();
         // シミュレーターの操作はすべて即座に終わるので、待たずに結果が出る
         spec.Play(new Context(this, card, crossed, playing: true)).GetAwaiter().GetResult();
+        if (HasFront && powersBefore.FirstOrDefault(p => p.Spec.RepeatsNextCard) is { } repeat)
+        {
+            new PowerContext(this, repeat.Spec, repeat.Amount).Lose(1);
+            if (!Won) spec.Play(new Context(this, card, crossed, playing: true)).GetAwaiter().GetResult();
+        }
         if (!HasFront) crossed = RecordColor(spec);
         else if (spec.HandsOver) SwitchFront();
 
@@ -210,7 +233,8 @@ public sealed class Battle
         if (spec.Kind != SpecKind.Power && !spec.Exhaust) Discard.Add(card);
         if (Won) return;
 
-        var played = new PlayedCard(spec.Type, spec.Kind == SpecKind.Attack, spec.Cost, crossed) { RepeatsKata = repeats, NewKata = kata != null && !repeats, Kata = kata };
+        var played = new PlayedCard(TypeOf(spec), spec.Kind == SpecKind.Attack, spec.Cost, crossed)
+            { RepeatsKata = repeats, NewKata = kata != null && !repeats, Kata = kata, Charged = charged, KeepsOpening = spec.KeepsOpening };
         foreach (var power in powersBefore)
             power.Spec.AfterCard?.Invoke(new PowerContext(this, power.Spec, power.Amount), played).GetAwaiter().GetResult();
     }
@@ -247,11 +271,19 @@ public sealed class Battle
     private void StartTurn()
     {
         Turn++;
-        Block = 0;
+        if (Powers.FirstOrDefault(p => p.Spec.KeepsBlock) is { } still) new PowerContext(this, still.Spec, still.Amount).Lose(1);
+        else Block = 0;
         Energy = EnergyPerTurn;
         AttacksThisTurn = 0;
         KataUsed = KeepsStance && LastKata is { } kept ? 1 << 8 * (int)kept : 0;
         if (!HidesDraws) DrawCards(HandSize);
+        if (!HasFront) return;
+        // ターンの始めに引く分は、カードで引いた枚数に入れない
+        var drawn = CardsDrawnByEffects;
+        foreach (var power in Powers.ToArray())
+            if (!Won) power.Spec.TurnStart?.Invoke(new PowerContext(this, power.Spec, power.Amount)).GetAwaiter().GetResult();
+        PendingDraws = HidesDraws ? CardsDrawnByEffects - drawn : 0;
+        CardsDrawnByEffects = drawn;
     }
 
     private void DrawCards(int count)
@@ -315,6 +347,8 @@ public sealed class Battle
         public int KataKindsThisTurn => B.KataKinds;
         public DragonType? Front => B.Front;
         public int Charge => B.Charge;
+        public Task Switch() { B.SwitchFront(); return Task.CompletedTask; }
+        public Task ApplyVulnerable(int value) { B.EnemyVulnerable += value; return Task.CompletedTask; }
         public bool Has(PowerSpec power) => B.Powers.Any(p => p.Spec == power);
         public int Counter
         {
@@ -342,7 +376,36 @@ public sealed class Battle
         // 今のカードは、効果が終わるまで数に入らない。「兄妹の版」では先に前へ出るので、手札にあるうちから数に入れる
         public int CrossingsThisCombat => B.Cross.Total + (switches && !playing ? 1 : 0);
         public override int CrossingsThisTurn => B.Cross.CountOn(B.Turn) + (switches && !playing ? 1 : 0);
-        public int Charge => playing ? B.Charge : switches ? 0 : B.Charge + (B.HasFront && card.Spec.Type == B.Front ? 1 : 0);
+        public int Charge => playing ? B.Charge : switches ? 0 : B.Charge + (B.HasFront && B.TypeOf(card.Spec) == B.Front ? 1 : 0);
+        public int EnergySpent => playing ? B._energySpent : B.Energy;
+        public int OtherCardsInHand => B.Hand.Count - (playing ? 0 : 1);
+        public int OtherCardsInHandOf(DragonType type) => B.Hand.Count(c => B.TypeOf(c.Spec) == type) - (!playing && B.TypeOf(card.Spec) == type ? 1 : 0);
+        public bool EnemyWillAttack => B.IncomingDamage > 0;
+        public Task GainCharge(int amount) { B.Charge += amount; return Task.CompletedTask; }
+        public Task LoseCharge() { B.Charge = 0; return Task.CompletedTask; }
+        public Task AddToHand(CardSpec spec, int count)
+        {
+            for (var i = 0; i < count && B.Hand.Count < MaxHand; i++) B.Hand.Add(new(spec, card.Upgraded));
+            return Task.CompletedTask;
+        }
+        public Task UpgradeAll()
+        {
+            B.Hand = [.. B.Hand.Select(c => c with { Upgraded = true })];
+            B.Draw = [.. B.Draw.Select(c => c with { Upgraded = true })];
+            B.Discard = [.. B.Discard.Select(c => c with { Upgraded = true })];
+            return Task.CompletedTask;
+        }
+        public Task FetchFromDraw(DragonType type)
+        {
+            // どれが来るかは見るまで分からないので、並びを隠している間は枚数だけ数える
+            B.CardsDrawnByEffects++;
+            if (B.HidesDraws) return Task.CompletedTask;
+            var i = B.Draw.FindLastIndex(c => B.TypeOf(c.Spec) == type);
+            if (i < 0 || B.Hand.Count >= MaxHand) return Task.CompletedTask;
+            B.Hand.Add(B.Draw[i]);
+            B.Draw.RemoveAt(i);
+            return Task.CompletedTask;
+        }
         public int AmountOf(PowerSpec power) => B.Powers.FirstOrDefault(p => p.Spec == power)?.Amount ?? 0;
         public int OtherPurplesThisCombat => B.Cross.Purples;
         public int OtherAttacksThisTurn => B.AttacksThisTurn;
@@ -352,7 +415,7 @@ public sealed class Battle
 
         public Task Attack(int damage, int hits = 1)
         {
-            var played = new PlayedCard(card.Spec.Type, true, card.Spec.Cost, false) { RepeatsKata = SameKataThisTurn > 0, Kata = B.KataOf(card) };
+            var played = new PlayedCard(B.TypeOf(card.Spec), true, card.Spec.Cost, false) { RepeatsKata = SameKataThisTurn > 0, Kata = B.KataOf(card) };
             damage += B.Powers.Sum(p => p.Spec.DamageBonus?.Invoke(p.Amount, played) ?? 0);
             if (B.EnemyVulnerable > 0) damage = damage * 3 / 2;
             for (var i = 0; i < hits && !B.Won; i++)

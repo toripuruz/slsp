@@ -166,7 +166,7 @@ function showReward() {
   });
 }
 
-const RARITY = { basic: '初期', common: 'コモン', uncommon: 'アンコモン', rare: 'レア' };
+const RARITY = { basic: '初期', common: 'コモン', uncommon: 'アンコモン', rare: 'レア', ancient: 'エンシェント（報酬には出ない）', multi: '協力プレイ用（1人の時は出ない）', token: 'カードの効果で加わる' };
 let listed = 'red';
 
 function showCards() {
@@ -174,10 +174,10 @@ function showCards() {
   const axes = { red: '赤龍', blue: '青龍', purple: '紫龍', neutral: '共通' };
   const cards = all.filter(c => c.type === listed);
   const up = c => (c.upgradedCost !== c.cost ? `コスト${c.upgradedCost}。` : '') + (c.upgradedText !== c.text ? c.upgradedText : '');
-  show(`<h1>カード一覧</h1><p>${set}の全${all.length}枚。${axes[listed]}は${cards.length}枚です。</p>
+  show(`<h1>カード一覧</h1><p>${set}の全${all.filter(c => c.rare !== 'token').length}枚。${axes[listed]}は${cards.length}枚です。</p>
     <div class="row">${Object.entries(axes).map(([k, v]) => `<button data-axis="${k}" aria-pressed="${k === listed}">${v}</button>`).join('')}</div>
     ${Object.entries(RARITY).map(([r, name]) => {
-      const group = cards.filter(c => c.rare === r);
+      const group = cards.filter(c => (c.multi ? 'multi' : c.rare) === r);
       return group.length ? `<h2>${name}</h2><div class="list">${group.map(c => cardHtml(c, 'div', '', `${c.text}\n[gold]強化後[/gold]：${up(c).replace(/\n/g, ' ')}`)).join('')}</div>` : '';
     }).join('')}
     <button class="big" data-back>メニューに戻る</button>`, {
@@ -301,6 +301,7 @@ const showDuoHelp = () => show(`<h1>遊び方（兄妹の版）</h1><ul>
   <li><b>交代</b>すると、下がる方がためを放ちます。妹は<b>妹の一撃</b>で敵にダメージ、兄はカードを1枚引いて<b>隙</b>を作ります。ため1つごとに、もう1回分強くなります。</li>
   <li><b>隙</b>：次に使うアタックのダメージが、1発ごとに増えます。使うまで残ります。</li>
   <li>放つのはカードの効果より先です。兄から妹に交代すると、そのカードのアタックから隙が乗ります。「交代する」と書かれたカードは、効果の後に交代します。</li>
+  <li><b>筋力</b>：アタックのダメージが、1発ごとに増えます。戦闘が終わるまで残ります。<b>廃棄</b>：使うと、この戦闘ではもう出てきません。<b>保留</b>：ターンが終わっても手札に残ります。</li>
   <li><b>赤龍</b>はためた一撃を育てます。<b>青龍</b>は隙と連撃で攻めます。<b>紫龍</b>は交代するほど強くなります。戦闘は妹が前で始まります。</li>
   <li><b>金色の枠</b>：今使うと追加の効果が出るカード。手札の数字は、今使った時の値です。</li>
   <li><b>弱体</b>：受けるアタックのダメージが1.5倍になります。<b>脱力</b>：与えるアタックのダメージが0.75倍になります。</li>

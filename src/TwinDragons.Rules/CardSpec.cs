@@ -11,7 +11,8 @@ public readonly record struct Num(int Base, int Upgraded)
 public enum SpecKind { Attack, Skill, Power }
 /// <summary>「型の版」の4つの型: 拳、掌、脚、歩。</summary>
 public enum Kata { Fist, Palm, Kick, Step }
-public enum SpecRarity { Basic, Common, Uncommon, Rare }
+/// <summary>AncientとTokenは「兄妹の版」だけで使う。どちらも報酬には出ない。</summary>
+public enum SpecRarity { Basic, Common, Uncommon, Rare, Ancient, Token }
 
 /// <summary>
 /// カード1枚の定義。数値と効果をここに1度だけ書き、MODとシミュレーターの両方で同じものを使う。
@@ -48,6 +49,14 @@ public sealed record CardSpec(
     public bool AlwaysCrosses { get; init; }
     /// <summary>「兄妹の版」だけで使う。効果の後に、前に立つ方が交代する。</summary>
     public bool HandsOver { get; init; }
+    /// <summary>ここから4つは「兄妹の版」だけで使う。残りのエナジーをすべて払う(コストX)。</summary>
+    public bool CostsAll { get; init; }
+    /// <summary>このターンに交代した回数だけ、コストが下がる。</summary>
+    public bool CheaperPerSwitch { get; init; }
+    /// <summary>アタックでも隙を使い切らない。</summary>
+    public bool KeepsOpening { get; init; }
+    /// <summary>協力プレイの時だけ報酬に出る。</summary>
+    public bool MultiplayerOnly { get; init; }
     /// <summary>「型の版」と「兄妹の版」だけで使う。今使うと上乗せされる量。</summary>
     public Func<ICardState, int>? Extra { get; init; }
 }
@@ -89,6 +98,10 @@ public static class V
     public const string PerDeck = "PerDeck";
     /// <summary>ここから2つは「兄妹の版」だけで使う。ため1つごとに増える量と、妹の一撃が増える量。</summary>
     public const string PerCharge = "PerCharge";
+    /// <summary>「兄妹の版」だけで使う。手札のカード1枚ごとに増える量。</summary>
+    public const string PerHand = "PerHand";
+    /// <summary>「兄妹の版」だけで使う。得るための数。</summary>
+    public const string Charge = "Charge";
     public const string Blow = "Blow";
     public const string HpLoss = "HpLoss";
     /// <summary>付けるパワーの量。</summary>
@@ -122,6 +135,11 @@ public interface ICardState
     DeckCounts Deck => default;
     /// <summary>「兄妹の版」だけで使う。ための数。今のカードでたまる分も数える。</summary>
     int Charge => 0;
+    /// <summary>ここから4つも「兄妹の版」だけで使う。コストXで払ったエナジー、手札の他のカードの枚数、そのうちその色の枚数、敵がこのターン攻撃してくるか。</summary>
+    int EnergySpent => 0;
+    int OtherCardsInHand => 0;
+    int OtherCardsInHandOf(DragonType type) => 0;
+    bool EnemyWillAttack => false;
     /// <summary>「兄妹の版」だけで使う。付いているパワーの量。</summary>
     int AmountOf(PowerSpec power) => 0;
 }
@@ -151,6 +169,13 @@ public interface ICardContext : ICardState, IEffects
     Task ApplyWeak(int amount);
     /// <summary>「型の版」だけで使う。その名前のカードを1枚、山札から手札に加える。</summary>
     Task FetchFromDraw(string name) => throw new NotSupportedException();
+    /// <summary>ここから下は「兄妹の版」だけで使う。その色のカードを1枚、山札から手札に加える。</summary>
+    Task FetchFromDraw(DragonType type) => throw new NotSupportedException();
+    Task GainCharge(int amount) => throw new NotSupportedException();
+    Task LoseCharge() => throw new NotSupportedException();
+    Task AddToHand(CardSpec card, int count) => throw new NotSupportedException();
+    /// <summary>この戦闘の間、自分のカードをすべて強化する。</summary>
+    Task UpgradeAll() => throw new NotSupportedException();
 }
 
 public static class CardContextExtensions

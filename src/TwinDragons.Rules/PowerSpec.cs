@@ -11,6 +11,9 @@ public readonly record struct PlayedCard(DragonType Type, bool IsAttack, int Bas
     public bool NewKata { get; init; }
     /// <summary>「型の版」だけで使う。引き継いだ型も反映した、使った時の型。</summary>
     public Kata? Kata { get; init; }
+    /// <summary>ここから2つは「兄妹の版」だけで使う。このカードでためが増えたか。</summary>
+    public bool Charged { get; init; }
+    public bool KeepsOpening { get; init; }
 }
 
 /// <summary>
@@ -27,6 +30,18 @@ public sealed record PowerSpec(string Name)
     public Func<IPowerContext, Task>? TurnEnd { get; init; }
     /// <summary>「兄妹の版」だけで使う。交代した時、カードの効果より先に働く。Frontは下がる方、Chargeはそれまでのため。</summary>
     public Func<IPowerContext, Task>? SwitchOut { get; init; }
+    /// <summary>ここから下も「兄妹の版」だけで使う。手札を引いた後に働く。</summary>
+    public Func<IPowerContext, Task>? TurnStart { get; init; }
+    /// <summary>次のカードの効果を2回にする。使うたびに量が1減る。</summary>
+    public bool RepeatsNextCard { get; init; }
+    /// <summary>前にいる方のカードを使った時のためが、量の分だけ多く増える。</summary>
+    public bool AddsCharge { get; init; }
+    /// <summary>交代しても、ためが半分残る。</summary>
+    public bool KeepsHalfCharge { get; init; }
+    /// <summary>次のターンの始めにブロックが消えない。1回ごとに量が1減る。</summary>
+    public bool KeepsBlock { get; init; }
+    /// <summary>カードの色を変える。nullなら元のまま。</summary>
+    public Func<CardSpec, DragonType?>? Recolors { get; init; }
 }
 
 public interface IPowerContext : IEffects
@@ -37,6 +52,9 @@ public interface IPowerContext : IEffects
     DragonType? Front => null;
     int Charge => 0;
     bool Has(PowerSpec power) => false;
+    /// <summary>「兄妹の版」だけで使う。</summary>
+    Task Switch() => throw new NotSupportedException();
+    Task ApplyVulnerable(int amount) => throw new NotSupportedException();
     int Amount { get; }
     /// <summary>このパワーだけの数え場所。戦闘が終わるまで残る。</summary>
     int Counter { get; set; }

@@ -242,7 +242,7 @@ public sealed partial class Game
         ["kata"] = (b?.KataOf(c) ?? c.Spec.Kata) is { } k ? CardText.KataName(k) : c.Spec.InheritsKata ? "継" : null,
         ["inherits"] = c.Spec.InheritsKata,
         ["attack"] = c.Spec.Kind == SpecKind.Attack,
-        ["cost"] = c.Cost,
+        ["cost"] = c.Spec.CostsAll ? "X" : b?.CostOf(c) ?? c.Cost,
         ["redCost"] = c.Spec.RedCost,
         ["blueCost"] = c.Spec.BlueCost,
         ["text"] = CardText.Description(c)
@@ -250,23 +250,27 @@ public sealed partial class Game
             + (deckExtra > 0 ? $"（今のデッキなら+{deckExtra}）" : "")
             + (b != null && c.Spec.Extra == null && c.Spec.Vars.ContainsKey(V.PerCross) ? $"（今+{c.Var(V.PerCross) * b.Cross.Total}）" : "")
             + (b != null && c.Spec.Vars.ContainsKey(V.PerPurple) ? $"（今+{c.Var(V.PerPurple) * b.Cross.Purples}）" : ""),
-        ["tags"] = (c.Spec.Kind == SpecKind.Power ? " ・ パワー" : "") + (c.Spec.Retain ? " ・ 保留" : "") + (c.Spec.Exhaust ? " ・ 廃棄" : ""),
+        ["tags"] = (c.Spec.Kind == SpecKind.Power ? " ・ パワー" : "") + (c.Spec.Retain ? " ・ 保留" : "") + (c.Spec.Exhaust ? " ・ 廃棄" : "") + (c.Spec.MultiplayerOnly ? " ・ 協力プレイ用" : ""),
         ["rare"] = c.Spec.Rarity.ToString().ToLowerInvariant(),
+        ["multi"] = c.Spec.MultiplayerOnly,
         ["upgraded"] = c.Upgraded,
         ["upgradedText"] = c.Upgraded ? null : CardText.Description(c with { Upgraded = true }),
-        ["upgradedCost"] = (c with { Upgraded = true }).Cost,
-        ["summary"] = Summary(c, (b?.Extra(c) ?? 0) + (duo && b != null && c.Spec.Kind == SpecKind.Attack ? b.AttackBonus(c) : 0)),
+        ["upgradedCost"] = c.Spec.CostsAll ? "X" : (c with { Upgraded = true }).Cost,
+        ["summary"] = Summary(c, (b?.Extra(c) ?? 0) + (duo && b != null && c.Spec.Kind == SpecKind.Attack ? b.AttackBonus(c) : 0), duo),
         ["canPlay"] = b?.CanPlay(c) ?? false,
         ["primed"] = b != null && b.IsPrimed(c),
     };
 
     /// <summary>手札の小さな札に出す、一番大事な数字。</summary>
-    private static string Summary(SimCard c, int extra)
+    private static string Summary(SimCard c, int extra, bool duo)
     {
         var has = c.Spec.Vars.ContainsKey;
+        if (c.Spec.CostsAll) return $"{c.Var(V.Damage) + extra}×X";
         if (has(V.Damage)) return c.Var(V.Damage) + extra + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
         if (has(V.Block) && c.Var(V.Block) > 0) return "盾" + (c.Var(V.Block) + extra) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
-        if (has(V.Force)) return "剛勁" + c.Var(V.Force);
+        if (has(V.Force)) return (duo ? "隙" : "剛勁") + c.Var(V.Force);
+        if (duo && c.Spec.Kind == SpecKind.Attack) return extra.ToString();
+        if (has(V.Charge)) return "ため+" + c.Var(V.Charge);
         if (c.Spec.Kind == SpecKind.Power) return "パワー";
         if (has(V.Energy)) return $"力+{c.Var(V.Energy)}";
         if (has(V.Draw)) return $"{c.Var(V.Draw)}枚引く";

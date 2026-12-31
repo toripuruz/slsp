@@ -19,7 +19,7 @@ public sealed record CardSet(
     /// <summary>カードを使った時に直接付くパワー以外で、戦闘中に現れるもの。</summary>
     public PowerSpec[] OtherPowers { get; init; } = [];
 
-    public CardSpec[] Rewards => [.. All.Where(s => s.Rarity != SpecRarity.Basic)];
+    public CardSpec[] Rewards => [.. All.Where(s => s.Rarity is SpecRarity.Common or SpecRarity.Uncommon or SpecRarity.Rare && !s.MultiplayerOnly)];
     public PowerSpec[] Powers => [.. OtherPowers, .. All.Where(c => c.Power != null).Select(c => c.Power!)];
 
     public Battle NewBattle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int seed, bool hidesDraws = false) =>
@@ -43,7 +43,7 @@ public sealed record CardSet(
         Relic = [new SimPower(DuoCards.SisterBlow, DuoCards.StartBlow), new SimPower(DuoCards.BrotherRead, DuoCards.StartOpening)],
         KeepsStance = true,
         HasFront = true,
-        OtherPowers = [DuoCards.SisterBlow, DuoCards.BrotherRead, DuoCards.Opening],
+        OtherPowers = [DuoCards.SisterBlow, DuoCards.BrotherRead, DuoCards.Opening, DuoCards.Strength, DuoCards.NextEnergy, DuoCards.StillBlock, DuoCards.Encore],
     };
 
     public static readonly CardSet[] Every = [Duo, Kata, Ki];

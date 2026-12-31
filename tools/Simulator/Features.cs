@@ -106,7 +106,13 @@ public static class Features
         }
         Scalar(coming / 60f);
         Scalar(coming >= b.Hp ? 1 : 0);
-        for (var k = Kata.Fist; k <= Kata.Step; k++) Scalar(b.HasFront && k == Kata.Fist ? b.Charge / 4f : b.KeepsStance && b.LastKata == k ? 1 : 0); // 兄妹の版に型はないので、場所を借りる
+        for (var k = Kata.Fist; k <= Kata.Step; k++) Scalar(b.HasFront ? k switch
+            {
+                Kata.Fist => b.Charge / 4f,
+                Kata.Palm => (b.Energy - Battle.EnergyPerTurn) / 3f,
+                Kata.Kick => b.PendingDraws / 3f,
+                _ => b.Block / 20f,
+            } : b.KeepsStance && b.LastKata == k ? 1 : 0); // 兄妹の版に型はないので、場所を借りる
         Scalar(b.KeepsStance && b.Cross.LastColor == DragonType.Red ? 1 : 0);
         Scalar(b.KeepsStance && b.Cross.LastColor == DragonType.Blue ? 1 : 0);
         Scalar(1);

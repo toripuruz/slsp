@@ -26,6 +26,11 @@ public class DuoTests
     }
 
     private static void Damage(int expected, params CardSpec[] cards) => Assert.Equal(expected, 1000 - UseAll(cards).EnemyHp);
+    private static void Draws(int expected, Battle b)
+    {
+        b.Play(0);
+        Assert.Equal(expected, b.CardsDrawnByEffects);
+    }
     private static void Block(int expected, params CardSpec[] cards) => Assert.Equal(expected, UseAll(cards).Block);
 
     private static int Amount(Battle b, PowerSpec power) => b.Powers.FirstOrDefault(p => p.Spec == power)?.Amount ?? 0;
@@ -176,6 +181,171 @@ public class DuoTests
     [Fact] public void MindsEye_grows_the_opening() => Assert.Equal(StartOpening + 1, Amount(UseAll(MindsEye), BrotherRead));
 
     [Fact]
+    public void The_pool_is_as_big_as_a_base_characters()
+    {
+        int Of(SpecRarity r) => All.Count(c => c.Rarity == r && !c.MultiplayerOnly);
+        Assert.Equal((4, 20, 35, 25, 2, 5), (Of(SpecRarity.Basic), Of(SpecRarity.Common), Of(SpecRarity.Uncommon), Of(SpecRarity.Rare), Of(SpecRarity.Ancient), All.Count(c => c.MultiplayerOnly)));
+        Assert.Equal(80, CardSet.Duo.Rewards.Length);
+        Assert.Equal(CardSet.Duo.Powers.Length, CardSet.Duo.Powers.Distinct().Count());
+    }
+
+    private const int Blow = StartBlow, Gap = StartOpening;
+
+    [Fact] public void Flex_adds_charge_on_top_of_its_own() => Assert.Equal(2, UseAll(Flex).Charge);
+    [Fact] public void ExplosiveForce_spends_the_charge()
+    {
+        var b = UseAll(StepIn, ExplosiveForce);
+        Assert.Equal((1000 - 5 - 4 - 2 * 6, 0, DragonType.Red), (b.EnemyHp, b.Charge, b.Front));
+    }
+    [Fact] public void FierceTiger_answers_charge() => Damage(5 + 3 + 6, FierceTiger, StepIn, Strike);
+    [Fact] public void OnceMore_uses_the_blow_and_keeps_the_charge() => Assert.Equal((1000 - 5 - 3 * Blow, 2), (UseAll(StepIn, OnceMore).EnemyHp, UseAll(StepIn, OnceMore).Charge));
+    [Fact] public void Headlong_doubles_the_charge_from_cards() => Assert.Equal(1 + 2 + 2, UseAll(Headlong, StepIn, StepIn).Charge);
+    [Fact] public void SkyShaker_doubles_the_charge() => Assert.Equal(4, UseAll(StepIn, SkyShaker).Charge);
+    [Fact] public void AllHands_counts_other_red_cards_in_hand()
+    {
+        var b = Start(AllHands, StepIn, Parry, StepIn);
+        Assert.Equal(16, b.Extra(b.Hand[0]));
+        b.Play(0);
+        Assert.Equal(1000 - 10 - 16, b.EnemyHp);
+    }
+    [Fact]
+    public void FlameDance_spends_all_energy()
+    {
+        var b = Start(FlameDance);
+        b.Energy = 3;
+        b.Play(0);
+        Assert.Equal((1000 - 27, 0), (b.EnemyHp, b.Energy));
+    }
+    [Fact]
+    public void SoreLoser_and_CraneStance_look_at_the_front_at_the_start_of_the_turn()
+    {
+        var b = UseAll(SoreLoser);
+        b.EndTurn();
+        Assert.Equal(1, Amount(b, Strength));
+        b = CardSet.Duo.NewBattle(Dummy, Enumerable.Repeat(new SimCard(Strike), 20), 74, 1);
+        b.Hand[0] = new(CraneStance);
+        b.Play(0);
+        b.EndTurn();
+        Assert.Equal((6, 0), (b.Hand.Count, b.CardsDrawnByEffects));
+    }
+
+    [Fact] public void Feint_boosts_the_next_attack() => Damage(Blow + 3 * (4 + 4), Feint, LinkedPalms);
+    [Fact] public void Clarity_keeps_the_opening_until_the_turn_ends()
+    {
+        var b = UseAll(Clarity, Feint, PalmStrike, PalmStrike);
+        Assert.Equal(1000 - Blow - 2 * (7 + 4), b.EnemyHp);
+        b.EndTurn();
+        Assert.Equal(0, Amount(b, Opening));
+    }
+    [Fact] public void ShadowlessKick_keeps_the_opening() => Damage(Blow + 2 * (7 + 4) + 7 + 4, Feint, ShadowlessKick, PalmStrike);
+    [Fact] public void Neutralize_looks_at_the_enemy()
+    {
+        Assert.Equal(0, Amount(UseAll(Neutralize), Opening));
+        var b = CardSet.Duo.NewBattle(new("的", 1000, [(5, 1)]), [], 74, 1);
+        b.Hand = [new(Neutralize)];
+        b.Play(0);
+        Assert.Equal(3, Amount(b, Opening));
+    }
+    [Fact] public void FlowingWater_blocks_for_every_hit() => Block(3, FlowingWater, LinkedPalms);
+    [Fact] public void StrikeFirst_repeats_only_the_next_card() => Damage(Blow + 14 + 7, StrikeFirst, PalmStrike, PalmStrike);
+    [Fact] public void Clairvoyance_fills_the_hand() => Draws(7 - 2, Start(Clairvoyance, Strike, Strike));
+    [Fact] public void HiddenPoint_weakens_the_enemy_when_the_brother_steps_back() => Assert.Equal(1, UseAll(HiddenPoint, StepIn, Parry).EnemyVulnerable);
+    [Fact]
+    public void WaterMirror_keeps_block_for_one_turn()
+    {
+        var b = UseAll(WaterMirror);
+        b.EndTurn();
+        Assert.Equal(14, b.Block);
+        b.EndTurn();
+        Assert.Equal(0, b.Block);
+    }
+
+    [Fact] public void ThreeLegged_switches_twice() => Assert.Equal((DragonType.Red, 2, Gap), (UseAll(ThreeLegged).Front, UseAll(ThreeLegged).CrossTotal, Amount(UseAll(ThreeLegged), Opening)));
+    [Fact]
+    public void Melee_gets_cheaper_with_every_switch()
+    {
+        var b = Start(QuickChange, QuickChange, Melee);
+        Assert.Equal(4, b.CostOf(b.Hand[2]));
+        b.Play(0);
+        b.Play(0);
+        Assert.Equal(2, b.CostOf(b.Hand[0]));
+        b.Play(0);
+        Assert.Equal(99 - 2, b.Energy);
+    }
+    [Fact] public void Telepathy_pays_on_the_second_switch() => Assert.Equal(99 - 2 + 1, UseAll(Telepathy, QuickChange, QuickChange).Energy);
+    [Fact] public void CoverEachOther_blocks_on_switches() => Block(2 + 3, CoverEachOther, QuickChange);
+    [Fact] public void WildDance_gains_strength_on_switches() => Assert.Equal(2, Amount(UseAll(WildDance, QuickChange, QuickChange), Strength));
+    [Fact] public void Combination_adds_both() => Damage(Blow + 12 + 2 * (Blow + Gap), Combination);
+    [Fact] public void FacingMirrors_keeps_half_the_charge() => Assert.Equal(1, UseAll(FacingMirrors, Parry, Parry, Parry, StepIn).Charge);
+    [Fact]
+    public void Doubles_adds_cards_that_vanish()
+    {
+        var b = UseAll(Doubles);
+        Assert.Equal([ShadowFist, ShadowFist], b.Hand.Select(c => c.Spec));
+        b.Play(0);
+        Assert.Equal((2, 0), (b.CrossTotal, b.Discard.Concat(b.Draw).Count(c => c.Spec == ShadowFist)));
+    }
+    [Fact] public void DragonTruth_needs_three_switches()
+    {
+        Assert.Equal(99, UseAll(QuickChange, DragonTruth).Energy);
+        Assert.Equal(101, UseAll(QuickChange, QuickChange, DragonTruth).Energy);
+    }
+    [Fact]
+    public void Quarrel_switches_at_the_start_of_the_turn()
+    {
+        var b = UseAll(Quarrel);
+        b.EndTurn();
+        Assert.Equal((DragonType.Red, 1), (b.Front, b.Cross.CountOn(b.Turn)));
+    }
+
+    [Fact]
+    public void Composure_pays_once_next_turn()
+    {
+        var b = UseAll(Composure);
+        b.EndTurn();
+        Assert.Equal(4, b.Energy);
+        b.EndTurn();
+        Assert.Equal(3, b.Energy);
+    }
+    [Fact]
+    public void SiblingPractice_gives_strikes_and_defends_an_owner()
+    {
+        var b = UseAll(SiblingPractice, Strike, Strike);
+        Assert.Equal((DragonType.Red, 2), (b.Front, b.Charge));
+        b.Hand = [new(Defend)];
+        b.Play(0);
+        Assert.Equal((DragonType.Blue, 1000 - 12 - 3 * Blow), (b.Front, b.EnemyHp));
+    }
+    [Fact] public void Initiation_upgrades_everything() => Damage(9, Initiation, Strike);
+    [Fact]
+    public void Glance_fetches_one_of_each_color()
+    {
+        var b = CardSet.Duo.NewBattle(Dummy, [.. Enumerable.Repeat(new SimCard(Strike), 20), new(StepIn), new(Parry)], 74, 1);
+        b.Draw = [.. b.Draw.Concat(b.Hand)];
+        b.Hand = [new(Glance)];
+        b.Play(0);
+        Assert.Equal([StepIn, Parry], b.Hand.Select(c => c.Spec));
+    }
+
+    [Fact]
+    public void Every_card_can_be_played_in_any_front()
+    {
+        foreach (var spec in All)
+            foreach (var upgraded in new[] { false, true })
+                foreach (var first in new[] { StepIn, Parry })
+                {
+                    var b = CardSet.Duo.NewBattle(Dummy with { Attacks = [(5, 1)] }, CardSet.Duo.StartingDeck.Select(c => new SimCard(c)), 74, 1);
+                    b.Hand = [new(first), new(spec, upgraded), new(Strike)];
+                    b.Energy = 99;
+                    b.Play(0);
+                    b.Extra(b.Hand[0]);
+                    b.Play(0);
+                    b.EndTurn();
+                    Assert.False(b.Lost);
+                }
+    }
+
+    [Fact]
     public void Every_card_has_complete_text()
     {
         foreach (var spec in All)
@@ -185,6 +355,8 @@ public class DuoTests
                 Assert.DoesNotMatch(@"[{}]", text);
                 foreach (var num in spec.Vars.Values) Assert.Matches($@"(?<!\d){num.For(upgraded)}(?!\d)", text);
             }
-        Assert.All(CardSet.Duo.Powers.Where(p => p != Unison.Power), p => Assert.Contains("7", CardText.PowerDescription(new SimPower(p, 7))));
+        PowerSpec?[] fixedPowers = [Unison.Power, Clarity.Power, FacingMirrors.Power, Quarrel.Power, SiblingPractice.Power];
+        Assert.All(CardSet.Duo.Powers.Except(fixedPowers), p => Assert.Contains("7", CardText.PowerDescription(new SimPower(p!, 7))));
+        Assert.Equal(All.Count, All.Select(c => CardText.Name(new(c))).Distinct().Count());
     }
 }

@@ -28,7 +28,7 @@ public static class Trainer
     private static uint Fingerprint()
     {
         var hash = 17u;
-        var rules = CardSet.Current.HasFront ? 3 : 2; // 効果の書き方や、AIに見せる情報を変えたら上げる
+        var rules = CardSet.Current.HasFront ? 4 : 2; // 効果の書き方や、AIに見せる情報を変えたら上げる
         void Add(int v) => hash = unchecked((hash ^ (uint)v) * 16777619);
         Add(rules);
         foreach (var c in CardSet.Current.All)
