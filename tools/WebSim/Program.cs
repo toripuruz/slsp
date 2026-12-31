@@ -23,7 +23,7 @@ public static partial class Api
             hash = unchecked(hash * 31 + spec.Cost);
             foreach (var num in spec.Vars.Values) hash = unchecked((hash * 31 + num.Base) * 31 + num.Upgraded);
         }
-        return $"r3-{CardSet.Ki.All.Count}-{CardSet.Kata.All.Count}-{hash}"; // 連戦の流れを変えたら r の数字を上げる
+        return $"r4-{CardSet.Ki.All.Count}-{CardSet.Kata.All.Count}-{hash}"; // 連戦の流れを変えたら r の数字を上げる
     }
 
     [JSExport]

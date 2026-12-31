@@ -14,6 +14,20 @@ public static class Runs
     /// <summary>この番号の戦闘の前に休憩所がある。エリートとボスの直前。</summary>
     public static bool HasRestBefore(int fight) => fight is 2 or 4;
 
+    /// <summary>勝った時に並ぶカード。本編の通常の戦闘と同じ、コモン60%、アンコモン37%、レア3%の割合で選ぶ。</summary>
+    public static CardSpec[] Offer(CardSpec[] pool, Func<int, int> next)
+    {
+        List<CardSpec> offered = [];
+        while (offered.Count < 3)
+        {
+            var roll = next(100);
+            var rarity = roll < 3 ? SpecRarity.Rare : roll < 40 ? SpecRarity.Uncommon : SpecRarity.Common;
+            var left = pool.Where(c => c.Rarity == rarity && !offered.Contains(c)).ToArray();
+            if (left.Length > 0) offered.Add(left[next(left.Length)]);
+        }
+        return [.. offered];
+    }
+
     public sealed record Pick(CardSpec[] Offered, CardSpec? Taken);
     public sealed record Result(bool Won, int Fights, List<SimCard> Deck, List<Pick> Picks, List<int> HpAfter, int Rests, int Smiths);
 
@@ -49,7 +63,7 @@ public static class Runs
     {
         var most = PicksPerWin * Scenarios.Run.Length;
         return [.. Enumerable.Range(0, count).Select(_ => Enumerable.Range(0, most).Select(_ =>
-            Enumerable.Range(0, 3).Select(_ => Rewards[random.Next(Rewards.Length)]).MaxBy(c => usefulness[c])!).ToArray())];
+            Offer(Rewards, random.Next).MaxBy(c => usefulness[c])!).ToArray())];
     }
 
     private static Dictionary<CardSpec, double> Usefulness(Brain brain)
@@ -101,7 +115,7 @@ public static class Runs
 
             for (var n = 0; n < PicksPerWin; n++)
             {
-                var offered = rng.Shuffled(Rewards).Take(3).ToArray();
+                var offered = Offer(Rewards, rng.Next);
                 CardSpec? taken = null;
                 if (thoughtful)
                 {

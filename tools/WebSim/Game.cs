@@ -88,7 +88,7 @@ public sealed class Game
     }
 
     private void OfferCards() =>
-        _rewards = [.. _rng.Shuffled(_set.Rewards).Take(3)];
+        _rewards = [.. Runs.Offer(_set.Rewards, _rng.Next)];
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "

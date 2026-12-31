@@ -49,7 +49,9 @@ public static class KataCards
         })
     { Kata = Palm };
 
-    // ---- 赤龍: 同じ型を重ねる。軽いカードは型を決め、重いカードは直前の型を引き継ぐ ----
+    // コモンは、どれも単体で使える。条件で強くなるカードはアンコモン以上に置く。
+
+    // ---- 赤龍: 同じ型を重ねる ----
 
     /// <summary>突き込み</summary>
     public static readonly CardSpec DrivingPunch = Hit("KataDrivingPunch", Red, Fist, Common, 1, new(9, 12));
@@ -57,24 +59,29 @@ public static class KataCards
     /// <summary>踏み込み</summary>
     public static readonly CardSpec StepIn = Hit("KataStepIn", Red, Kick, Common, 0, new(5, 8));
 
-    /// <summary>崩拳。構えがあれば1回は重なるので、2回以上重ねた時に強くなるようにしてある。</summary>
-    public static readonly CardSpec CrushingFist = Hit("KataCrushingFist", Red, null, Common, 2, new(10, 13),
-        (V.PerSame, new(8, 10)), PerSame, s => s.SameKataThisTurn >= 2);
-
-    /// <summary>踏ん張り</summary>
-    public static readonly CardSpec DigIn = Guard("KataDigIn", Red, Common, 1, new(5, 7),
-        (V.PerSame, new(3, 4)), PerSame, s => s.SameKataThisTurn >= 2) with { Kata = null, InheritsKata = true };
+    /// <summary>崩拳</summary>
+    public static readonly CardSpec CrushingFist = Hit("KataCrushingFist", Red, Fist, Common, 2, new(19, 25));
 
     /// <summary>踵落とし</summary>
-    public static readonly CardSpec AxeKick = new("KataAxeKick", Red, Attack, Uncommon, 2,
-        new Vars { [V.Damage] = new(14, 19), [V.Vulnerable] = 1 },
+    public static readonly CardSpec AxeKick = new("KataAxeKick", Red, Attack, Common, 2,
+        new Vars { [V.Damage] = new(13, 17), [V.Vulnerable] = 1 },
         async c =>
         {
-            var stacks = c.SameKataThisTurn;
             await c.Attack(c[V.Damage]);
-            if (stacks > 0) await c.ApplyVulnerable(c[V.Vulnerable] * stacks);
+            await c.ApplyVulnerable(c[V.Vulnerable]);
         })
-    { InheritsKata = true, TargetsAll = true, IsPrimed = s => s.SameKataThisTurn >= 2 };
+    { Kata = Kick, TargetsAll = true };
+
+    // 直前の型を引き継ぐカードは、特定の技に見えない名前にする。
+    // 構えがあれば1回は重なるので、2回以上重ねた時に強くなるようにしてある。
+
+    /// <summary>渾身の一撃</summary>
+    public static readonly CardSpec AllOut = Hit("KataAllOut", Red, null, Uncommon, 2, new(12, 15),
+        (V.PerSame, new(8, 10)), PerSame, s => s.SameKataThisTurn >= 2);
+
+    /// <summary>へこたれない</summary>
+    public static readonly CardSpec Undaunted = Guard("KataUndaunted", Red, Uncommon, 1, new(5, 7),
+        (V.PerSame, new(3, 4)), PerSame, s => s.SameKataThisTurn >= 2) with { Kata = null, InheritsKata = true };
 
     /// <summary>一意専心</summary>
     public static readonly CardSpec SingleMind = PowerCard("KataSingleMind", Red, Fist, Uncommon, 1, new(4, 6),
@@ -83,21 +90,34 @@ public static class KataCards
     // ---- 青龍: 型の種類を増やす ----
 
     /// <summary>掌打</summary>
-    public static readonly CardSpec PalmStrike = Hit("KataPalmStrike", Blue, Palm, Common, 1, new(7, 8),
-        (V.PerKind, new(2, 3)), PerKind, Varied);
-
-    /// <summary>旋脚</summary>
-    public static readonly CardSpec WhirlKick = new("KataWhirlKick", Blue, Attack, Common, 1,
-        new Vars { [V.Damage] = new(8, 11), [V.Draw] = 1 },
+    public static readonly CardSpec PalmStrike = new("KataPalmStrike", Blue, Attack, Common, 1,
+        new Vars { [V.Damage] = new(7, 10), [V.Weak] = 1 },
         async c =>
         {
             await c.Attack(c[V.Damage]);
-            if (c.KataKindsThisTurn >= 2) await c.Draw(c[V.Draw]);
+            await c.ApplyWeak(c[V.Weak]);
         })
-    { Kata = Kick, IsPrimed = s => s.KataKindsThisTurn >= 2 };
+    { Kata = Palm };
+
+    /// <summary>旋脚</summary>
+    public static readonly CardSpec WhirlKick = new("KataWhirlKick", Blue, Attack, Common, 1,
+        new Vars { [V.Damage] = new(7, 10), [V.Draw] = 1 },
+        async c =>
+        {
+            await c.Attack(c[V.Damage]);
+            await c.Draw(c[V.Draw]);
+        })
+    { Kata = Kick };
+
+    /// <summary>受け流し</summary>
+    public static readonly CardSpec Parry = Guard("KataParry", Blue, Common, 1, new(8, 11));
+
+    /// <summary>連環掌</summary>
+    public static readonly CardSpec LinkedPalms = Hit("KataLinkedPalms", Blue, Palm, Uncommon, 1, new(6, 7),
+        (V.PerKind, new(3, 4)), PerKind, Varied);
 
     /// <summary>円の歩法</summary>
-    public static readonly CardSpec CircleStep = Guard("KataCircleStep", Blue, Common, 1, new(5, 6),
+    public static readonly CardSpec CircleStep = Guard("KataCircleStep", Blue, Uncommon, 1, new(5, 6),
         (V.PerKind, new(2, 3)), PerKind, Varied);
 
     /// <summary>演武</summary>
@@ -121,8 +141,18 @@ public static class KataCards
     /// <summary>双龍掌。赤龍と青龍のカードが足りない時でも、交差を起こせる。</summary>
     public static readonly CardSpec TwinDragonPalm = Hit("KataTwinDragonPalm", Purple, Palm, Common, 1, new(8, 11)) with { AlwaysCrosses = true };
 
+    /// <summary>背中合わせ</summary>
+    public static readonly CardSpec BackToBack = new("KataBackToBack", Purple, Attack, Common, 1,
+        new Vars { [V.Block] = new(6, 8), [V.Damage] = new(5, 7) },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.Attack(c[V.Damage]);
+        })
+    { Kata = Step };
+
     /// <summary>紅蒼脚</summary>
-    public static readonly CardSpec CrimsonAzureKick = new("KataCrimsonAzureKick", Purple, Attack, Common, 1,
+    public static readonly CardSpec CrimsonAzureKick = new("KataCrimsonAzureKick", Purple, Attack, Uncommon, 1,
         new Vars { [V.Damage] = new(8, 11), [V.Energy] = 1 },
         async c =>
         {
@@ -132,7 +162,7 @@ public static class KataCards
     { Kata = Kick, IsPrimed = Crossed };
 
     /// <summary>円環の歩み</summary>
-    public static readonly CardSpec CircleWalk = Guard("KataCircleWalk", Purple, Common, 1, new(6, 8),
+    public static readonly CardSpec CircleWalk = Guard("KataCircleWalk", Purple, Uncommon, 1, new(6, 8),
         (V.PerTurnCross, new(4, 5)), PerTurnCross, Crossed);
 
     /// <summary>陰陽掌。戦闘が長引くほど重くなる。</summary>
@@ -147,12 +177,29 @@ public static class KataCards
     public static readonly CardSpec Ascension = Hit("KataAscension", Purple, Fist, Rare, 2, new(16, 20),
         (V.PerTurnCross, new(12, 15)), PerTurnCross, Crossed);
 
+    // ---- 共通: どの軸でも同じように働く。型はあるが、色はない ----
+
+    /// <summary>回し蹴り</summary>
+    public static readonly CardSpec Roundhouse = Hit("KataRoundhouse", Neutral, Kick, Common, 1, new(8, 11)) with { TargetsAll = true };
+
+    /// <summary>飛び退き</summary>
+    public static readonly CardSpec LeapBack = Guard("KataLeapBack", Neutral, Common, 0, new(4, 7));
+
+    /// <summary>護身</summary>
+    public static readonly CardSpec SelfDefense = Guard("KataSelfDefense", Neutral, Common, 2, new(16, 21));
+
+    /// <summary>深呼吸</summary>
+    public static readonly CardSpec DeepBreath = new("KataDeepBreath", Neutral, Skill, Uncommon, 1,
+        new Vars { [V.Draw] = new(3, 4) }, c => c.Draw(c[V.Draw]))
+    { Kata = Step };
+
     public static readonly IReadOnlyList<CardSpec> All =
     [
         Strike, Defend, Vanguard, Rearguard,
-        DrivingPunch, StepIn, CrushingFist, DigIn, AxeKick, SingleMind,
-        PalmStrike, WhirlKick, CircleStep, Demonstration, SecretArt, EndlessForms,
-        TwinDragonPalm, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance, Ascension,
+        DrivingPunch, StepIn, CrushingFist, AxeKick, AllOut, Undaunted, SingleMind,
+        PalmStrike, WhirlKick, Parry, LinkedPalms, CircleStep, Demonstration, SecretArt, EndlessForms,
+        TwinDragonPalm, BackToBack, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance, Ascension,
+        Roundhouse, LeapBack, SelfDefense, DeepBreath,
     ];
 
     public static readonly IReadOnlyList<CardSpec> StartingDeck =
@@ -162,9 +209,9 @@ public static class KataCards
     public static readonly (string Name, CardSpec[] Added)[] Decks =
     [
         ("初期", []),
-        ("赤龍", [DrivingPunch, DrivingPunch, StepIn, StepIn, CrushingFist, AxeKick, SingleMind, DigIn]),
-        ("青龍", [PalmStrike, PalmStrike, WhirlKick, WhirlKick, CircleStep, EndlessForms, Demonstration, SecretArt]),
-        ("紫龍", [TwinDragonPalm, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance, Ascension, StepIn, PalmStrike]),
+        ("赤龍", [DrivingPunch, DrivingPunch, StepIn, CrushingFist, AxeKick, AllOut, Undaunted, SingleMind]),
+        ("青龍", [PalmStrike, WhirlKick, WhirlKick, Parry, LinkedPalms, CircleStep, EndlessForms, Demonstration]),
+        ("紫龍", [TwinDragonPalm, BackToBack, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance, DrivingPunch, PalmStrike]),
     ];
 
     private static bool Varied(ICardState s) => s.KataKindsThisTurn >= 3;
