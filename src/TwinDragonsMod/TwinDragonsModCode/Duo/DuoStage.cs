@@ -3,7 +3,7 @@ using Godot;
 namespace TwinDragonsMod.TwinDragonsModCode.Duo;
 
 /// <summary>
-/// 戦闘画面に立つ兄妹を動かす。構え、打つ(Strike)、スキル(Skill)の絵を、位置、傾き、伸び縮みで動かす。
+/// 戦闘画面に立つ兄妹を動かす。構え、打つ(Strike)、スキル(Skill)、打たれる(Hurt)の絵を、位置、傾き、伸び縮みで動かす。
 /// 髪と布の揺れと呼吸は、scenes/combat.tres のシェーダーがいつも動かしている。
 /// Godotだけに頼り、ゲーム本体を使わないので、tools/CombatPreview でも同じものが動く。
 /// </summary>
@@ -153,8 +153,15 @@ public sealed class DuoStage
     private void Hurt()
     {
         if (_down) return;
-        InFront.Flash(Colors.White, 0.75f, 0.2);
-        InFront.Act(new(0.05, new() { X = -30, Skew = -0.16f, Gust = 22 }), new(0.08, new() { X = -24, Skew = -0.1f, Gust = 10 }),
+        InFront.Flash(Colors.White, 0.75f, 0.14);
+        if (InFront == _sister)
+            // 派手に弾かれ、のけぞったまま一瞬止まり、踏みとどまって戻る
+            _sister.Act(new(0.04, new() { X = -34, Skew = -0.06f, Gust = 20 }, Tween.TransitionType.Expo) { Look = Look.Hurt },
+                new(0.18, new() { X = -44, Gust = -3, Lift = 5 }) { Look = Look.Hurt },
+                new(0.06, new() { X = -26, Skew = -0.06f, Stretch = -0.05f, Gust = -10 }),
+                new(0.17, default));
+        else
+            InFront.Act(new(0.05, new() { X = -30, Skew = -0.16f, Gust = 22 }), new(0.08, new() { X = -24, Skew = -0.1f, Gust = 10 }),
             new(0.24, default));
         Behind.Act(new(0.07, new() { X = -8, Skew = -0.04f, Gust = 8 }), new(0.24, default));
     }
@@ -264,7 +271,7 @@ public sealed class DuoStage
         };
     }
 
-    private enum Look { Stance, Strike, Skill }
+    private enum Look { Stance, Strike, Skill, Hurt }
 
     private readonly record struct Key(double Time, Pose Pose,
         Tween.TransitionType Trans = Tween.TransitionType.Sine, Tween.EaseType Ease = Tween.EaseType.Out)
@@ -286,7 +293,8 @@ public sealed class DuoStage
         public Node2D Slot => slot;
         // Look の順
         private readonly Sprite2D?[] _arts =
-            [slot.GetNode<Sprite2D>("Pose/Art"), slot.GetNodeOrNull<Sprite2D>("Pose/Strike"), slot.GetNodeOrNull<Sprite2D>("Pose/Skill")];
+            [slot.GetNode<Sprite2D>("Pose/Art"), slot.GetNodeOrNull<Sprite2D>("Pose/Strike"), slot.GetNodeOrNull<Sprite2D>("Pose/Skill"),
+             slot.GetNodeOrNull<Sprite2D>("Pose/Hurt")];
 
         public Look Look { get; private set; }
         /// <summary>今の動きで見せている、またはこれから見せる絵。見せ終わっていれば構え。</summary>
