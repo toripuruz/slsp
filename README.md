@@ -52,7 +52,7 @@ dotnet msbuild tests/GameTests/GameTests.csproj -restore -t:RunSts2Tests
 
 コンソール(`~` キー)でカードや戦闘を直接呼び出せるので、最初から遊び直す必要はありません。`help` で一覧、`help card` で使い方が出ます。
 
-本編ではまだ一度も動かしていません。
+本体0.115.0で、起動して戦闘が動くことを確かめました(2027-01-02)。カード1枚ずつの確認はまだです。
 
 ## ビルド
 
