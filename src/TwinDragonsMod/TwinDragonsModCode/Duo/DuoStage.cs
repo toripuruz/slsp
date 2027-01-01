@@ -161,8 +161,11 @@ public sealed class DuoStage
                 new(0.06, new() { X = -26, Skew = -0.06f, Stretch = -0.05f, Gust = -10 }),
                 new(0.17, default));
         else
-            InFront.Act(new(0.05, new() { X = -30, Skew = -0.16f, Gust = 22 }), new(0.08, new() { X = -24, Skew = -0.1f, Gust = 10 }),
-            new(0.24, default));
+            // 腹に受けて押し込まれ、こらえて静かに構え直す
+            _brother.Act(new(0.04, new() { X = -24, Gust = 16 }, Tween.TransitionType.Expo) { Look = Look.Hurt },
+                new(0.2, new() { X = -40, Stretch = -0.02f, Gust = -2 }) { Look = Look.Hurt },
+                new(0.06, new() { X = -22, Stretch = -0.03f, Gust = -6 }),
+                new(0.18, default));
         Behind.Act(new(0.07, new() { X = -8, Skew = -0.04f, Gust = 8 }), new(0.24, default));
     }
 
@@ -174,12 +177,12 @@ public sealed class DuoStage
         Fall(InFront, 0);
         Fall(Behind, 0.22);
 
-        // 倒れた絵がまだ無いので、のけぞって沈み、影になる。負けた後の画面にも映るので、消しはしない
+        // 倒れた絵がまだ無いので、打たれた絵のまま沈み、影になる。負けた後の画面にも映るので、消しはしない
         static void Fall(Actor who, double delay) => who.Act(
             new(0.01 + delay, who.Now),
-            new(0.1, new() { X = -34, Skew = -0.17f, Gust = 24 }, Tween.TransitionType.Expo),
-            new(0.22, new() { X = -40, Skew = -0.1f, Stretch = -0.03f, Fade = 0.15f }),
-            new(0.5, new() { X = -48, Y = 6, Skew = -0.22f, Stretch = -0.2f, Gust = -12, Fade = 1 }, Tween.TransitionType.Sine, Tween.EaseType.In));
+            new(0.1, new() { X = -34, Gust = 20 }, Tween.TransitionType.Expo) { Look = Look.Hurt },
+            new(0.22, new() { X = -44, Stretch = -0.03f, Fade = 0.15f }) { Look = Look.Hurt },
+            new(0.5, new() { X = -50, Y = 6, Skew = -0.08f, Stretch = -0.2f, Gust = -8, Fade = 1 }, Tween.TransitionType.Sine, Tween.EaseType.In) { Look = Look.Hurt });
     }
 
     private void Revive()
