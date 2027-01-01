@@ -1,6 +1,6 @@
 """戦闘中の立ち絵(透明な背景のPNG)から、ゲームに入れる大きさの絵と、揺れる場所を示すマスクを作る。
 
-python tools/Art/make_combat_art.py 出力先 brother=兄.png sister=妹.png sister_strike=妹の突き.png brother_strike=兄の蹴り.png sister_skill=妹の震脚.png brother_skill=兄の円.png sister_hurt=妹の被弾.png
+python tools/Art/make_combat_art.py 出力先 brother=兄.png sister=妹.png sister_strike=妹の突き.png brother_strike=兄の蹴り.png sister_skill=妹の震脚.png brother_skill=兄の円.png sister_hurt=妹の被弾.png brother_hurt=兄の被弾.png
 渡した絵だけを作り直す。
 
 マスク: 赤 = 髪、緑 = 布、青 = 呼吸で上下する上半身。濃いほど大きく動く。
@@ -73,7 +73,16 @@ SISTER_HURT = dict(guide=1171, height=568, breath=(620, 330), still=[], parts=[
     (CLOTH, [(633, 605), (743, 580), (903, 490), (978, 600), (793, 680), (718, 702), (663, 650)], (593, 580), 440),
     (CLOTH, [(493, 810), (643, 770), (813, 905), (773, 940), (563, 1020)], (513, 580), 520),
 ])
-ARTS = dict(brother=BROTHER, brother_strike=BROTHER_STRIKE, brother_skill=BROTHER_SKILL, sister=SISTER, sister_strike=SISTER_STRIKE, sister_skill=SISTER_SKILL, sister_hurt=SISTER_HURT)
+BROTHER_HURT = dict(guide=1188, height=552, breath=(600, 330), still=[], parts=[
+    (HAIR, [(615, 245), (615, 295), (525, 280), (480, 180), (525, 60), (665, 25), (845, 45), (965, -10), (1030, 80), (955, 100), (805, 110), (665, 85), (565, 100), (550, 170), (585, 235)], (615, 270), 430),
+    (HAIR, [(760, 170), (840, 170), (845, 260), (810, 270), (785, 200)], (815, 260), 95),
+    (CLOTH, [(565, 650), (725, 670), (825, 630), (890, 650), (875, 725), (805, 680), (665, 715), (575, 685)], (525, 640), 360),
+    (CLOTH, [(605, 740), (715, 770), (715, 800), (625, 845), (585, 800)], (505, 650), 260),
+    (CLOTH, [(685, 740), (945, 735), (990, 770), (965, 925), (825, 860), (765, 895), (665, 815)], (545, 670), 450),
+    (CLOTH, [(415, 900), (575, 870), (670, 1025), (460, 1135)], (405, 620), 520),
+    (CLOTH, [(255, 850), (395, 870), (425, 980), (295, 1025)], (255, 790), 300),
+])
+ARTS = dict(brother=BROTHER, brother_strike=BROTHER_STRIKE, brother_skill=BROTHER_SKILL, brother_hurt=BROTHER_HURT, sister=SISTER, sister_strike=SISTER_STRIKE, sister_skill=SISTER_SKILL, sister_hurt=SISTER_HURT)
 
 
 def mask_for(size, art):
