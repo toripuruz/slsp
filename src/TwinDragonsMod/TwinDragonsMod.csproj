@@ -12,6 +12,8 @@
         <NoWarn>$(NoWarn);MSB3270</NoWarn>
         <!-- ゲームが見つからない時は、シグネチャだけの参照アセンブリでビルドする(動作確認はできない) -->
         <HasGame Condition="Exists('$(Sts2DataDir)/sts2.dll')">true</HasGame>
+        <!-- 参照アセンブリは0.111が最新。0.115で変わった所だけ、この印で書き分ける。配るのは本体でビルドした方 -->
+        <DefineConstants Condition="'$(HasGame)' != 'true'">$(DefineConstants);STS2_0111</DefineConstants>
     </PropertyGroup>
 
     <ItemGroup Condition="'$(HasGame)' == 'true'">

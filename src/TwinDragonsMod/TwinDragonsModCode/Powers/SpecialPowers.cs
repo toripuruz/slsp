@@ -53,7 +53,12 @@ public sealed class DuoGutsPower() : DragonPower(DuoCards.Guts.Power!)
     }
 
     public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer,
-        CardModel? cardSource) => target == Owner ? Math.Min(amount, Math.Max(0, target.CurrentHp - 1)) : amount;
+#if STS2_0111
+        CardModel? cardSource)
+#else
+        CardModel? cardSource, DamagePreviewTiming timing)
+#endif
+        => target == Owner ? Math.Min(amount, Math.Max(0, target.CurrentHp - 1)) : amount;
 
     // 破滅はダメージではなく、直接倒しにくる。倒れる前のHPに戻して立たせる
     public override bool ShouldDie(Creature creature) => creature != Owner;

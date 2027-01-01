@@ -4,7 +4,7 @@
   "author": "toripuruz",
   "description": "Adds The Twin Dragons, a brother and sister who fight as one with kung fu.",
   "version": "v0.1.0",
-  "min_game_version": "0.111.0",
+  "min_game_version": "0.115.0",
   "has_pck": true,
   "has_dll": true,
   "dependencies": [

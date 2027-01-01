@@ -56,7 +56,7 @@ dotnet msbuild tests/GameTests/GameTests.csproj -restore -t:RunSts2Tests
 
 ## ビルド
 
-必要なもの: .NET SDK 9以降、Slay the Spire 2 (0.111以降)、[BaseLib](https://github.com/Alchyr/BaseLib-StS2) 3.4.10以降。Godotは不要です。
+必要なもの: .NET SDK 9以降、Slay the Spire 2 (0.115以降)、[BaseLib](https://github.com/Alchyr/BaseLib-StS2) 3.4.10以降。Godotは不要です。
 
 ```
 dotnet build src/TwinDragonsMod
