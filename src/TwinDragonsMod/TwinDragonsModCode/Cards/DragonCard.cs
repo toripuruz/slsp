@@ -107,6 +107,8 @@ public abstract class DragonCard : ConstructedCardModel
     {
         if (cardPlay.IsFirstInSeries)
             await DuoActions.StepForward(choiceContext, this, cardPlay.Target);
+        // 攻撃の動きはゲーム本体が呼ぶ。それ以外のカードの動きは、音も待ち時間も無しで付ける
+        if (Spec.Kind != SpecKind.Attack) DuoStages.Of(Owner.Creature)?.Play("Cast");
         await Spec.Play(new GameCardContext(this, choiceContext, cardPlay));
         if (cardPlay.IsLastInSeries && Spec.HandsOver)
             await DuoActions.Switch(choiceContext, Owner, cardPlay.Target);
