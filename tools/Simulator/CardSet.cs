@@ -43,7 +43,7 @@ public sealed record CardSet(
         Relic = [new SimPower(DuoCards.SisterBlow, DuoCards.StartBlow), new SimPower(DuoCards.BrotherGuard, DuoCards.StartGuard)],
         KeepsStance = true,
         HasFront = true,
-        OtherPowers = [DuoCards.SisterBlow, DuoCards.BrotherGuard, DuoCards.Vigor, DuoCards.Strength, DuoCards.NextEnergy, DuoCards.StillBlock, DuoCards.Encore],
+        OtherPowers = [DuoCards.SisterBlow, DuoCards.BrotherGuard, DuoCards.Vigor, DuoCards.Strength, DuoCards.NextEnergy, DuoCards.StillBlock, DuoCards.Encore, DuoCards.Lingering, DuoCards.Point3, DuoCards.Point2, DuoCards.Point1],
     };
 
     public static readonly CardSet[] Every = [Duo, Kata, Ki];

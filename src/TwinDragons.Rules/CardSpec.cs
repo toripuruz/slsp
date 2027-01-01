@@ -49,10 +49,14 @@ public sealed record CardSpec(
     public bool AlwaysCrosses { get; init; }
     /// <summary>「兄妹の版」だけで使う。効果の後に、前に立つ方が交代する。</summary>
     public bool HandsOver { get; init; }
-    /// <summary>ここから3つは「兄妹の版」だけで使う。残りのエナジーをすべて払う(コストX)。</summary>
+    /// <summary>ここから5つは「兄妹の版」だけで使う。残りのエナジーをすべて払う(コストX)。</summary>
     public bool CostsAll { get; init; }
     /// <summary>このターンに交代した回数だけ、コストが下がる。</summary>
     public bool CheaperPerSwitch { get; init; }
+    /// <summary>ため1つごとに、コストが下がる。</summary>
+    public bool CheaperPerCharge { get; init; }
+    /// <summary>このカードでの交代では、下がる方だけでなく二人ともためを放つ。</summary>
+    public bool ReleasesBoth { get; init; }
     /// <summary>協力プレイの時だけ報酬に出る。</summary>
     public bool MultiplayerOnly { get; init; }
     /// <summary>「型の版」と「兄妹の版」だけで使う。今使うと上乗せされる量。</summary>
@@ -140,6 +144,8 @@ public interface ICardState
     int OtherCardsInHand => 0;
     int OtherCardsInHandOf(DragonType type) => 0;
     bool EnemyWillAttack => false;
+    /// <summary>このターンに使った他のカードの枚数。</summary>
+    int OtherCardsThisTurn => 0;
     int EnemyDoom => 0;
     int Block => 0;
     /// <summary>「兄妹の版」だけで使う。付いているパワーの量。</summary>
@@ -177,6 +183,8 @@ public interface ICardContext : ICardState, IEffects
     Task AddToHand(CardSpec card, int count) => throw new NotSupportedException();
     /// <summary>この戦闘の間、自分のカードをすべて強化する。</summary>
     Task UpgradeHand() => throw new NotSupportedException();
+    /// <summary>手札をすべて捨てる。</summary>
+    Task DiscardHand() => throw new NotSupportedException();
     /// <summary>このカードの対象に付ける。TargetsAllなら敵全体。</summary>
     Task ApplyDoom(int amount) => throw new NotSupportedException();
 }

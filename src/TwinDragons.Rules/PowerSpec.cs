@@ -39,6 +39,12 @@ public sealed record PowerSpec(string Name)
     public bool AddsCharge { get; init; }
     /// <summary>次のターンの始めにブロックが消えない。1回ごとに量が1減る。</summary>
     public bool KeepsBlock { get; init; }
+    /// <summary>HPを失うたび。</summary>
+    public Func<IPowerContext, Task>? AfterHpLoss { get; init; }
+    /// <summary>次の自分のターンまで、HPが1より下がらない。</summary>
+    public bool KeepsAlive { get; init; }
+    /// <summary>次にターンを終える時、手札を捨てない。</summary>
+    public bool KeepsHand { get; init; }
     /// <summary>カードの色を変える。nullなら元のまま。</summary>
     public Func<CardSpec, DragonType?>? Recolors { get; init; }
 }
@@ -51,6 +57,8 @@ public interface IPowerContext : IEffects
     DragonType? Front => null;
     int Charge => 0;
     bool Has(PowerSpec power) => false;
+    /// <summary>この交代で、二人ともためを放つか。</summary>
+    bool ReleasesBoth => false;
     /// <summary>「兄妹の版」だけで使う。</summary>
     Task Switch() => throw new NotSupportedException();
     Task DoomAllEnemies(int amount) => throw new NotSupportedException();

@@ -249,6 +249,7 @@ public sealed partial class Game
         ["cost"] = c.Spec.CostsAll ? "X" : b?.CostOf(c) ?? c.Cost,
         ["redCost"] = c.Spec.RedCost,
         ["blueCost"] = c.Spec.BlueCost,
+        ["line"] = CardText.Line(c),
         ["text"] = CardText.Description(c)
             + (b?.Extra(c) is > 0 and var extra ? $"（今+{extra}）" : "")
             + (deckExtra > 0 ? $"（今のデッキなら+{deckExtra}）" : "")

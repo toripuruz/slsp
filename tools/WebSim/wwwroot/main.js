@@ -141,6 +141,12 @@ function pop(text, cls, delay) {
 
 function animate(name) {
   if (prev?.front && prev.front !== state.front) replay($('front'), 'swap');
+  const line = name === 'play' && prev?.hand[log.acts.at(-1)[1]];
+  if (line?.line) {
+    $('say').textContent = line.line;
+    $('say').className = line.type;
+    replay($('say'), 'on');
+  }
   if (name === 'play' && state.hits.length) {
     state.hits.forEach((h, i) => pop(h, h >= 12 ? 'heavy' : '', i * 90));
     const type = prev?.hand[log.acts.at(-1)[1]]?.type;
@@ -154,7 +160,7 @@ function animate(name) {
 }
 
 const cardHtml = (c, tag = 'button', attrs = '', text = c.text) =>
-  `<${tag} class="card ${c.type}" ${attrs}><strong>${esc(c.name)}</strong><small>${esc(c.typeName)} ・ コスト${esc(costOf(c))}${esc(c.tags)}</small><br>${rich(text)}</${tag}>`;
+  `<${tag} class="card ${c.type}" ${attrs}><strong>${esc(c.name)}</strong><small>${esc(c.typeName)} ・ コスト${esc(costOf(c))}${esc(c.tags)}</small><br>${rich(text)}${c.line ? `<q>${esc(c.line[0] === '「' ? c.line : `「${c.line}」`)}</q>` : ''}</${tag}>`;
 
 function showReward() {
   const shopping = state.wares.length > 0;

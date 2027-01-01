@@ -233,16 +233,74 @@ public class DuoTests
         Assert.Equal((1000 - 27, 0), (b.EnemyHp, b.Energy));
     }
     [Fact]
-    public void SoreLoser_and_CraneStance_look_at_the_front_at_the_start_of_the_turn()
+    public void CraneStance_looks_at_the_front_at_the_start_of_the_turn()
     {
-        var b = UseAll(SoreLoser);
-        b.EndTurn();
-        Assert.Equal(1, Amount(b, Strength));
-        b = CardSet.Duo.NewBattle(Dummy, Enumerable.Repeat(new SimCard(Strike), 20), 74, 1);
+        var b = CardSet.Duo.NewBattle(Dummy, Enumerable.Repeat(new SimCard(Strike), 20), 74, 1);
         b.Hand[0] = new(CraneStance);
         b.Play(0);
         b.EndTurn();
         Assert.Equal((6, 0), (b.Hand.Count, b.CardsDrawnByEffects));
+    }
+
+    private static readonly EnemyPlan Striker = new("的", 1000, [(50, 2)]);
+
+    [Fact]
+    public void SoreLoser_grows_with_every_loss_of_hp()
+    {
+        Assert.Equal(1, Amount(UseAll(SoreLoser, DrivingPunch), Strength));
+        var b = CardSet.Duo.NewBattle(Dummy with { Attacks = [(5, 3)] }, [], 74, 1);
+        b.Hand = [new(SoreLoser), new(Defend)];
+        b.Play(0);
+        b.Play(0);
+        b.EndTurn(); // 1発目は防いだ
+        Assert.Equal(2, Amount(b, Strength));
+    }
+    [Fact]
+    public void Guts_keeps_one_hp_for_one_turn()
+    {
+        var b = CardSet.Duo.NewBattle(Striker, [], 74, 1);
+        b.Hand = [new(Guts)];
+        b.Play(0);
+        b.EndTurn();
+        Assert.Equal((1, false), (b.Hp, b.Lost));
+        b.EndTurn();
+        Assert.True(b.Lost);
+    }
+    [Fact]
+    public void Reckless_throws_the_whole_hand()
+    {
+        var b = Start(Reckless, Strike, Defend, Parry);
+        Assert.Equal(18, b.Extra(b.Hand[0]));
+        b.Play(0);
+        Assert.Equal((1000 - 18, 0, 4), (b.EnemyHp, b.Hand.Count, b.Discard.Count));
+    }
+    [Fact]
+    public void HundredPaces_gets_cheaper_with_charge_and_spends_it()
+    {
+        var b = Start(StepIn, StepIn, HundredPaces);
+        b.Play(0);
+        b.Play(0);
+        Assert.Equal(3, b.CostOf(b.Hand[0]));
+        b.Play(0);
+        Assert.Equal((99 - 3, 0, 1000 - 10 - 32), (b.Energy, b.Charge, b.EnemyHp));
+    }
+    [Fact]
+    public void PressurePoint_dooms_three_turns_later()
+    {
+        var b = UseAll(PressurePoint);
+        b.EndTurn();
+        b.EndTurn();
+        Assert.Equal(0, b.EnemyDoom);
+        b.EndTurn();
+        Assert.Equal(30, b.EnemyDoom);
+        b.EndTurn();
+        Assert.Equal(30, b.EnemyDoom);
+    }
+    [Fact]
+    public void OneMove_doubles_only_as_the_first_card()
+    {
+        Doom(36, OneMove);
+        Doom(18, Strike, OneMove);
     }
 
     private static void Doom(int expected, params CardSpec[] cards) => Assert.Equal(expected, UseAll(cards).EnemyDoom);
@@ -305,7 +363,11 @@ public class DuoTests
     [Fact] public void Telepathy_draws_on_the_second_switch() => Assert.Equal(2, UseAll(Telepathy, QuickChange, QuickChange).CardsDrawnByEffects);
     [Fact] public void CoverEachOther_blocks_on_switches() => Block(2 + Gap + 3, CoverEachOther, QuickChange);
     [Fact] public void WildDance_gains_strength_on_switches() => Assert.Equal(2, Amount(UseAll(WildDance, QuickChange, QuickChange), Strength));
-    [Fact] public void Combination_adds_both() => Damage(Blow + 10 + 2 * (Blow + Gap), Combination);
+    [Fact] public void Combination_releases_both()
+    {
+        var b = UseAll(StepIn, StepIn, StepIn, Combination, StepIn); // 次の交代は、いつもどおり兄だけ
+        Assert.Equal((1000 - 15 - 4 * Blow - 12 - 5, 4 * Gap + Gap, 4 * Gap), (b.EnemyHp, b.Block, b.EnemyDoom));
+    }
     [Fact]
     public void Doubles_adds_cards_that_vanish()
     {
@@ -328,13 +390,25 @@ public class DuoTests
     }
 
     [Fact]
-    public void Composure_pays_once_next_turn()
+    public void FullStomach_pays_once_next_turn()
     {
-        var b = UseAll(Composure);
+        var b = UseAll(FullStomach);
+        Assert.Equal(2, b.Charge);
         b.EndTurn();
         Assert.Equal(4, b.Energy);
         b.EndTurn();
         Assert.Equal(3, b.Energy);
+    }
+    [Fact]
+    public void Composure_keeps_the_hand_once()
+    {
+        var b = CardSet.Duo.NewBattle(Dummy, Enumerable.Repeat(new SimCard(Strike), 20), 74, 1);
+        b.Hand[0] = new(Composure);
+        b.Play(0);
+        b.EndTurn();
+        Assert.Equal(4 + 5, b.Hand.Count);
+        b.EndTurn();
+        Assert.Equal(5, b.Hand.Count);
     }
     [Fact]
     public void SiblingPractice_gives_strikes_and_defends_an_owner()
@@ -395,8 +469,9 @@ public class DuoTests
                 Assert.DoesNotMatch(@"[{}]", text);
                 foreach (var num in spec.Vars.Values) Assert.Matches($@"(?<!\d){num.For(upgraded)}(?!\d)", text);
             }
-        PowerSpec?[] fixedPowers = [Unison.Power, Clarity.Power, Quarrel.Power, SiblingPractice.Power];
+        PowerSpec?[] fixedPowers = [Unison.Power, Clarity.Power, Quarrel.Power, SiblingPractice.Power, Guts.Power, Lingering];
         Assert.All(CardSet.Duo.Powers.Except(fixedPowers), p => Assert.Contains("7", CardText.PowerDescription(new SimPower(p!, 7))));
+        Assert.All(All.Except([Strike, Defend]), c => Assert.NotNull(CardText.Line(new(c))));
         Assert.Equal(All.Count, All.Select(c => CardText.Name(new(c))).Distinct().Count());
     }
 }
