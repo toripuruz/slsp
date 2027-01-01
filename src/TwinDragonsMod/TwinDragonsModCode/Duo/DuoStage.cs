@@ -3,7 +3,7 @@ using Godot;
 namespace TwinDragonsMod.TwinDragonsModCode.Duo;
 
 /// <summary>
-/// 戦闘画面に立つ兄妹を動かす。絵は1枚ずつで、動きは位置、傾き、伸び縮みで付ける。
+/// 戦闘画面に立つ兄妹を動かす。構えの絵と、あれば突きの絵(Strike)を、位置、傾き、伸び縮みで動かす。
 /// 髪と布の揺れと呼吸は、scenes/combat.tres のシェーダーがいつも動かしている。
 /// Godotだけに頼り、ゲーム本体を使わないので、tools/CombatPreview でも同じものが動く。
 /// </summary>
@@ -62,16 +62,18 @@ public sealed class DuoStage
         {
             // 兄は守りの構えのまま滑って下がり、妹が勢いよく飛び出す
             _brother.MoveTo(Back, 0.34, hop: 0, Tween.TransitionType.Sine);
-            _sister.MoveTo(Front, 0.3, hop: 26, Tween.TransitionType.Back);
+            _sister.MoveTo(Front, 0.3, hop: 6, Tween.TransitionType.Back);
             _sister.Act(new(0.12, new() { Skew = 0.16f, Stretch = 0.05f, Gust = -26 }), new(0.24, default));
             Ghosts(_sister, 3);
         }
         else
         {
             // 妹は軽く跳んで下がり、兄が静かに前へ出る
-            _sister.MoveTo(Back, 0.34, hop: 62, Tween.TransitionType.Sine);
-            _sister.Act(new(0.14, new() { Skew = -0.1f, Stretch = 0.06f, Gust = 24 }),
-                new(0.16, new() { Stretch = -0.07f, Gust = -8 }), new(0.14, default));
+            // 突いたばかりなら、突ききった形を少し見せてから跳ぶ
+            var hold = _sister.Striking ? 0.11 : 0.01;
+            _sister.MoveTo(Back, 0.34, hop: 62, Tween.TransitionType.Sine, hold);
+            _sister.Act(new(hold, _sister.Now) { Strike = _sister.Striking },
+                new(0.14, new() { Skew = -0.1f, Stretch = 0.06f, Gust = 24 }), new(0.16, new() { Stretch = -0.07f, Gust = -8 }), new(0.14, default));
             _brother.MoveTo(Front, 0.36, hop: 0, Tween.TransitionType.Cubic);
             _brother.Act(new(0.16, new() { Skew = 0.05f, Gust = -16 }), new(0.26, default));
         }
@@ -89,12 +91,15 @@ public sealed class DuoStage
         if (_down) return;
         if (who == _sister)
         {
-            // 大きく引いてから、全身でぶつかる
-            who.Act(new(0.07, new() { X = -20, Skew = -0.12f, Stretch = -0.05f, Gust = 8 }),
-                new(0.07, new() { X = 92, Skew = 0.17f, Stretch = 0.04f, Gust = -34 }, Tween.TransitionType.Expo),
-                new(0.09, new() { X = 98, Skew = 0.13f, Gust = -14 }),
-                new(0.26, default, Tween.TransitionType.Cubic));
+            // 腰の拳をさらに引き、踏み込んで正拳突き。突ききった形で一瞬止める。当たるのはカードのダメージが出る0.15秒の頃
+            who.Act(new(0.08, new() { X = -30, Skew = -0.15f, Stretch = -0.06f, Gust = 10 }),
+                new(0.06, new() { X = 84, Skew = 0.05f, Stretch = -0.05f, Gust = -22 }, Tween.TransitionType.Expo) { Strike = true },
+                new(0.05, new() { X = 92, Stretch = 0.02f, Gust = -12 }) { Strike = true },
+                new(0.15, new() { X = 96, Gust = 4 }) { Strike = true },
+                new(0.07, new() { X = 52, Skew = -0.05f, Stretch = -0.05f, Gust = 14 }),
+                new(0.2, default, Tween.TransitionType.Cubic));
             Ghosts(who, 2);
+            Burst(who, 0.13);
         }
         else
         {
@@ -157,6 +162,30 @@ public sealed class DuoStage
         }
     }
 
+    /// <summary>
+    /// 拳の先で衝撃が弾ける。打つのはいつも前なので、前に立った時の拳の所に出す。
+    /// 打ってすぐ下がっても付いていかないよう、本人とは別に置く。
+    /// </summary>
+    private void Burst(Actor who, double delay)
+    {
+        if (who.Slot.GetNodeOrNull<Sprite2D>("Burst") is not { } model) return;
+        var tween = _visuals.CreateTween();
+        tween.TweenInterval(delay);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            var burst = (Sprite2D)model.Duplicate();
+            var material = (ShaderMaterial)model.Material.Duplicate();
+            material.SetShaderParameter("seed", GD.Randf() * 10);
+            burst.Material = material;
+            _visuals.AddChild(burst);
+            burst.Transform = new Transform2D(0, Vector2.One * Front.Scale, 0, Front.Position) * model.Transform;
+            burst.Visible = true;
+            var play = burst.CreateTween();
+            play.TweenMethod(Callable.From<float>(t => material.SetShaderParameter("progress", t)), 0.04f, 1f, 0.36);
+            play.TweenCallback(Callable.From(burst.QueueFree));
+        }));
+    }
+
     /// <summary>速い動きの後ろに、薄い残像を残す。</summary>
     private void Ghosts(Actor who, int count)
     {
@@ -168,12 +197,12 @@ public sealed class DuoStage
             {
                 var ghost = new Sprite2D
                 {
-                    Texture = who.Art.Texture, Centered = false, Offset = who.Art.Offset,
+                    Texture = who.Shown.Texture, Centered = false, Offset = who.Shown.Offset,
                     Modulate = new Color(who.Glow, 0.38f),
                 };
                 _visuals.AddChild(ghost);
                 _visuals.MoveChild(ghost, 0);
-                ghost.GlobalTransform = who.Art.GlobalTransform;
+                ghost.GlobalTransform = who.Shown.GlobalTransform;
                 var fade = ghost.CreateTween();
                 fade.TweenProperty(ghost, "modulate:a", 0f, 0.22);
                 fade.TweenCallback(Callable.From(ghost.QueueFree));
@@ -206,7 +235,11 @@ public sealed class DuoStage
     }
 
     private readonly record struct Key(double Time, Pose Pose,
-        Tween.TransitionType Trans = Tween.TransitionType.Sine, Tween.EaseType Ease = Tween.EaseType.Out);
+        Tween.TransitionType Trans = Tween.TransitionType.Sine, Tween.EaseType Ease = Tween.EaseType.Out)
+    {
+        /// <summary>突きの絵に替える。絵が無い方は構えのまま。</summary>
+        public bool Strike { get; init; }
+    }
 
     /// <summary>兄か妹の一人。立つ場所(Slot)と、その場での動き(Pose)は別々に動くので、前へ出ながら打てる。</summary>
     private sealed class Actor(Node2D slot, Color glow, Spot start)
@@ -219,12 +252,16 @@ public sealed class DuoStage
         private Spot _spot = start;
 
         public Node2D Slot => slot;
-        public Sprite2D Art { get; } = slot.GetNode<Sprite2D>("Pose/Art");
+        private readonly Sprite2D _art = slot.GetNode<Sprite2D>("Pose/Art");
+        private readonly Sprite2D? _strike = slot.GetNodeOrNull<Sprite2D>("Pose/Strike");
+
+        public bool Striking => _strike is { Visible: true };
+        /// <summary>今見えている絵。</summary>
+        public Sprite2D Shown => _strike is { Visible: true } ? _strike : _art;
         public Color Glow => glow;
         public Pose Now { get; private set; }
-        private ShaderMaterial Material => (ShaderMaterial)Art.Material;
 
-        public void MoveTo(Spot to, double time, float hop, Tween.TransitionType trans)
+        public void MoveTo(Spot to, double time, float hop, Tween.TransitionType trans, double delay = 0)
         {
             var (from, fromHop) = (_spot, _hop);
             _move?.Kill();
@@ -236,12 +273,12 @@ public sealed class DuoStage
                 slot.Position = _spot.Position;
                 slot.Scale = Vector2.One * _spot.Scale;
                 slot.Modulate = _spot.Tint;
-            }), 0f, 1f, time).SetTrans(trans).SetEase(trans == Tween.TransitionType.Sine ? Tween.EaseType.InOut : Tween.EaseType.Out);
+            }), 0f, 1f, time).SetTrans(trans).SetEase(trans == Tween.TransitionType.Sine ? Tween.EaseType.InOut : Tween.EaseType.Out).SetDelay(delay);
             _move.TweenMethod(Callable.From<float>(t =>
             {
                 _hop = Mathf.Lerp(fromHop, 0, t) + hop * 4 * t * (1 - t);
                 Apply(Now);
-            }), 0f, 1f, time);
+            }), 0f, 1f, time).SetDelay(delay);
         }
 
         public void Act(params Key[] keys)
@@ -252,7 +289,11 @@ public sealed class DuoStage
             foreach (var key in keys)
             {
                 var start = from;
-                _act.TweenMethod(Callable.From<float>(t => Apply(Pose.Lerp(start, key.Pose, t))), 0f, 1f, key.Time)
+                _act.TweenMethod(Callable.From<float>(t =>
+                    {
+                        Show(key.Strike);
+                        Apply(Pose.Lerp(start, key.Pose, t));
+                    }), 0f, 1f, key.Time)
                     .SetTrans(key.Trans).SetEase(key.Ease);
                 from = key.Pose;
             }
@@ -262,7 +303,20 @@ public sealed class DuoStage
         {
             _flash?.Kill();
             _flash = slot.CreateTween();
-            _flash.TweenMethod(Callable.From<float>(a => Material.SetShaderParameter("flash", new Color(color, a))), strength, 0f, time);
+            _flash.TweenMethod(Callable.From<float>(a => SetShader("flash", new Color(color, a))), strength, 0f, time);
+        }
+
+        private void Show(bool strike)
+        {
+            if (_strike == null) return;
+            _strike.Visible = strike;
+            _art.Visible = !strike;
+        }
+
+        private void SetShader(string name, Variant value)
+        {
+            ((ShaderMaterial)_art.Material).SetShaderParameter(name, value);
+            (_strike?.Material as ShaderMaterial)?.SetShaderParameter(name, value);
         }
 
         private void Apply(Pose pose)
@@ -273,7 +327,7 @@ public sealed class DuoStage
             _pose.Scale = new(1 - pose.Stretch * 0.6f, 1 + pose.Stretch);
             var light = 1 - 0.68f * pose.Fade;
             _pose.Modulate = new Color(light, light, light, 1 - 0.3f * pose.Fade);
-            Material.SetShaderParameter("gust", pose.Gust);
+            SetShader("gust", pose.Gust);
 
             // 影は足元についていき、跳ぶと小さく薄くなる
             var lift = Mathf.Clamp((_hop - pose.Y) / 160, 0, 0.6f);

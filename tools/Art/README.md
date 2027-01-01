@@ -10,10 +10,10 @@ python tools/Art/make_character_ui.py 一枚絵.png src/TwinDragonsMod/TwinDrago
 
 # 戦闘中の立ち絵を差し替える
 
-背景が透明な構えの絵を2枚渡すと、ゲームに入れる大きさの絵と、髪や布の揺れる場所を示すマスクを作る(Pillow と NumPy が必要)。
+背景が透明な絵を渡すと、ゲームに入れる大きさの絵と、髪や布の揺れる場所を示すマスクを作る(Pillow と NumPy が必要)。
 
 ```
-python tools/Art/make_combat_art.py 兄.png 妹.png src/TwinDragonsMod/TwinDragonsMod/images/combat
+python tools/Art/make_combat_art.py src/TwinDragonsMod/TwinDragonsMod/images/combat brother=兄.png sister=妹.png sister_strike=妹の突き.png
 ```
 
 ポーズが変わった時は、スクリプトの中の揺れる範囲と、`scenes/combat.tres` の足元の位置(`offset`)も直す。

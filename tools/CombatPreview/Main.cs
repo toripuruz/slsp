@@ -8,8 +8,11 @@ public partial class Main : Node2D
     [
         (0.0, "妹が前: 待機", _ => { }),
         (2.4, "妹が前: 攻撃", s => s.Play("Attack")),
-        (3.6, "妹が前: スキル", s => s.Play("Cast")),
-        (4.8, "妹が前: 被弾", s => s.Play("Hit")),
+        (3.1, "妹が前: 3連続の攻撃", s => s.Play("Attack")),
+        (3.35, "", s => s.Play("Attack")),
+        (3.6, "", s => s.Play("Attack")),
+        (4.3, "妹が前: スキル", s => s.Play("Cast")),
+        (5.1, "妹が前: 被弾", s => s.Play("Hit")),
         (6.0, "交代: 妹が一撃を放って下がる", s => s.Play("Attack")),
         (6.15, "", s => s.SetFront(sister: false)),
         (7.4, "兄が前: 待機", _ => { }),
