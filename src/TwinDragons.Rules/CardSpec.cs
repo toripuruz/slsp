@@ -169,13 +169,12 @@ public interface ICardContext : ICardState, IEffects
     Task ApplyWeak(int amount);
     /// <summary>「型の版」だけで使う。その名前のカードを1枚、山札から手札に加える。</summary>
     Task FetchFromDraw(string name) => throw new NotSupportedException();
-    /// <summary>ここから下は「兄妹の版」だけで使う。その色のカードを1枚、山札から手札に加える。</summary>
-    Task FetchFromDraw(DragonType type) => throw new NotSupportedException();
+    /// <summary>ここから下は「兄妹の版」だけで使う。</summary>
     Task GainCharge(int amount) => throw new NotSupportedException();
     Task LoseCharge() => throw new NotSupportedException();
     Task AddToHand(CardSpec card, int count) => throw new NotSupportedException();
     /// <summary>この戦闘の間、自分のカードをすべて強化する。</summary>
-    Task UpgradeAll() => throw new NotSupportedException();
+    Task UpgradeHand() => throw new NotSupportedException();
 }
 
 public static class CardContextExtensions

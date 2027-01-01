@@ -174,7 +174,7 @@ public sealed class Battle
         foreach (var power in Powers.ToArray())
             power.Spec.SwitchOut?.Invoke(new PowerContext(this, power.Spec, power.Amount)).GetAwaiter().GetResult();
         ReleasedCharge += Charge;
-        Charge = Powers.Any(p => p.Spec.KeepsHalfCharge) ? Charge / 2 : 0;
+        Charge = 0;
         Cross.Force(Turn);
         CrossTotal++;
     }
@@ -388,22 +388,9 @@ public sealed class Battle
             for (var i = 0; i < count && B.Hand.Count < MaxHand; i++) B.Hand.Add(new(spec, card.Upgraded));
             return Task.CompletedTask;
         }
-        public Task UpgradeAll()
+        public Task UpgradeHand()
         {
             B.Hand = [.. B.Hand.Select(c => c with { Upgraded = true })];
-            B.Draw = [.. B.Draw.Select(c => c with { Upgraded = true })];
-            B.Discard = [.. B.Discard.Select(c => c with { Upgraded = true })];
-            return Task.CompletedTask;
-        }
-        public Task FetchFromDraw(DragonType type)
-        {
-            // どれが来るかは見るまで分からないので、並びを隠している間は枚数だけ数える
-            B.CardsDrawnByEffects++;
-            if (B.HidesDraws) return Task.CompletedTask;
-            var i = B.Draw.FindLastIndex(c => B.TypeOf(c.Spec) == type);
-            if (i < 0 || B.Hand.Count >= MaxHand) return Task.CompletedTask;
-            B.Hand.Add(B.Draw[i]);
-            B.Draw.RemoveAt(i);
             return Task.CompletedTask;
         }
         public int AmountOf(PowerSpec power) => B.Powers.FirstOrDefault(p => p.Spec == power)?.Amount ?? 0;

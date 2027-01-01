@@ -46,12 +46,12 @@ public class DuoTests
         Assert.Equal(DragonType.Blue, UseAll(PalmStrike).Front);
         Assert.Equal(DragonType.Blue, UseAll(PalmStrike, Strike, Defend).Front);
         Assert.Equal(DragonType.Red, UseAll(PalmStrike, StepIn).Front);
-        Assert.Equal(DragonType.Blue, UseAll(BackToBack).Front);
-        Assert.Equal(DragonType.Red, UseAll(BackToBack, BackToBack).Front);
+        Assert.Equal(DragonType.Blue, UseAll(QuickChange).Front);
+        Assert.Equal(DragonType.Red, UseAll(QuickChange, QuickChange).Front);
     }
 
     [Fact]
-    public void Only_a_change_of_front_counts() => Assert.Equal(3, UseAll(StepIn, PalmStrike, PalmStrike, Strike, StepIn, BackToBack).CrossTotal);
+    public void Only_a_change_of_front_counts() => Assert.Equal(3, UseAll(StepIn, PalmStrike, PalmStrike, Strike, StepIn, QuickChange).CrossTotal);
 
     [Fact]
     public void Charge_grows_only_with_cards_of_the_one_in_front()
@@ -164,7 +164,7 @@ public class DuoTests
         Assert.Equal(4 + 6, b.Block);
     }
 
-    [Fact] public void YinYangPalm_counts_the_whole_combat() => Damage(StartBlow + 4 + 4 + StartOpening + StartBlow + 5 + 3, BackToBack, BackToBack, YinYangPalm);
+    [Fact] public void YinYangPalm_counts_the_whole_combat() => Damage(StartBlow + StartBlow + 5 + 3 + StartOpening, QuickChange, QuickChange, YinYangPalm);
 
     [Fact]
     public void CrimsonAzureKick_pays_back_from_the_second_switch()
@@ -280,7 +280,6 @@ public class DuoTests
     [Fact] public void CoverEachOther_blocks_on_switches() => Block(2 + 3, CoverEachOther, QuickChange);
     [Fact] public void WildDance_gains_strength_on_switches() => Assert.Equal(2, Amount(UseAll(WildDance, QuickChange, QuickChange), Strength));
     [Fact] public void Combination_adds_both() => Damage(Blow + 12 + 2 * (Blow + Gap), Combination);
-    [Fact] public void FacingMirrors_keeps_half_the_charge() => Assert.Equal(1, UseAll(FacingMirrors, Parry, Parry, Parry, StepIn).Charge);
     [Fact]
     public void Doubles_adds_cards_that_vanish()
     {
@@ -320,15 +319,26 @@ public class DuoTests
         b.Play(0);
         Assert.Equal((DragonType.Blue, 1000 - 12 - StartOpening - 3 * Blow), (b.Front, b.EnemyHp));
     }
-    [Fact] public void Initiation_upgrades_everything() => Damage(4 + 9, Initiation, Strike);
+    [Fact] public void Initiation_upgrades_the_hand() => Damage(4 + 9, Initiation, Strike);
+    [Fact] public void GroundStomp_hits_first_and_then_charges() => Assert.Equal((1000 - 7, 2), (UseAll(GroundStomp).EnemyHp, UseAll(GroundStomp).Charge));
     [Fact]
-    public void Glance_fetches_one_of_each_color()
+    public void SwallowReturn_gets_cheaper_with_switches()
     {
-        var b = CardSet.Duo.NewBattle(Dummy, [.. Enumerable.Repeat(new SimCard(Strike), 20), new(StepIn), new(Parry)], 74, 1);
-        b.Draw = [.. b.Draw.Concat(b.Hand)];
-        b.Hand = [new(Glance)];
+        var b = Start(PalmStrike, StepIn, SwallowReturn);
+        Assert.Equal(2, b.CostOf(b.Hand[2]));
         b.Play(0);
-        Assert.Equal([StepIn, Parry], b.Hand.Select(c => c.Spec));
+        b.Play(0);
+        Assert.Equal(0, b.CostOf(b.Hand.Single(c => c.Spec == SwallowReturn)));
+    }
+    [Fact]
+    public void FlowingForms_pays_every_five_cards_across_turns()
+    {
+        var b = UseAll(FlowingForms, Strike, Strike, Strike, Strike);
+        b.EndTurn();
+        var (energy, hand) = (b.Energy, b.Hand.Count);
+        b.Hand[0] = new(Strike);
+        b.Play(0);
+        Assert.Equal((energy - 1 + 1, hand), (b.Energy, b.Hand.Count));
     }
 
     [Fact]
@@ -359,7 +369,7 @@ public class DuoTests
                 Assert.DoesNotMatch(@"[{}]", text);
                 foreach (var num in spec.Vars.Values) Assert.Matches($@"(?<!\d){num.For(upgraded)}(?!\d)", text);
             }
-        PowerSpec?[] fixedPowers = [Unison.Power, Clarity.Power, FacingMirrors.Power, Quarrel.Power, SiblingPractice.Power];
+        PowerSpec?[] fixedPowers = [Unison.Power, Clarity.Power, Quarrel.Power, SiblingPractice.Power];
         Assert.All(CardSet.Duo.Powers.Except(fixedPowers), p => Assert.Contains("7", CardText.PowerDescription(new SimPower(p!, 7))));
         Assert.Equal(All.Count, All.Select(c => CardText.Name(new(c))).Distinct().Count());
     }

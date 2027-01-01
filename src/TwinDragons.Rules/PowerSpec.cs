@@ -36,8 +36,6 @@ public sealed record PowerSpec(string Name)
     public bool RepeatsNextCard { get; init; }
     /// <summary>前にいる方のカードを使った時のためが、量の分だけ多く増える。</summary>
     public bool AddsCharge { get; init; }
-    /// <summary>交代しても、ためが半分残る。</summary>
-    public bool KeepsHalfCharge { get; init; }
     /// <summary>次のターンの始めにブロックが消えない。1回ごとに量が1減る。</summary>
     public bool KeepsBlock { get; init; }
     /// <summary>カードの色を変える。nullなら元のまま。</summary>
