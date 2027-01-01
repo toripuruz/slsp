@@ -98,7 +98,7 @@ public sealed partial class Game
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
-        + (IsDuo ? $"交代{_battle.CrossTotal} 放った時のため平均{(double)_battle.ReleasedCharge / Math.Max(1, _battle.CrossTotal):F1} 妹の一撃{Amount(DuoCards.SisterBlow)} 兄の隙{Amount(DuoCards.BrotherRead)}"
+        + (IsDuo ? $"交代{_battle.CrossTotal} 放った時のため平均{(double)_battle.ReleasedCharge / Math.Max(1, _battle.CrossTotal):F1} 妹の一撃{Amount(DuoCards.SisterBlow)} 兄の守り{Amount(DuoCards.BrotherGuard)} 破滅{_battle.EnemyDoom}"
             : IsKata ? $"交差{_battle.CrossTotal} 重ね{_battle.RepeatCount} 型の種類は平均{(double)(_battle.KindTotal + (_battle.Lost ? 0 : _battle.KataKinds)) / _battle.Turn:F1}" :
             $"当てた回数{_battle.HitTotal} 発勁{_battle.HakkeiCount} 交差{_battle.CrossTotal} 得た気{_battle.KiGained} 使った気{_battle.KiSpent}"));
 
@@ -151,7 +151,9 @@ public sealed partial class Game
             ["front"] = b.Front?.ToString().ToLowerInvariant(),
             ["charge"] = b.Charge,
             ["blow"] = Amount(DuoCards.SisterBlow) * (1 + b.Charge),
-            ["opening"] = Amount(DuoCards.BrotherRead) * (1 + b.Charge),
+            ["guard"] = Amount(DuoCards.BrotherGuard) * (1 + b.Charge),
+            ["full"] = b.Charge >= DuoCards.FullCharge,
+            ["guardDooms"] = b.Charge >= DuoCards.FullCharge || Amount(DuoCards.Clarity.Power!) > 0,
             ["both"] = Amount(DuoCards.Unison.Power!) > 0,
             ["mode"] = _mode,
             ["wares"] = StallsJson(),
@@ -174,6 +176,7 @@ public sealed partial class Game
             ["blue"] = b.Blue,
             ["kiCap"] = Balance.KiCap,
             ["powers"] = Array([
+                .. Debuff("敵の破滅", b.EnemyDoom, "敵のターンの終わりに、敵のHPが破滅以下なら倒れる。破滅は減らずに積み重なる。"),
                 .. Debuff("敵の弱体", b.EnemyVulnerable, "敵が受けるアタックのダメージが1.5倍になる。数字は残りターン。"),
                 .. Debuff("敵の脱力", b.EnemyWeak, "敵のアタックのダメージが0.75倍になる。数字は残りターン。"),
                 .. b.Powers.Where(p => !CardSet.Duo.Relic.Any(r => r.Spec == p.Spec)).Select(p => Power(p, _set))]),
@@ -187,6 +190,7 @@ public sealed partial class Game
                 ["name"] = b.Enemy.Name,
                 ["hp"] = Math.Max(0, b.EnemyHp),
                 ["maxHp"] = b.Enemy.Hp,
+                ["doom"] = b.EnemyDoom,
                 ["damage"] = damage,
                 ["hits"] = hits,
             },
@@ -268,7 +272,8 @@ public sealed partial class Game
         if (c.Spec.CostsAll) return $"{c.Var(V.Damage) + extra}×X";
         if (has(V.Damage)) return c.Var(V.Damage) + extra + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
         if (has(V.Block) && c.Var(V.Block) > 0) return "盾" + (c.Var(V.Block) + extra) + (has(V.Hits) ? $"×{c.Var(V.Hits)}" : "");
-        if (has(V.Force)) return (duo ? "隙" : "剛勁") + c.Var(V.Force);
+        if (has(V.Force)) return (duo ? "活力" : "剛勁") + c.Var(V.Force);
+        if (has(V.Doom) || c.Spec == DuoCards.HiddenPoint) return "滅" + ((has(V.Doom) ? c.Var(V.Doom) : 0) + extra);
         if (duo && c.Spec.Kind == SpecKind.Attack) return extra.ToString();
         if (has(V.Charge)) return "ため+" + c.Var(V.Charge);
         if (c.Spec.Kind == SpecKind.Power) return "パワー";

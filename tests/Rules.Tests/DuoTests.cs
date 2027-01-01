@@ -73,23 +73,34 @@ public class DuoTests
     }
 
     [Fact]
-    public void The_brother_draws_and_makes_an_opening_when_he_steps_back()
+    public void The_brother_blocks_when_he_steps_back()
     {
-        var b = UseAll(Parry, Parry, Parry, Defend);
-        Assert.Equal((2, 0), (b.Charge, b.CardsDrawnByEffects));
-        b.Hand = [new(StepIn), new(StepIn)];
-        Assert.Equal(3 * StartOpening, b.AttackBonus(b.Hand[0]));
-        Assert.Equal(2, b.Charge); // 見積もっただけでは減らない
-        b.Play(0);
-        Assert.Equal(1, b.CardsDrawnByEffects);
-        Assert.Equal(1000 - StartBlow - 5 - 3 * StartOpening, b.EnemyHp);
-        b.Play(0);
-        Assert.Equal(1000 - StartBlow - 5 - 3 * StartOpening - 5, b.EnemyHp); // 隙は1枚で使い切る
+        var b = UseAll(CraneStance, CraneStance, StepIn); // ため1
+        Assert.Equal((2 * Gap, 0, 0), (b.Block, b.EnemyDoom, b.Charge));
     }
 
     [Fact]
-    public void An_opening_waits_for_an_attack_and_boosts_every_hit() =>
-        Damage(StartBlow + StartBlow + 3 * (4 + StartOpening), Parry, QuickChange, Defend, LinkedPalms);
+    public void With_three_charge_the_brother_also_dooms()
+    {
+        var b = UseAll(CraneStance, CraneStance, CraneStance, CraneStance, StepIn); // ため3
+        Assert.Equal((4 * Gap, 4 * Gap), (b.Block, b.EnemyDoom));
+    }
+
+    [Fact]
+    public void Doom_kills_at_the_end_of_the_enemys_turn()
+    {
+        var b = CardSet.Duo.NewBattle(new("的", 20, [(7, 1)]), [], 74, 1);
+        b.EnemyDoom = 19;
+        b.EndTurn();
+        Assert.False(b.Won); // 減らずに残る
+        b.EnemyDoom++;
+        b.EndTurn();
+        Assert.Equal((true, 74 - 14), (b.Won, b.Hp)); // 敵の攻撃を受けた後に倒れる
+        b = CardSet.Duo.NewBattle(new("的", 20, [(99, 1)]), [], 74, 1);
+        b.EnemyDoom = 20;
+        b.EndTurn();
+        Assert.Equal((false, true), (b.Won, b.Lost));
+    }
 
     [Fact]
     public void Cards_that_hand_over_switch_after_their_effect()
@@ -99,7 +110,7 @@ public class DuoTests
         Assert.Equal(1000 - 5 - 6 - 3 * StartBlow, b.EnemyHp);
         b = UseAll(PullingHand);
         Assert.Equal((DragonType.Red, 2), (b.Front, b.CrossTotal));
-        Assert.Equal(StartOpening, Amount(b, Opening));
+        Assert.Equal(6 + StartGuard, b.Block);
     }
 
     [Fact]
@@ -116,11 +127,12 @@ public class DuoTests
     {
         var b = UseAll(Unison, Parry, StepIn); // 阿吽の呼吸で兄が前に出ている
         Assert.Equal(DragonType.Red, b.Front);
-        Assert.Equal(1000 - StartBlow - 2 * StartBlow - 5 - 2 * StartOpening, b.EnemyHp);
+        Assert.Equal(1000 - StartBlow - 2 * StartBlow - 5, b.EnemyHp);
+        Assert.Equal(6 + 2 * StartGuard, b.Block);
     }
 
     [Fact] public void Stomp_grows_the_blow() => Damage(6 + 2 * (StartBlow + 1), Stomp, Parry);
-    [Fact] public void AllOut_counts_its_own_charge() { Damage(5 + 10 + 2 * 4, StepIn, AllOut); Damage(StartBlow + 10 + StartOpening, Parry, AllOut); }
+    [Fact] public void AllOut_counts_its_own_charge() { Damage(5 + 10 + 2 * 4, StepIn, AllOut); Damage(StartBlow + 10, Parry, AllOut); }
     [Fact] public void Undaunted_counts_charge() => Block(6 + 2 * 2, StepIn, Undaunted);
     [Fact] public void Sunset_keeps_the_charge() => Damage(5 + 12 + 3 * StartBlow + 3 * StartBlow, StepIn, Sunset, Parry);
     [Fact] public void Signature_counts_red_cards()
@@ -145,11 +157,11 @@ public class DuoTests
     public void ThousandArts_answers_every_card_and_grows_behind_the_brother()
     {
         var b = UseAll(ThousandArts, Strike, Defend);
-        Assert.Equal(1000 - StartBlow - 6 - 2, b.EnemyHp);
+        Assert.Equal(2, b.EnemyDoom);
         b.EndTurn();
         b.Hand = [new(Defend)];
         b.Play(0);
-        Assert.Equal(1000 - StartBlow - 6 - 2 - 2, b.EnemyHp);
+        Assert.Equal(2 + 2, b.EnemyDoom);
     }
 
     [Fact]
@@ -161,10 +173,10 @@ public class DuoTests
         Assert.Equal(1000 - StartBlow - 5 - 2, b.EnemyHp);
         Assert.Equal(6, b.Extra(b.Hand[0]));
         b.Play(0);
-        Assert.Equal(4 + 6, b.Block);
+        Assert.Equal(StartGuard + 4 + 6, b.Block);
     }
 
-    [Fact] public void YinYangPalm_counts_the_whole_combat() => Damage(StartBlow + StartBlow + 5 + 3 + StartOpening, QuickChange, QuickChange, YinYangPalm);
+    [Fact] public void YinYangPalm_counts_the_whole_combat() => Damage(StartBlow + StartBlow + 5 + 3, QuickChange, QuickChange, YinYangPalm);
 
     [Fact]
     public void CrimsonAzureKick_pays_back_from_the_second_switch()
@@ -177,12 +189,12 @@ public class DuoTests
     public void Resonance_answers_switches_and_grows_after_two()
     {
         var b = UseAll(Resonance, QuickChange, Strike);
-        Assert.Equal(1000 - StartBlow - 2 - 6 - StartOpening, b.EnemyHp);
+        Assert.Equal(1000 - StartBlow - 2 - 6, b.EnemyHp);
         b.EndTurn(); // 共鳴と早替わりで2回
         Assert.Equal(3, Amount(b, Resonance.Power!));
     }
 
-    [Fact] public void MindsEye_grows_the_opening() => Assert.Equal(StartOpening + 1, Amount(UseAll(MindsEye), BrotherRead));
+    [Fact] public void MindsEye_grows_the_guard() => Assert.Equal(StartGuard + 2, Amount(UseAll(MindsEye), BrotherGuard));
 
     [Fact]
     public void The_pool_is_as_big_as_a_base_characters()
@@ -193,7 +205,7 @@ public class DuoTests
         Assert.Equal(CardSet.Duo.Powers.Length, CardSet.Duo.Powers.Distinct().Count());
     }
 
-    private const int Blow = StartBlow, Gap = StartOpening;
+    private const int Blow = StartBlow, Gap = StartGuard;
 
     [Fact] public void Flex_adds_charge_on_top_of_its_own() => Assert.Equal(2, UseAll(Flex).Charge);
     [Fact] public void ExplosiveForce_spends_the_charge()
@@ -233,27 +245,36 @@ public class DuoTests
         Assert.Equal((6, 0), (b.Hand.Count, b.CardsDrawnByEffects));
     }
 
-    [Fact] public void Feint_boosts_the_next_attack() => Damage(Blow + 3 * (4 + 4), Feint, LinkedPalms);
-    [Fact] public void Clarity_keeps_the_opening_until_the_turn_ends()
+    private static void Doom(int expected, params CardSpec[] cards) => Assert.Equal(expected, UseAll(cards).EnemyDoom);
+
+    [Fact] public void Parry_blocks_and_dooms() => Assert.Equal((6, 4), (UseAll(Parry).Block, UseAll(Parry).EnemyDoom));
+    [Fact] public void Rally_gives_vigor_to_one_attack() => Damage(3 * (4 + 6) + 2 * Blow + 6, Rally, LinkedPalms, Strike);
+    [Fact] public void HundredFlowers_counts_names()
     {
-        var b = UseAll(Clarity, Feint, PalmStrike, PalmStrike);
-        Assert.Equal(1000 - Blow - 2 * (7 + 4), b.EnemyHp);
-        b.EndTurn();
-        Assert.Equal(0, Amount(b, Opening));
+        var b = CardSet.Duo.NewBattle(Dummy, [new(Strike), new(Strike), new(Parry)], 74, 1);
+        b.Hand = [new(HundredFlowers)];
+        b.Play(0);
+        Assert.Equal(8 + 2 * 2, b.EnemyDoom);
     }
-    [Fact] public void ShadowlessKick_keeps_the_opening() => Damage(Blow + 2 * (7 + 4) + 7 + 4, Feint, ShadowlessKick, PalmStrike);
+    [Fact] public void Clarity_dooms_without_charge() => Doom(Gap, Clarity, QuickChange);
+    [Fact] public void ShadowlessKick_hits_once_more_through_doom()
+    {
+        Damage(Blow + 2 * 7, ShadowlessKick);
+        Damage(Blow + 3 * 7, Parry, ShadowlessKick);
+    }
     [Fact] public void Neutralize_looks_at_the_enemy()
     {
-        Assert.Equal(0, Amount(UseAll(Neutralize), Opening));
+        Doom(0, Neutralize);
         var b = CardSet.Duo.NewBattle(new("的", 1000, [(5, 1)]), [], 74, 1);
         b.Hand = [new(Neutralize)];
         b.Play(0);
-        Assert.Equal(3, Amount(b, Opening));
+        Assert.Equal(8, b.EnemyDoom);
     }
-    [Fact] public void FlowingWater_blocks_for_every_hit() => Block(3, FlowingWater, LinkedPalms);
+    [Fact] public void FlowingWater_dooms_for_every_gain_of_block() => Doom(4 * 2, FlowingWater, Defend, Defend, QuickChange, StepIn);
+    [Fact] public void ThousandHands_turns_all_block_into_doom() => Doom(5 + 10, Defend, ThousandHands);
+    [Fact] public void HiddenPoint_doubles_the_doom() => Doom(2 * 8, Parry, Parry, HiddenPoint);
     [Fact] public void StrikeFirst_repeats_only_the_next_card() => Damage(Blow + 14 + 7, StrikeFirst, PalmStrike, PalmStrike);
     [Fact] public void Clairvoyance_fills_the_hand() => Draws(7 - 2, Start(Clairvoyance, Strike, Strike));
-    [Fact] public void HiddenPoint_weakens_the_enemy_when_the_brother_steps_back() => Assert.Equal(1, UseAll(HiddenPoint, StepIn, Parry).EnemyVulnerable);
     [Fact]
     public void WaterMirror_keeps_block_for_one_turn()
     {
@@ -264,7 +285,12 @@ public class DuoTests
         Assert.Equal(0, b.Block);
     }
 
-    [Fact] public void ThreeLegged_switches_twice() => Assert.Equal((DragonType.Red, 2, Gap), (UseAll(ThreeLegged).Front, UseAll(ThreeLegged).CrossTotal, Amount(UseAll(ThreeLegged), Opening)));
+    [Fact]
+    public void ThreeLegged_switches_twice_and_draws()
+    {
+        var b = UseAll(ThreeLegged);
+        Assert.Equal((DragonType.Red, 2, 3 + Gap, 1), (b.Front, b.CrossTotal, b.Block, b.CardsDrawnByEffects));
+    }
     [Fact]
     public void Melee_gets_cheaper_with_every_switch()
     {
@@ -276,10 +302,10 @@ public class DuoTests
         b.Play(0);
         Assert.Equal(99 - 2, b.Energy);
     }
-    [Fact] public void Telepathy_pays_on_the_second_switch() => Assert.Equal(99 - 2 + 1, UseAll(Telepathy, QuickChange, QuickChange).Energy);
-    [Fact] public void CoverEachOther_blocks_on_switches() => Block(2 + 3, CoverEachOther, QuickChange);
+    [Fact] public void Telepathy_draws_on_the_second_switch() => Assert.Equal(2, UseAll(Telepathy, QuickChange, QuickChange).CardsDrawnByEffects);
+    [Fact] public void CoverEachOther_blocks_on_switches() => Block(2 + Gap + 3, CoverEachOther, QuickChange);
     [Fact] public void WildDance_gains_strength_on_switches() => Assert.Equal(2, Amount(UseAll(WildDance, QuickChange, QuickChange), Strength));
-    [Fact] public void Combination_adds_both() => Damage(Blow + 12 + 2 * (Blow + Gap), Combination);
+    [Fact] public void Combination_adds_both() => Damage(Blow + 10 + 2 * (Blow + Gap), Combination);
     [Fact]
     public void Doubles_adds_cards_that_vanish()
     {
@@ -317,7 +343,7 @@ public class DuoTests
         Assert.Equal((DragonType.Red, 1), (b.Front, b.Charge));
         b.Hand = [new(Defend)];
         b.Play(0);
-        Assert.Equal((DragonType.Blue, 1000 - 12 - StartOpening - 3 * Blow), (b.Front, b.EnemyHp));
+        Assert.Equal((DragonType.Blue, 1000 - 12 - 3 * Blow), (b.Front, b.EnemyHp));
     }
     [Fact] public void Initiation_upgrades_the_hand() => Damage(4 + 9, Initiation, Strike);
     [Fact] public void GroundStomp_hits_first_and_then_charges() => Assert.Equal((1000 - 7, 2), (UseAll(GroundStomp).EnemyHp, UseAll(GroundStomp).Charge));

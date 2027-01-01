@@ -40,10 +40,10 @@ public sealed record CardSet(
 
     public static readonly CardSet Duo = new("兄妹の版", DuoCards.All, DuoCards.StartingDeck, DuoCards.Decks)
     {
-        Relic = [new SimPower(DuoCards.SisterBlow, DuoCards.StartBlow), new SimPower(DuoCards.BrotherRead, DuoCards.StartOpening)],
+        Relic = [new SimPower(DuoCards.SisterBlow, DuoCards.StartBlow), new SimPower(DuoCards.BrotherGuard, DuoCards.StartGuard)],
         KeepsStance = true,
         HasFront = true,
-        OtherPowers = [DuoCards.SisterBlow, DuoCards.BrotherRead, DuoCards.Opening, DuoCards.Strength, DuoCards.NextEnergy, DuoCards.StillBlock, DuoCards.Encore],
+        OtherPowers = [DuoCards.SisterBlow, DuoCards.BrotherGuard, DuoCards.Vigor, DuoCards.Strength, DuoCards.NextEnergy, DuoCards.StillBlock, DuoCards.Encore],
     };
 
     public static readonly CardSet[] Every = [Duo, Kata, Ki];

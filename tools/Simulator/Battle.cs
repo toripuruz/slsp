@@ -35,6 +35,8 @@ public sealed class Battle
 
     public EnemyPlan Enemy { get; }
     public int EnemyHp, Hp, Block, Energy, Red, Blue, Turn, AttacksThisTurn, EnemyVulnerable, EnemyWeak;
+    /// <summary>破滅。敵のターンの終わりに、敵のHPが破滅以下なら倒れる。減らずに積み重なる。</summary>
+    public int EnemyDoom;
     public CrossTracker Cross = new();
     public List<SimCard> Hand = [], Draw = [], Discard = [];
     public List<SimPower> Powers = [];
@@ -97,7 +99,7 @@ public sealed class Battle
         (AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
         (DeckCounts, HasFront, Charge, ReleasedCharge, PendingDraws, _energySpent) = (b.DeckCounts, b.HasFront, b.Charge, b.ReleasedCharge, b.PendingDraws, b._energySpent);
         (KataUsed, LastKata, KeepsStance, RepeatCount, KindTotal) = (b.KataUsed, b.LastKata, b.KeepsStance, b.RepeatCount, b.KindTotal);
-        (EnemyVulnerable, EnemyWeak) = (b.EnemyVulnerable, b.EnemyWeak);
+        (EnemyVulnerable, EnemyWeak, EnemyDoom) = (b.EnemyVulnerable, b.EnemyWeak, b.EnemyDoom);
         Powers = [.. b.Powers];
         _rng = b._rng.Clone();
         LastHits = b.LastHits; // 書き換えずに毎回作り直すので、共有してよい
@@ -179,7 +181,7 @@ public sealed class Battle
         CrossTotal++;
     }
 
-    /// <summary>今使った時に、パワーと隙でアタック1発ごとに増えるダメージ。</summary>
+    /// <summary>今使った時に、パワーでアタック1発ごとに増えるダメージ。</summary>
     public int AttackBonus(SimCard card)
     {
         var b = Clone();
@@ -234,7 +236,7 @@ public sealed class Battle
         if (Won) return;
 
         var played = new PlayedCard(TypeOf(spec), spec.Kind == SpecKind.Attack, spec.Cost, crossed)
-            { RepeatsKata = repeats, NewKata = kata != null && !repeats, Kata = kata, Charged = charged, KeepsOpening = spec.KeepsOpening };
+            { RepeatsKata = repeats, NewKata = kata != null && !repeats, Kata = kata, Charged = charged };
         foreach (var power in powersBefore)
             power.Spec.AfterCard?.Invoke(new PowerContext(this, power.Spec, power.Amount), played).GetAwaiter().GetResult();
     }
@@ -255,6 +257,11 @@ public sealed class Battle
             Hp -= damage - blocked;
         }
         if (Lost) return;
+        if (EnemyDoom >= EnemyHp)
+        {
+            EnemyHp = 0;
+            return;
+        }
         EnemyVulnerable = Math.Max(0, EnemyVulnerable - 1);
         EnemyWeak = Math.Max(0, EnemyWeak - 1);
 
@@ -323,7 +330,14 @@ public sealed class Battle
         protected Battle B { get; } = b;
         public virtual int CrossingsThisTurn => B.Cross.CountOn(B.Turn);
         public int AttacksThisTurn => B.AttacksThisTurn;
-        public Task GainBlock(int amount) { B.Block += amount; return Task.CompletedTask; }
+        public Task GainBlock(int amount)
+        {
+            if (amount <= 0) return Task.CompletedTask;
+            B.Block += amount;
+            foreach (var p in B.Powers.ToArray())
+                p.Spec.AfterBlock?.Invoke(new PowerContext(B, p.Spec, p.Amount)).GetAwaiter().GetResult();
+            return Task.CompletedTask;
+        }
         public Task GainKi(KiColor color, int amount) { B.GainKi(color, amount); return Task.CompletedTask; }
         public Task GainEnergy(int amount) { B.Energy += amount; return Task.CompletedTask; }
         public Task GainPower(PowerSpec power, int amount)
@@ -348,7 +362,7 @@ public sealed class Battle
         public DragonType? Front => B.Front;
         public int Charge => B.Charge;
         public Task Switch() { B.SwitchFront(); return Task.CompletedTask; }
-        public Task ApplyVulnerable(int value) { B.EnemyVulnerable += value; return Task.CompletedTask; }
+        public Task DoomAllEnemies(int value) { B.EnemyDoom += value; return Task.CompletedTask; }
         public bool Has(PowerSpec power) => B.Powers.Any(p => p.Spec == power);
         public int Counter
         {
@@ -381,6 +395,8 @@ public sealed class Battle
         public int OtherCardsInHand => B.Hand.Count - (playing ? 0 : 1);
         public int OtherCardsInHandOf(DragonType type) => B.Hand.Count(c => B.TypeOf(c.Spec) == type) - (!playing && B.TypeOf(card.Spec) == type ? 1 : 0);
         public bool EnemyWillAttack => B.IncomingDamage > 0;
+        public int EnemyDoom => B.EnemyDoom;
+        public int Block => B.Block;
         public Task GainCharge(int amount) { B.Charge += amount; return Task.CompletedTask; }
         public Task LoseCharge() { B.Charge = 0; return Task.CompletedTask; }
         public Task AddToHand(CardSpec spec, int count)
@@ -424,6 +440,7 @@ public sealed class Battle
         }
 
         public Task ApplyVulnerable(int amount) { B.EnemyVulnerable += amount; return Task.CompletedTask; }
+        public Task ApplyDoom(int amount) { B.EnemyDoom += amount; return Task.CompletedTask; }
         public Task ApplyWeak(int amount) { B.EnemyWeak += amount; return Task.CompletedTask; }
         public Task FetchFromDraw(string name)
         {

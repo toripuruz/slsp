@@ -13,37 +13,38 @@ namespace TwinDragons.Simulator;
 /// </summary>
 public static class DuoCards
 {
-    public const int StartBlow = 4, StartOpening = 2;
+    public const int StartBlow = 4, StartGuard = 3;
+    /// <summary>放つ時にこれだけためていれば、追加の効果が出る。妹の一撃は敵全体に当たり、兄の守りは破滅も与える。</summary>
+    public const int FullCharge = 3;
 
     // ---- 初期レリック「対の龍佩」の2つの働き。阿吽の呼吸があれば、交代のたびに両方が働く ----
 
-    /// <summary>妹の一撃。ため1つごとに、もう1回分強くなる。</summary>
+    /// <summary>妹の一撃。ため1つごとに、もう1回分強くなる。敵は1体だけなので、全体に当たるかどうかは分けていない。</summary>
     public static readonly PowerSpec SisterBlow = new("DuoSisterBlow")
     {
         SwitchOut = p => Acts(p, Red) ? p.DamageAllEnemies(p.Amount * (1 + p.Charge)) : Task.CompletedTask,
     };
 
-    /// <summary>隙。次のアタックの1発ごとに乗り、そのアタックで使い切る。</summary>
-    public static readonly PowerSpec Opening = new("DuoOpening")
-    {
-        DamageBonus = (amount, _) => amount,
-        AfterCard = (p, card) => card.IsAttack && !card.KeepsOpening && !p.Has(Clarity!.Power!) ? p.Lose(p.Amount) : Task.CompletedTask,
-        TurnEnd = p => p.Has(Clarity!.Power!) ? p.Lose(p.Amount) : Task.CompletedTask,
-    };
-
-    /// <summary>兄の隙</summary>
-    public static readonly PowerSpec BrotherRead = new("DuoBrotherRead")
+    /// <summary>兄の守り</summary>
+    public static readonly PowerSpec BrotherGuard = new("DuoBrotherGuard")
     {
         SwitchOut = async p =>
         {
             if (!Acts(p, Blue)) return;
-            await p.Draw(1);
-            await p.GainPower(Opening, p.Amount * (1 + p.Charge));
+            var block = p.Amount * (1 + p.Charge);
+            await p.GainBlock(block);
+            if (p.Charge >= FullCharge || p.Has(Clarity!.Power!)) await p.DoomAllEnemies(block);
         },
     };
 
     // ---- カードが付ける、一時的なパワー ----
 
+    /// <summary>活力。次のアタックの1発ごとに乗り、そのアタックで使い切る。</summary>
+    public static readonly PowerSpec Vigor = new("DuoVigor")
+    {
+        DamageBonus = (amount, _) => amount,
+        AfterCard = (p, card) => card.IsAttack ? p.Lose(p.Amount) : Task.CompletedTask,
+    };
     /// <summary>筋力</summary>
     public static readonly PowerSpec Strength = new("DuoStrength") { DamageBonus = (amount, _) => amount };
     /// <summary>残心。次のターンだけエナジーが増える。</summary>
@@ -133,11 +134,11 @@ public static class DuoCards
 
     /// <summary>鉄山靠</summary>
     public static readonly CardSpec IronShoulder = new("DuoIronShoulder", Red, Attack, Uncommon, 2,
-        new Vars { [V.Damage] = new(13, 17), [V.Vulnerable] = new(2, 3) },
+        new Vars { [V.Damage] = new(10, 13), [V.Block] = new(7, 10) },
         async c =>
         {
+            await c.GainBlock(c[V.Block]);
             await c.Attack(c[V.Damage]);
-            await c.ApplyVulnerable(c[V.Vulnerable]);
         });
 
     /// <summary>発勁。交代せずに、ためをその場で使い切る。</summary>
@@ -208,15 +209,15 @@ public static class DuoCards
     public static readonly CardSpec AllHands = Hit("DuoAllHands", Red, Rare, 2, new(10, 12), (V.PerHand, new(8, 11)),
         s => s[V.PerHand] * s.OtherCardsInHandOf(Red)) with { TargetsAll = true };
 
-    // ---- 青龍: 兄で隙を作り、連撃で突く ----
+    // ---- 青龍: 兄で守りながら、破滅で追い詰める ----
 
     /// <summary>掌打</summary>
     public static readonly CardSpec PalmStrike = new("DuoPalmStrike", Blue, Attack, Common, 1,
-        new Vars { [V.Damage] = new(7, 10), [V.Weak] = 1 },
+        new Vars { [V.Damage] = new(7, 9), [V.Doom] = new(5, 8) },
         async c =>
         {
             await c.Attack(c[V.Damage]);
-            await c.ApplyWeak(c[V.Weak]);
+            await c.ApplyDoom(c[V.Doom]);
         });
 
     // 連撃は、元のダメージを小さくしすぎず、回数が増える効果は作らない
@@ -224,15 +225,21 @@ public static class DuoCards
     /// <summary>旋脚</summary>
     public static readonly CardSpec WhirlKick = Combo("DuoWhirlKick", Common, 1, new(5, 7), 2);
 
-    /// <summary>いなし</summary>
-    public static readonly CardSpec Parry = Guard("DuoParry", Blue, Common, 1, new(8, 11));
+    /// <summary>いなし。守りながら破滅を積むことを、コモンのうちから見せる。</summary>
+    public static readonly CardSpec Parry = new("DuoParry", Blue, Skill, Common, 1,
+        new Vars { [V.Block] = new(6, 9), [V.Doom] = new(4, 6) },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.ApplyDoom(c[V.Doom]);
+        });
 
     /// <summary>引き手</summary>
     public static readonly CardSpec PullingHand = Guard("DuoPullingHand", Blue, Common, 1, new(6, 9)) with { HandsOver = true };
 
     /// <summary>百花繚乱</summary>
-    public static readonly CardSpec HundredFlowers = Hit("DuoHundredFlowers", Blue, Common, 2, new(4, 8),
-        (V.PerDeck, 2), s => s[V.PerDeck] * s.Deck.Names);
+    public static readonly CardSpec HundredFlowers = new("DuoHundredFlowers", Blue, Skill, Common, 2,
+        new Vars { [V.Doom] = new(8, 14), [V.PerDeck] = 2 }, c => c.ApplyDoom(c[V.Doom] + PerName(c))) { Extra = PerName };
 
     /// <summary>連環掌</summary>
     public static readonly CardSpec LinkedPalms = Combo("DuoLinkedPalms", Uncommon, 1, new(4, 5), 3);
@@ -242,34 +249,41 @@ public static class DuoCards
 
     /// <summary>心眼</summary>
     public static readonly CardSpec MindsEye = new("DuoMindsEye", Blue, Power, Uncommon, 1,
-        new Vars { [V.Power] = new(1, 2) }, c => c.GainPower(BrotherRead, c[V.Power]));
+        new Vars { [V.Power] = new(2, 3) }, c => c.GainPower(BrotherGuard, c[V.Power]));
 
     /// <summary>千変万化</summary>
     public static readonly CardSpec ThousandArts = PowerCard("DuoThousandArts", Blue, Uncommon, 1, new(1, 2),
         new("DuoThousandArtsPower")
         {
-            AfterCard = (p, _) => p.DamageAllEnemies(p.Amount),
+            AfterCard = (p, _) => p.DoomAllEnemies(p.Amount),
             TurnEnd = p => p.Front == Blue ? p.GainPower(ThousandArts!.Power!, 1) : Task.CompletedTask,
         });
 
-    /// <summary>青龍・千手</summary>
-    public static readonly CardSpec ThousandHands = Combo("DuoThousandHands", Rare, 2, new(6, 8), 4);
+    /// <summary>青龍・千手。積み上げたブロックを、そのまま決め手に変える。</summary>
+    public static readonly CardSpec ThousandHands = new("DuoThousandHands", Blue, Skill, Rare, 2,
+        new Vars { [V.Block] = new(10, 14) },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.ApplyDoom(c.Block);
+        })
+    { TargetsAll = true };
 
     /// <summary>見極め</summary>
     public static readonly CardSpec Discern = new("DuoDiscern", Blue, Skill, Common, 0,
-        new Vars { [V.Force] = 2, [V.Draw] = new(1, 2) },
+        new Vars { [V.Doom] = 3, [V.Draw] = new(1, 2) },
         async c =>
         {
-            await c.GainPower(Opening, c[V.Force]);
+            await c.ApplyDoom(c[V.Doom]);
             await c.Draw(c[V.Draw]);
         });
 
     /// <summary>虚実</summary>
     public static readonly CardSpec Feint = new("DuoFeint", Blue, Skill, Uncommon, 1,
-        new Vars { [V.Force] = new(4, 6), [V.Draw] = 1 },
+        new Vars { [V.Doom] = new(7, 10), [V.Draw] = 2 },
         async c =>
         {
-            await c.GainPower(Opening, c[V.Force]);
+            await c.ApplyDoom(c[V.Doom]);
             await c.Draw(c[V.Draw]);
         });
 
@@ -292,25 +306,27 @@ public static class DuoCards
 
     /// <summary>化勁</summary>
     public static readonly CardSpec Neutralize = new("DuoNeutralize", Blue, Skill, Uncommon, 1,
-        new Vars { [V.Block] = new(8, 10), [V.Force] = new(3, 5) },
+        new Vars { [V.Block] = new(8, 10), [V.Doom] = new(8, 12) },
         async c =>
         {
             await c.GainBlock(c[V.Block]);
-            if (c.EnemyWillAttack) await c.GainPower(Opening, c[V.Force]);
+            if (c.EnemyWillAttack) await c.ApplyDoom(c[V.Doom]);
         })
     { IsPrimed = s => s.EnemyWillAttack };
 
     /// <summary>流水</summary>
-    public static readonly CardSpec FlowingWater = PowerCard("DuoFlowingWater", Blue, Uncommon, 1, new(1, 2),
-        new("DuoFlowingWaterPower") { AfterHit = p => p.GainBlock(p.Amount) });
+    public static readonly CardSpec FlowingWater = PowerCard("DuoFlowingWater", Blue, Uncommon, 1, new(2, 3),
+        new("DuoFlowingWaterPower") { AfterBlock = p => p.DoomAllEnemies(p.Amount) });
 
-    /// <summary>明鏡止水</summary>
-    public static readonly CardSpec Clarity = new("DuoClarity", Blue, Power, Rare, 2,
+    /// <summary>明鏡止水。ためが少ないまま何度も下がるデッキでも、破滅を積めるようになる。</summary>
+    public static readonly CardSpec Clarity = new("DuoClarity", Blue, Power, Rare, 1,
         new Vars(), c => c.GainPower(Clarity!.Power!, 1))
     { Power = new("DuoClarityPower"), UpgradeCostBy = -1 };
 
     /// <summary>無影脚</summary>
-    public static readonly CardSpec ShadowlessKick = Combo("DuoShadowlessKick", Rare, 1, new(7, 9), 2) with { KeepsOpening = true };
+    public static readonly CardSpec ShadowlessKick = new("DuoShadowlessKick", Blue, Attack, Rare, 1,
+        new Vars { [V.Damage] = new(7, 9), [V.Hits] = 2 },
+        c => c.Attack(c[V.Damage], c[V.Hits] + (c.EnemyDoom > 0 ? 1 : 0))) { IsPrimed = s => s.EnemyDoom > 0 };
 
     /// <summary>先の先</summary>
     public static readonly CardSpec StrikeFirst = new("DuoStrikeFirst", Blue, Skill, Rare, 1,
@@ -321,12 +337,8 @@ public static class DuoCards
         new Vars { [V.Draw] = new(7, 9) }, c => c.Draw(Math.Max(0, c[V.Draw] - c.OtherCardsInHand)));
 
     /// <summary>秘孔</summary>
-    public static readonly CardSpec HiddenPoint = new("DuoHiddenPoint", Blue, Power, Rare, 2,
-        new Vars { [V.Power] = 1 }, c => c.GainPower(HiddenPoint!.Power!, c[V.Power]))
-    {
-        Power = new("DuoHiddenPointPower") { SwitchOut = p => p.Front == Blue ? p.ApplyVulnerable(p.Amount) : Task.CompletedTask },
-        UpgradeCostBy = -1,
-    };
+    public static readonly CardSpec HiddenPoint = new("DuoHiddenPoint", Blue, Skill, Rare, 1,
+        new Vars(), c => c.ApplyDoom(DoomNow(c))) { Exhaust = true, UpgradeCostBy = -1, Extra = DoomNow };
 
     /// <summary>青龍・水鏡</summary>
     public static readonly CardSpec WaterMirror = new("DuoWaterMirror", Blue, Skill, Rare, 2,
@@ -386,16 +398,23 @@ public static class DuoCards
     { Power = new("DuoUnisonPower"), UpgradeCostBy = -1 };
 
     /// <summary>二人三脚。先に1回、効果の後にもう1回交代するので、前にいる方は変わらない。</summary>
-    public static readonly CardSpec ThreeLegged = Guard("DuoThreeLegged", Purple, Uncommon, 1, new(5, 9)) with { HandsOver = true };
+    public static readonly CardSpec ThreeLegged = new("DuoThreeLegged", Purple, Skill, Uncommon, 1,
+        new Vars { [V.Block] = new(3, 6), [V.Draw] = 1 },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.Draw(c[V.Draw]);
+        })
+    { HandsOver = true };
 
     /// <summary>入り乱れ</summary>
     public static readonly CardSpec Melee = Hit("DuoMelee", Purple, Uncommon, 4, new(24, 32)) with { CheaperPerSwitch = true };
 
     /// <summary>以心伝心</summary>
     public static readonly CardSpec Telepathy = new("DuoTelepathy", Purple, Power, Uncommon, 2,
-        new Vars { [V.Power] = 1 }, c => c.GainPower(Telepathy!.Power!, c[V.Power]))
+        new Vars { [V.Power] = 2 }, c => c.GainPower(Telepathy!.Power!, c[V.Power]))
     {
-        Power = new("DuoTelepathyPower") { SwitchOut = p => p.CrossingsThisTurn == 1 ? p.GainEnergy(p.Amount) : Task.CompletedTask },
+        Power = new("DuoTelepathyPower") { SwitchOut = p => p.CrossingsThisTurn == 1 ? p.Draw(p.Amount) : Task.CompletedTask },
         UpgradeCostBy = -1,
     };
 
@@ -408,9 +427,9 @@ public static class DuoCards
         new Vars { [V.Power] = 1 }, c => c.GainPower(WildDance!.Power!, c[V.Power]))
     { Power = new("DuoWildDancePower") { SwitchOut = p => p.GainPower(Strength, p.Amount) }, UpgradeCostBy = -1 };
 
-    /// <summary>合体技。妹の一撃と兄の隙を両方育てるほど強い。</summary>
-    public static readonly CardSpec Combination = Hit("DuoCombination", Purple, Rare, 2, new(12, 16), (V.Bonus, new(2, 3)),
-        s => s[V.Bonus] * (s.AmountOf(SisterBlow) + s.AmountOf(BrotherRead)));
+    /// <summary>合体技。妹の一撃と兄の守りを両方育てるほど強い。</summary>
+    public static readonly CardSpec Combination = Hit("DuoCombination", Purple, Rare, 2, new(10, 14), (V.Bonus, new(2, 3)),
+        s => s[V.Bonus] * (s.AmountOf(SisterBlow) + s.AmountOf(BrotherGuard)));
 
     /// <summary>影拳。分身で手札に加わる。</summary>
     public static readonly CardSpec ShadowFist = Hit("DuoShadowFist", Purple, Token, 0, new(5, 8)) with { Exhaust = true };
@@ -556,14 +575,14 @@ public static class DuoCards
         async c =>
         {
             await c.GainBlock(c[V.Block]);
-            await c.GainPower(BrotherRead, c[V.Power]);
+            await c.GainPower(BrotherGuard, c[V.Power]);
         });
 
     // ---- 協力プレイ用: 1人の時は出ない。ここでは自分への効果だけが働く ----
 
     /// <summary>号令</summary>
     public static readonly CardSpec Rally = new("DuoRally", Red, Skill, Uncommon, 1,
-        new Vars { [V.Force] = new(4, 6) }, c => c.GainPower(Opening, c[V.Force])) { MultiplayerOnly = true };
+        new Vars { [V.Force] = new(6, 9) }, c => c.GainPower(Vigor, c[V.Force])) { MultiplayerOnly = true };
 
     /// <summary>ここは任せて</summary>
     public static readonly CardSpec LeaveItToMe = new("DuoLeaveItToMe", Blue, Skill, Uncommon, 1,
@@ -614,7 +633,7 @@ public static class DuoCards
     [
         ("初期", []),
         ("赤龍", [DrivingPunch, StepIn, Stomp, YourTurn, Signature, AllOut, Undaunted, SingleMind]),
-        ("青龍", [PalmStrike, WhirlKick, Parry, PullingHand, LinkedPalms, CircleStep, MindsEye, ThousandArts]),
+        ("青龍", [PalmStrike, Parry, PullingHand, HundredFlowers, CircleStep, MindsEye, ThousandArts, FlowingWater]),
         ("紫龍", [QuickChange, TwinDragonPalm, ThreeLegged, PairedWings, CrimsonAzureKick, CircleWalk, YinYangPalm, Resonance]),
     ];
 
@@ -622,6 +641,8 @@ public static class DuoCards
     private static bool Often(ICardState s) => s.CrossingsThisTurn >= 2;
     private static int PerCharge(ICardState s) => s[V.PerCharge] * s.Charge;
     private static int BlowNow(ICardState s) => s.AmountOf(SisterBlow) * (1 + s.Charge);
+    private static int PerName(ICardState s) => s[V.PerDeck] * s.Deck.Names;
+    private static int DoomNow(ICardState s) => s.EnemyDoom;
     private static int PerSwitch(ICardState s) => s[V.PerTurnCross] * s.CrossingsThisTurn;
 
     private static CardSpec Hit(string name, DragonType type, SpecRarity rarity, int cost, Num damage,

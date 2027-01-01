@@ -84,9 +84,11 @@ public static class Features
         Scalar(enemyHp < 45 ? 1 : 0);
         Scalar(enemyHp < 90 ? 1 : 0);
         Scalar(MathF.Sqrt(enemyHp) / 14f);
-        Scalar(b.Red / 6f);
-        Scalar(b.Blue / 6f);
-        Scalar(Math.Min(b.Red, b.Blue) / 6f);
+        // 兄妹の版に気はないので、場所を借りて破滅と、倒すまでの残りを入れる
+        var left = Math.Max(0, enemyHp - b.EnemyDoom);
+        Scalar(b.HasFront ? b.EnemyDoom / 50f : b.Red / 6f);
+        Scalar(b.HasFront ? left / 100f : b.Blue / 6f);
+        Scalar(b.HasFront ? MathF.Sqrt(left) / 14f : Math.Min(b.Red, b.Blue) / 6f);
         Scalar(b.Cross.Total / 10f);
         Scalar(b.Cross.Purples / 10f);
         Scalar(b.EnemyVulnerable / 2f);

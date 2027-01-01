@@ -61,7 +61,8 @@ function draw() {
   $('hpText').textContent = `${s.hp}/${s.maxHp}` + (s.block ? ` 盾${s.block}` : '');
   $('hpText').parentElement.classList.toggle('guard', s.block > 0);
   $('foeFill').style.width = `${100 * e.hp / e.maxHp}%`;
-  $('foeText').textContent = `${e.name} ${e.hp}/${e.maxHp}`;
+  $('foeText').textContent = `${e.name} ${e.hp}/${e.maxHp}` + (e.doom ? ` 滅${e.doom}` : '');
+  $('foeDoom').style.width = `${100 * Math.min(e.hp, e.doom) / e.maxHp}%`;
   if ($('foeArt').dataset.k !== e.name) { $('foeArt').innerHTML = FOES[e.name]; $('foeArt').dataset.k = e.name; }
   $('intent').textContent = e.hits ? `攻撃 ${e.damage}${e.hits > 1 ? `×${e.hits}` : ''}` : '様子を見ている';
   $('energy').textContent = `${s.energy}/${s.maxEnergy}`;
@@ -74,7 +75,7 @@ function draw() {
   $('redPips').parentElement.hidden = !!(s.kata || s.front);
   $('front').hidden = !s.front;
   if (s.front) {
-    const acts = { red: `敵に${s.blow}ダメージ`, blue: `1枚引き、隙+${s.opening}` };
+    const acts = { red: `敵${s.full ? '全体' : ''}に${s.blow}ダメージ`, blue: `${s.guard}ブロック${s.guardDooms ? `、破滅${s.guard}` : ''}` };
     $('front').innerHTML = `<b class="${s.front}">${s.front === 'red' ? '妹' : '兄'}が前</b><strong>ため${s.charge}</strong><span>交代すると：${s.both ? `${acts.red}、${acts.blue}` : acts[s.front]}</span>`;
   }
   $('us').dataset.front = s.front ?? '';
@@ -298,11 +299,12 @@ const showDuoHelp = () => show(`<h1>遊び方（兄妹の版）</h1><ul>
   <li><b>エナジー</b>は毎ターン3。カードの左上の数だけ使います。</li>
   <li><b>前に立つ</b>：赤いカードを使うと妹が、青いカードを使うと兄が前に出ます。紫のカードは二人の技で、使うと必ず交代します。ストライクと防御では変わりません。</li>
   <li><b>ため</b>：前にいる方のカードを続けて使うと、1枚ごとに1つたまります。次のターンにも残ります。</li>
-  <li><b>交代</b>すると、下がる方がためを放ちます。妹は<b>妹の一撃</b>で敵にダメージ、兄はカードを1枚引いて<b>隙</b>を作ります。ため1つごとに、もう1回分強くなります。</li>
-  <li><b>隙</b>：次に使うアタックのダメージが、1発ごとに増えます。使うまで残ります。</li>
-  <li>放つのはカードの効果より先です。兄から妹に交代すると、そのカードのアタックから隙が乗ります。「交代する」と書かれたカードは、効果の後に交代します。</li>
+  <li><b>交代</b>すると、下がる方がためを放ちます。妹は<b>妹の一撃</b>で敵にダメージ、兄は<b>兄の守り</b>でブロック。ため1つごとに、もう1回分強くなります。</li>
+  <li><b>ため3以上</b>で放つと、妹の一撃は敵全体に当たり、兄の守りは同じ量の<b>破滅</b>も与えます。</li>
+  <li><b>破滅</b>：敵のターンの終わりに、敵のHPが破滅以下なら倒れます。減らずに積み重なり、HPの棒に紫で出ます。</li>
+  <li>放つのはカードの効果より先です。「交代する」と書かれたカードは、効果の後に交代します。</li>
   <li><b>筋力</b>：アタックのダメージが、1発ごとに増えます。戦闘が終わるまで残ります。<b>廃棄</b>：使うと、この戦闘ではもう出てきません。<b>保留</b>：ターンが終わっても手札に残ります。</li>
-  <li><b>赤龍</b>はためた一撃を育てます。<b>青龍</b>は隙と連撃で攻めます。<b>紫龍</b>は交代するほど強くなります。戦闘は妹が前で始まります。</li>
+  <li><b>赤龍</b>はためた一撃を育てます。<b>青龍</b>は守りながら、破滅で追い詰めます。<b>紫龍</b>は交代するほど強くなります。戦闘は妹が前で始まります。</li>
   <li><b>金色の枠</b>：今使うと追加の効果が出るカード。手札の数字は、今使った時の値です。</li>
   <li><b>弱体</b>：受けるアタックのダメージが1.5倍になります。<b>脱力</b>：与えるアタックのダメージが0.75倍になります。</li>
   <li><b>盾</b>（ブロック）は敵の攻撃を防ぎ、次の自分のターンに消えます。</li>
