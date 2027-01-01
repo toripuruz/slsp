@@ -1,6 +1,6 @@
 """戦闘中の立ち絵(透明な背景のPNG)から、ゲームに入れる大きさの絵と、揺れる場所を示すマスクを作る。
 
-python tools/Art/make_combat_art.py 出力先 brother=兄.png sister=妹.png sister_strike=妹の突き.png
+python tools/Art/make_combat_art.py 出力先 brother=兄.png sister=妹.png sister_strike=妹の突き.png brother_strike=兄の蹴り.png
 渡した絵だけを作り直す。
 
 マスク: 赤 = 髪、緑 = 布、青 = 呼吸で上下する上半身。濃いほど大きく動く。
@@ -41,7 +41,15 @@ SISTER_STRIKE = dict(guide=961, height=519, breath=(568, 348), still=[], parts=[
     (CLOTH, [(512, 558), (512, 638), (152, 818), (82, 708), (112, 538), (282, 528)], (572, 588), 480),
     (CLOTH, [(572, 728), (672, 748), (612, 938), (362, 893)], (632, 608), 420),
 ])
-ARTS = dict(brother=BROTHER, sister=SISTER, sister_strike=SISTER_STRIKE)
+BROTHER_STRIKE = dict(guide=964, height=656, breath=(401, 211), still=[], parts=[
+    (HAIR, [(431, 131), (441, 211), (231, 246), (-9, 281), (-19, 151), (231, 151)], (431, 171), 460),
+    (HAIR, [(451, -19), (531, -19), (531, 26), (506, 43), (461, 31)], (509, 39), 90),
+    (CLOTH, [(511, 421), (521, 461), (291, 581), (241, 541), (161, 521), (156, 421), (351, 421)], (521, 436), 380),
+    (CLOTH, [(491, 481), (471, 601), (331, 671), (61, 681), (61, 501), (351, 501)], (531, 451), 480),
+    (CLOTH, [(591, 451), (611, 541), (521, 781), (311, 756), (411, 621)], (611, 401), 440),
+    (CLOTH, [(591, 431), (631, 431), (516, 606), (421, 606), (451, 551)], (621, 401), 330),
+])
+ARTS = dict(brother=BROTHER, brother_strike=BROTHER_STRIKE, sister=SISTER, sister_strike=SISTER_STRIKE)
 
 
 def mask_for(size, art):

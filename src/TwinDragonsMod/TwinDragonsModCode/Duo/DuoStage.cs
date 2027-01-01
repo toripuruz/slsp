@@ -3,7 +3,7 @@ using Godot;
 namespace TwinDragonsMod.TwinDragonsModCode.Duo;
 
 /// <summary>
-/// 戦闘画面に立つ兄妹を動かす。構えの絵と、あれば突きの絵(Strike)を、位置、傾き、伸び縮みで動かす。
+/// 戦闘画面に立つ兄妹を動かす。構えの絵と打つ絵(Strike)を、位置、傾き、伸び縮みで動かす。
 /// 髪と布の揺れと呼吸は、scenes/combat.tres のシェーダーがいつも動かしている。
 /// Godotだけに頼り、ゲーム本体を使わないので、tools/CombatPreview でも同じものが動く。
 /// </summary>
@@ -61,7 +61,9 @@ public sealed class DuoStage
         if (sister)
         {
             // 兄は守りの構えのまま滑って下がり、妹が勢いよく飛び出す
-            _brother.MoveTo(Back, 0.34, hop: 0, Tween.TransitionType.Sine);
+            var hold = _brother.Striking ? 0.11 : 0;
+            _brother.MoveTo(Back, 0.34, hop: 0, Tween.TransitionType.Sine, hold);
+            if (_brother.Striking) _brother.Act(new(hold, _brother.Now) { Strike = true }, new(0.2, default));
             _sister.MoveTo(Front, 0.3, hop: 6, Tween.TransitionType.Back);
             _sister.Act(new(0.12, new() { Skew = 0.16f, Stretch = 0.05f, Gust = -26 }), new(0.24, default));
             Ghosts(_sister, 3);
@@ -89,6 +91,8 @@ public sealed class DuoStage
     private void Attack(Actor who)
     {
         if (_down) return;
+        // 前へ出ながら打つ時も、下がる方に隠れないようにする
+        _visuals.MoveChild(who.Slot, -1);
         if (who == _sister)
         {
             // 腰の拳をさらに引き、踏み込んで正拳突き。突ききった形で一瞬止める。当たるのはカードのダメージが出る0.15秒の頃
@@ -103,11 +107,15 @@ public sealed class DuoStage
         }
         else
         {
-            // 構えを崩さず、半歩で打つ
-            who.Act(new(0.06, new() { X = -7, Stretch = -0.02f }),
-                new(0.08, new() { X = 62, Skew = 0.06f, Gust = -20 }, Tween.TransitionType.Expo),
-                new(0.1, new() { X = 64, Skew = 0.05f, Gust = -6 }),
-                new(0.3, default, Tween.TransitionType.Sine));
+            // 片手を背に隠したまま、前の足で横蹴り。蹴りきって静止し、静かに戻る
+            who.Act(new(0.07, new() { X = -12, Skew = -0.05f, Stretch = -0.04f }),
+                new(0.05, new() { X = 30, Skew = -0.03f, Stretch = 0.02f, Gust = -16 }, Tween.TransitionType.Expo) { Strike = true },
+                new(0.05, new() { X = 34, Gust = -6 }) { Strike = true },
+                new(0.18, new() { X = 35, Gust = 3 }) { Strike = true },
+                new(0.08, new() { X = 18, Stretch = -0.03f, Gust = 8 }),
+                new(0.24, default, Tween.TransitionType.Sine));
+            Ghosts(who, 1);
+            Burst(who, 0.12);
         }
     }
 
@@ -163,7 +171,7 @@ public sealed class DuoStage
     }
 
     /// <summary>
-    /// 拳の先で衝撃が弾ける。打つのはいつも前なので、前に立った時の拳の所に出す。
+    /// 拳や足の先で衝撃が弾ける。打つのはいつも前なので、前に立った時の位置に出す。
     /// 打ってすぐ下がっても付いていかないよう、本人とは別に置く。
     /// </summary>
     private void Burst(Actor who, double delay)
@@ -237,7 +245,7 @@ public sealed class DuoStage
     private readonly record struct Key(double Time, Pose Pose,
         Tween.TransitionType Trans = Tween.TransitionType.Sine, Tween.EaseType Ease = Tween.EaseType.Out)
     {
-        /// <summary>突きの絵に替える。絵が無い方は構えのまま。</summary>
+        /// <summary>打つ絵に替える。絵が無ければ構えのまま。</summary>
         public bool Strike { get; init; }
     }
 
