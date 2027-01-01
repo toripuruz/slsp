@@ -2,26 +2,32 @@ using BaseLib.Abstracts;
 using BaseLib.Extensions;
 using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
 using TwinDragons.Rules;
 using TwinDragonsMod.TwinDragonsModCode.Character;
+using TwinDragonsMod.TwinDragonsModCode.Duo;
 using TwinDragonsMod.TwinDragonsModCode.Extensions;
-using TwinDragonsMod.TwinDragonsModCode.Ki;
 using TwinDragonsMod.TwinDragonsModCode.Powers;
 
 namespace TwinDragonsMod.TwinDragonsModCode.Cards;
 
 /// <summary>
-/// 双龍のカードの土台。数値と効果は <see cref="Balance"/> の CardSpec から読み、ここではゲームにつなぐだけ。
+/// 双龍のカードの土台。数値と効果は <see cref="DuoCards"/> の CardSpec から読み、ここではゲームにつなぐだけ。
 /// </summary>
 [Pool(typeof(TwinDragonsCardPool))]
 public abstract class DragonCard : ConstructedCardModel
 {
+    /// <summary>説明文の最後に出す、今使った時の合計。上乗せ(Extra)があるカードだけが持つ。</summary>
+    private const string Total = "Total";
+
     public CardSpec Spec { get; }
 
-    protected DragonCard(CardSpec spec) : base(
+    protected DragonCard(CardSpec spec, Tip tips = Tip.None) : base(
         spec.Cost,
         spec.Kind switch
         {
@@ -34,9 +40,14 @@ public abstract class DragonCard : ConstructedCardModel
             SpecRarity.Basic => CardRarity.Basic,
             SpecRarity.Common => CardRarity.Common,
             SpecRarity.Uncommon => CardRarity.Uncommon,
-            _ => CardRarity.Rare,
+            SpecRarity.Rare => CardRarity.Rare,
+            SpecRarity.Ancient => CardRarity.Ancient,
+            _ => CardRarity.Token,
         },
-        spec.Kind != SpecKind.Attack ? TargetType.Self : spec.TargetsAll ? TargetType.AllEnemies : TargetType.AnyEnemy)
+        spec.TargetsAll ? TargetType.AllEnemies
+        : spec.AimsAtEnemy ? TargetType.AnyEnemy
+        : spec.AimsAtAlly ? TargetType.AnyAlly
+        : TargetType.Self)
     {
         Spec = spec;
 
@@ -46,11 +57,12 @@ public abstract class DragonCard : ConstructedCardModel
             else if (name == V.Block) WithBlock(num.Base, num.Delta);
             else if (name == V.Energy) WithEnergy(num.Base, num.Delta);
             else if (name == V.Draw) WithCards(num.Base, num.Delta);
-            else if (name == V.Force) WithPower<CoiledForcePower>(name, num.Base, num.Delta);
+            else if (name == V.Force) WithPower<VigorPower>(name, num.Base, num.Delta);
             else if (name == V.Vulnerable) WithPower<VulnerablePower>(name, num.Base, num.Delta);
             else if (name == V.Weak) WithPower<WeakPower>(name, num.Base, num.Delta);
             else WithVar(name, num.Base, num.Delta);
         }
+        if (spec.Extra != null) AddTotal(spec);
 
         switch (spec.Type)
         {
@@ -61,32 +73,75 @@ public abstract class DragonCard : ConstructedCardModel
         if (spec.Retain) WithKeyword(CardKeyword.Retain);
         if (spec.Exhaust) WithKeyword(CardKeyword.Exhaust);
         if (spec.UpgradeCostBy != 0) WithCostUpgradeBy(spec.UpgradeCostBy);
-        if (spec.Vars.ContainsKey(V.Hakkei)) WithTip(DragonKeywords.Hakkei);
 
-        if (spec.RedCost > 0) CustomResources<RedKi>.SetCanonicalCost(this, spec.RedCost);
-        if (spec.BlueCost > 0) CustomResources<BlueKi>.SetCanonicalCost(this, spec.BlueCost);
+        if (tips.HasFlag(Tip.Switch)) WithTip(DragonKeywords.Switch);
+        if (tips.HasFlag(Tip.Charge)) WithTip(DragonKeywords.Charge);
+        if (tips.HasFlag(Tip.SisterBlow)) WithTip(typeof(DuoSisterBlow));
+        if (tips.HasFlag(Tip.BrotherGuard)) WithTip(typeof(DuoBrotherGuard));
+        if (tips.HasFlag(Tip.Doom)) WithTip(typeof(DoomPower));
+        if (tips.HasFlag(Tip.Strength)) WithTip(typeof(StrengthPower));
+    }
+
+    private void AddTotal(CardSpec spec)
+    {
+        // 計算の関数は、別のカードにも使い回されるので、渡されたカードだけを見る
+        static decimal Extra(CardModel card, Creature? target) =>
+            card is DragonCard { IsInCombat: true } dragon ? dragon.Spec.Extra!(new GameCardState(dragon, target)) : 0;
+
+        Num Base(string name) => spec.Vars.GetValueOrDefault(name);
+        if (spec.Kind == SpecKind.Attack)
+            WithCalculatedDamage(Total, Base(V.Damage).Base, Extra, ValueProp.Move, Base(V.Damage).Delta);
+        else if (spec.Vars.ContainsKey(V.Block))
+            WithCalculatedBlock(Total, Base(V.Block).Base, Extra, ValueProp.Move, Base(V.Block).Delta);
+        else
+            WithCalculatedVar(Total, Base(V.Doom).Base, Extra, Base(V.Doom).Delta);
+    }
+
+    protected override void AddExtraArgsToDescription(LocString description)
+    {
+        base.AddExtraArgsToDescription(description);
+        description.Add("ShowsTotal", Spec.Extra != null && IsInCombat);
     }
 
     protected sealed override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        if (cardPlay.IsFirstInSeries)
+        {
+            DuoActions.Say(this);
+            await DuoActions.StepForward(choiceContext, this, cardPlay.Target);
+        }
         await Spec.Play(new GameCardContext(this, choiceContext, cardPlay));
-        KiActions.RecordPlay(cardPlay, Spec.Type);
+        if (cardPlay.IsLastInSeries && Spec.HandsOver)
+            await DuoActions.Switch(choiceContext, Owner, cardPlay.Target);
     }
 
-    /// <summary>保留されるたびに、この戦闘中だけダメージが増えるか、コストが減る。</summary>
+    protected override bool HasEnergyCostX => Spec.CostsAll;
+
+    public override CardMultiplayerConstraint MultiplayerConstraint =>
+        Spec.MultiplayerOnly ? CardMultiplayerConstraint.MultiplayerOnly : CardMultiplayerConstraint.None;
+
+    /// <summary>交代した回数や、ための数だけ、コストが下がる。</summary>
+    public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
+    {
+        modifiedCost = originalCost;
+        if (card != this || !IsInCombat) return false;
+        var less = Spec.CheaperPerSwitch ? DuoActions.SwitchesThisTurn(Owner) : Spec.CheaperPerCharge ? DuoActions.Charge(Owner) : 0;
+        if (less <= 0) return false;
+        modifiedCost = Math.Max(0, originalCost - less);
+        return true;
+    }
+
+    /// <summary>保留されるたびに、この戦闘中だけダメージが増える。</summary>
     public override Task AfterFlush(PlayerChoiceContext choiceContext, MegaCrit.Sts2.Core.Entities.Players.Player player,
         IReadOnlyCollection<CardModel> flushedCards, IReadOnlyCollection<CardModel> retainedCards)
     {
-        if (!retainedCards.Contains(this)) return Task.CompletedTask;
-        if (Spec.Vars.ContainsKey(V.RetainDiscount))
-            EnergyCost.AddThisCombat(-DynamicVars[V.RetainDiscount].IntValue);
-        if (Spec.Vars.ContainsKey(V.RetainGrowth))
+        if (Spec.Vars.ContainsKey(V.RetainGrowth) && retainedCards.Contains(this))
             DynamicVars.Damage.BaseValue += DynamicVars[V.RetainGrowth].BaseValue;
         return Task.CompletedTask;
     }
 
-    protected override bool ShouldGlowGoldInternal =>
-        Spec.IsPrimed != null && IsInCombat && Spec.IsPrimed(new GameCardState(this));
+    protected override bool ShouldGlowGoldInternal => Spec.IsPrimed != null && IsInCombat
+        && CombatState!.HittableEnemies.Any(enemy => Spec.IsPrimed(new GameCardState(this, enemy)));
 
     private string ImageFile => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png";
     protected override string PortraitPngPath => ImageFile.BigCardImagePath(Spec.Type);

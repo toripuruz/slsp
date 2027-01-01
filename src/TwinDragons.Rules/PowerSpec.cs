@@ -45,6 +45,10 @@ public sealed record PowerSpec(string Name)
     public bool KeepsAlive { get; init; }
     /// <summary>次にターンを終える時、手札を捨てない。</summary>
     public bool KeepsHand { get; init; }
+    /// <summary>あるかないかだけのパワー。アイコンに数字を出さない。</summary>
+    public bool HasNoAmount { get; init; }
+    /// <summary>アイコンの数字に、量ではなくCounterを出す。</summary>
+    public bool ShowsCounter { get; init; }
     /// <summary>カードの色を変える。nullなら元のまま。</summary>
     public Func<CardSpec, DragonType?>? Recolors { get; init; }
 }
@@ -70,4 +74,6 @@ public interface IPowerContext : IEffects
     Task Lose(int amount);
     /// <summary>敵全体に与える。アタックではないので、当てた回数には入らない。</summary>
     Task DamageAllEnemies(int amount);
+    /// <summary>敵1体に与える。交代させたカードの対象がいればその敵、いなければランダムな敵。</summary>
+    Task DamageEnemy(int amount) => DamageAllEnemies(amount);
 }

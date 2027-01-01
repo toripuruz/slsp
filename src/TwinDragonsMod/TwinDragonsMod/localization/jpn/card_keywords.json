@@ -1,14 +1,12 @@
 {
   "TWINDRAGONSMOD-RED_DRAGON.title": "赤龍",
-  "TWINDRAGONSMOD-RED_DRAGON.description": "妹の型。重い一撃を得意とする。",
+  "TWINDRAGONSMOD-RED_DRAGON.description": "妹のカード。使うと[gold]妹[/gold]が前に立つ。もう前にいれば、[gold]ため[/gold]が1増える。",
   "TWINDRAGONSMOD-BLUE_DRAGON.title": "青龍",
-  "TWINDRAGONSMOD-BLUE_DRAGON.description": "兄の型。連撃を得意とする。",
+  "TWINDRAGONSMOD-BLUE_DRAGON.description": "兄のカード。使うと[gold]兄[/gold]が前に立つ。もう前にいれば、[gold]ため[/gold]が1増える。",
   "TWINDRAGONSMOD-PURPLE_DRAGON.title": "紫龍",
-  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "エナジーに加えて[gold]赤の気[/gold]と[gold]青の気[/gold]を払って使う。",
-  "TWINDRAGONSMOD-HAKKEI.title": "発勁",
-  "TWINDRAGONSMOD-HAKKEI.description": "このカードと同じ色の気が書かれた数以上あれば、その数を消費して追加の効果を得る。",
-  "TWINDRAGONSMOD-HARMONY.title": "調和",
-  "TWINDRAGONSMOD-HARMONY.description": "[gold]赤の気[/gold]と[gold]青の気[/gold]のうち、少ない方を1得る。同じ数なら両方を1得る。",
-  "TWINDRAGONSMOD-CROSSING.title": "交差",
-  "TWINDRAGONSMOD-CROSSING.description": "同じターンに[gold]赤龍[/gold]の次に[gold]青龍[/gold]、または[gold]青龍[/gold]の次に[gold]赤龍[/gold]のカードを使うこと。"
+  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "二人のカード。使うと必ず[gold]交代[/gold]する。",
+  "TWINDRAGONSMOD-CHARGE.title": "ため",
+  "TWINDRAGONSMOD-CHARGE.description": "前にいる方のカードを続けて使うと増える。ターンが終わっても残る。[gold]交代[/gold]する時、下がる方がすべて放つ。",
+  "TWINDRAGONSMOD-SWITCH.title": "交代",
+  "TWINDRAGONSMOD-SWITCH.description": "前に立つ方が入れ替わる。カードの効果より先に、下がる方が[gold]妹の一撃[/gold]か[gold]兄の守り[/gold]を放つ。"
 }

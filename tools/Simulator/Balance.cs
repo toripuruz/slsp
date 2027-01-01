@@ -1,19 +1,20 @@
+using TwinDragons.Rules;
 using static TwinDragons.Rules.DragonType;
 using static TwinDragons.Rules.SpecKind;
 using static TwinDragons.Rules.SpecRarity;
 using Vars = System.Collections.Generic.Dictionary<string, TwinDragons.Rules.Num>;
 
-namespace TwinDragons.Rules;
+namespace TwinDragons.Simulator;
 
 /// <summary>
-/// 双龍の数値と効果の一覧。バランス調整はこのファイルだけを直す。
+/// 前に作っていた「気の版」。今のMODでは使わず、比べるために残している。今のカードは TwinDragons.Rules/DuoCards.cs。
 /// new(12, 15) は「通常12、強化後15」。
 /// </summary>
 public static class Balance
 {
-    public const int KiCap = 6;
-    public const int StartingHp = 74;
-    public const int StartingGold = 99;
+    public const int KiCap = KiRules.KiCap;
+    public const int StartingHp = DuoCards.StartingHp;
+    public const int StartingGold = DuoCards.StartingGold;
     public const int PendantKi = 2; // 対の龍佩
     public const int PearlKi = 3;   // 双龍の宝珠
     public const int HeavyCost = 2; // 「重いカード」とみなすコスト

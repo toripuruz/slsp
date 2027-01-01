@@ -4,8 +4,9 @@ using TwinDragons.Simulator;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-// 最初に「型」か「兄妹」と付けると、試作中の版で動かす。他の部品が読み込まれる前に決める
-if (args.FirstOrDefault() is "型" or "兄妹")
+// 最初に「型」か「気」と付けると、前に試した版で動かす。他の部品が読み込まれる前に決める
+CardSet.Current = CardSet.Duo;
+if (args.FirstOrDefault() is "型" or "気" or "兄妹")
 {
     CardSet.Current = CardSet.Named(args[0] + "の版");
     args = args[1..];
@@ -29,7 +30,7 @@ switch (args.FirstOrDefault())
     case "train": Trainer.LoadOrTrain(again: true); break;
     default:
         Console.WriteLine("""
-            使い方(先頭に「型」か「兄妹」を付けると、試作中の版になる。例: 兄妹 runs):
+            使い方(先頭に「型」か「気」を付けると、前に試した版になる。例: 型 runs):
               balance [戦闘数]   3つの軸のデッキを比べる
               cards [デッキ数]   カードごとの強さと、AIが選ぶ割合を比べる
               runs [回数]        連戦を通しで遊ばせる

@@ -5,10 +5,12 @@ public enum KiColor { Red, Blue }
 /// <summary>カードの型。共通は交差に関わらない。</summary>
 public enum DragonType { Neutral, Red, Blue, Purple }
 
-/// <summary>気の計算。ゲーム本体に依存しないので、MODとシミュレーターの両方から使う。</summary>
+/// <summary>「気の版」だけで使う、気の計算。今のMODでは使わない。</summary>
 public static class KiRules
 {
-    public static int Clamp(int amount) => Math.Clamp(amount, 0, Balance.KiCap);
+    public const int KiCap = 6;
+
+    public static int Clamp(int amount) => Math.Clamp(amount, 0, KiCap);
 
     /// <summary>調和: 少ない方の気を1得る。同じ数なら両方を1得る。</summary>
     public static (int Red, int Blue) Harmony(int red, int blue) =>

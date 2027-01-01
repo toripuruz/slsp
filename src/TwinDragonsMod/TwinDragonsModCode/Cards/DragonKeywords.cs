@@ -15,7 +15,19 @@ public static class DragonKeywords
     public static CardKeyword PurpleDragon;
 
     // 以下は説明文の中で使い、ツールチップだけを出す
-    [CustomEnum("HAKKEI")] public static CardKeyword Hakkei;
-    [CustomEnum("HARMONY")] public static CardKeyword Harmony;
-    [CustomEnum("CROSSING")] public static CardKeyword Crossing;
+    [CustomEnum("CHARGE")] public static CardKeyword Charge;
+    [CustomEnum("SWITCH")] public static CardKeyword Switch;
+}
+
+/// <summary>カードに付けるツールチップ。</summary>
+[Flags]
+public enum Tip
+{
+    None = 0,
+    Switch = 1,
+    Charge = 2,
+    SisterBlow = 4,
+    BrotherGuard = 8,
+    Doom = 16,
+    Strength = 32,
 }

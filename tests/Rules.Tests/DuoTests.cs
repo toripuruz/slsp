@@ -1,7 +1,7 @@
 using TwinDragons.Rules;
 using TwinDragons.Simulator;
 using Xunit;
-using static TwinDragons.Simulator.DuoCards;
+using static TwinDragons.Rules.DuoCards;
 
 namespace TwinDragons.Tests;
 

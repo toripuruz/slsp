@@ -57,6 +57,10 @@ public sealed record CardSpec(
     public bool CheaperPerCharge { get; init; }
     /// <summary>このカードでの交代では、下がる方だけでなく二人ともためを放つ。</summary>
     public bool ReleasesBoth { get; init; }
+    /// <summary>使う時に敵1体を選ぶか。TargetsAllなら選ばずに敵全体になる。</summary>
+    public bool AimsAtEnemy { get; init; } = Kind == SpecKind.Attack || Vars.ContainsKey(V.Doom);
+    /// <summary>使う時に、他の味方を1人選ぶ。</summary>
+    public bool AimsAtAlly { get; init; }
     /// <summary>協力プレイの時だけ報酬に出る。</summary>
     public bool MultiplayerOnly { get; init; }
     /// <summary>「型の版」と「兄妹の版」だけで使う。今使うと上乗せされる量。</summary>
@@ -127,13 +131,14 @@ public interface ICardState
 {
     /// <summary>強化や戦闘中の変化を反映した、カードの現在の数値。</summary>
     int this[string var] { get; }
-    int Ki(KiColor color);
+    /// <summary>「気の版」だけで使う。</summary>
+    int Ki(KiColor color) => 0;
     int CrossingsThisTurn { get; }
     int CrossingsThisCombat { get; }
     /// <summary>この戦闘で使った他の紫龍のカードの枚数。今使っているカードは数えない。</summary>
-    int OtherPurplesThisCombat { get; }
+    int OtherPurplesThisCombat => 0;
     /// <summary>このターンに使った他のアタックの枚数。今使っているカードは数えない。</summary>
-    int OtherAttacksThisTurn { get; }
+    int OtherAttacksThisTurn => 0;
     /// <summary>「型の版」だけで使う。このターンに使った、同じ型の他のカードの枚数。</summary>
     int SameKataThisTurn => 0;
     /// <summary>「型の版」だけで使う。このターンに使った型の種類。今使っているカードの型も数える。</summary>
@@ -162,14 +167,17 @@ public interface ICardState
 public interface IEffects
 {
     int CrossingsThisTurn { get; }
-    int AttacksThisTurn { get; }
+    /// <summary>「気の版」だけで使う。</summary>
+    int AttacksThisTurn => 0;
     Task GainBlock(int amount);
-    Task GainKi(KiColor color, int amount);
+    Task GainKi(KiColor color, int amount) => throw new NotSupportedException();
     Task GainEnergy(int amount);
     Task GainPower(PowerSpec power, int amount);
     Task Draw(int amount);
     /// <summary>「兄妹の版」だけで使う。自分に破滅を与える。</summary>
     Task DoomSelf(int amount) => throw new NotSupportedException();
+    /// <summary>味方全員にパワーを付ける。1人の時は自分だけ。</summary>
+    Task GiveEveryone(PowerSpec power, int amount) => GainPower(power, amount);
 }
 
 /// <summary>カードの効果から呼べる操作。</summary>
@@ -178,8 +186,8 @@ public interface ICardContext : ICardState, IEffects
     new int CrossingsThisTurn { get; }
     Task Attack(int damage, int hits = 1);
     /// <summary>気がamount以上ある時だけ消費する。足りなければ何も減らさずfalse。</summary>
-    Task<bool> TrySpendKi(KiColor color, int amount);
-    Task LoseHp(int amount);
+    Task<bool> TrySpendKi(KiColor color, int amount) => throw new NotSupportedException();
+    Task LoseHp(int amount) => throw new NotSupportedException();
     /// <summary>このカードの対象に付ける。</summary>
     Task ApplyVulnerable(int amount);
     Task ApplyWeak(int amount);
@@ -196,6 +204,12 @@ public interface ICardContext : ICardState, IEffects
     Task DiscardHand() => throw new NotSupportedException();
     /// <summary>このカードの対象に付ける。TargetsAllなら敵全体。</summary>
     Task ApplyDoom(int amount) => throw new NotSupportedException();
+    /// <summary>点穴。このカードの対象に、後で破滅になる印を付ける。敵が1体だけのシミュレーターでは、自分のパワーとして数える。</summary>
+    Task DoomLater(PowerSpec countdown, int amount) => GainPower(countdown, amount);
+    /// <summary>ここから3つは協力プレイ用。選んだ味方がブロックを得る。味方全員がエナジーを得る、カードを引く。</summary>
+    Task BlockAlly(int amount) => Task.CompletedTask;
+    Task EnergizeEveryone(int amount) => GainEnergy(amount);
+    Task EveryoneDraws(int amount) => Draw(amount);
 }
 
 public static class CardContextExtensions

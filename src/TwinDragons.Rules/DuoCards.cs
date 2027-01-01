@@ -1,28 +1,35 @@
-using TwinDragons.Rules;
 using static TwinDragons.Rules.DragonType;
 using static TwinDragons.Rules.SpecKind;
 using static TwinDragons.Rules.SpecRarity;
 using Vars = System.Collections.Generic.Dictionary<string, TwinDragons.Rules.Num>;
 
-namespace TwinDragons.Simulator;
+namespace TwinDragons.Rules;
 
 /// <summary>
-/// 試作中の「兄妹の版」。赤龍は妹、青龍は兄、紫龍は二人のカード。使ったカードの持ち主が前に立ち、紫龍を使うと必ず交代する。
+/// 双龍の数値と効果の一覧。バランス調整はこのファイルだけを直す。new(12, 16) は「通常12、強化後16」。
+/// 赤龍は妹、青龍は兄、紫龍は二人のカード。使ったカードの持ち主が前に立ち、紫龍を使うと必ず交代する。
 /// 前にいる方のカードを続けて使うとためが増え、交代する時に、下がる方がためを放つ。ためと交代は、カードの効果より先に起きる。
-/// 共通のカードはストライクと防御だけで、交代もためも起こさない。説明文は duo.json。
+/// 共通のカードはストライクと防御だけで、交代もためも起こさない。
+/// 説明文は localization の cards.json と powers.json。
 /// </summary>
 public static class DuoCards
 {
+    public const int StartingHp = 74, StartingGold = 99;
+    /// <summary>対の龍佩</summary>
     public const int StartBlow = 4, StartGuard = 3;
+    /// <summary>双龍の宝珠(対の龍佩の強化版)</summary>
+    public const int PearlBlow = 7, PearlGuard = 5;
     /// <summary>放つ時にこれだけためていれば、追加の効果が出る。妹の一撃は敵全体に当たり、兄の守りは破滅も与える。</summary>
     public const int FullCharge = 3;
 
     // ---- 初期レリック「対の龍佩」の2つの働き。阿吽の呼吸があれば、交代のたびに両方が働く ----
 
-    /// <summary>妹の一撃。ため1つごとに、もう1回分強くなる。敵は1体だけなので、全体に当たるかどうかは分けていない。</summary>
+    /// <summary>妹の一撃。ため1つごとに、もう1回分強くなる。</summary>
     public static readonly PowerSpec SisterBlow = new("DuoSisterBlow")
     {
-        SwitchOut = p => Acts(p, Red) ? p.DamageAllEnemies(p.Amount * (1 + p.Charge)) : Task.CompletedTask,
+        SwitchOut = p => !Acts(p, Red) ? Task.CompletedTask
+            : p.Charge >= FullCharge ? p.DamageAllEnemies(p.Amount * (1 + p.Charge))
+            : p.DamageEnemy(p.Amount * (1 + p.Charge)),
     };
 
     /// <summary>兄の守り</summary>
@@ -235,7 +242,7 @@ public static class DuoCards
     /// <summary>倒れない！</summary>
     public static readonly CardSpec Guts = new("DuoGuts", Red, Skill, Rare, 1,
         new Vars(), c => c.GainPower(Guts!.Power!, 1))
-    { Power = new("DuoGutsPower") { KeepsAlive = true }, Exhaust = true, UpgradeCostBy = -1 };
+    { Power = new("DuoGutsPower") { KeepsAlive = true, HasNoAmount = true }, Exhaust = true, UpgradeCostBy = -1 };
 
     /// <summary>総力戦</summary>
     public static readonly CardSpec AllHands = Hit("DuoAllHands", Red, Rare, 2, new(10, 12), (V.PerHand, new(8, 11)),
@@ -325,7 +332,7 @@ public static class DuoCards
 
     /// <summary>点穴。3ターン後に効く。</summary>
     public static readonly CardSpec PressurePoint = new("DuoPressurePoint", Blue, Skill, Uncommon, 1,
-        new Vars { [V.Doom] = new(30, 40) }, c => c.GainPower(Point3, c[V.Doom]));
+        new Vars { [V.Doom] = new(30, 40) }, c => c.DoomLater(Point3, c[V.Doom]));
 
     /// <summary>一手。多くは動かない兄らしく、最初の1枚に使うと2倍。</summary>
     public static readonly CardSpec OneMove = new("DuoOneMove", Blue, Skill, Uncommon, 2,
@@ -349,7 +356,7 @@ public static class DuoCards
     /// <summary>明鏡止水。ためが少ないまま何度も下がるデッキでも、破滅を積めるようになる。</summary>
     public static readonly CardSpec Clarity = new("DuoClarity", Blue, Power, Rare, 1,
         new Vars(), c => c.GainPower(Clarity!.Power!, 1))
-    { Power = new("DuoClarityPower"), UpgradeCostBy = -1 };
+    { Power = new("DuoClarityPower") { HasNoAmount = true }, UpgradeCostBy = -1 };
 
     /// <summary>無影脚</summary>
     public static readonly CardSpec ShadowlessKick = new("DuoShadowlessKick", Blue, Attack, Rare, 1,
@@ -366,7 +373,7 @@ public static class DuoCards
 
     /// <summary>秘孔</summary>
     public static readonly CardSpec HiddenPoint = new("DuoHiddenPoint", Blue, Skill, Rare, 1,
-        new Vars(), c => c.ApplyDoom(DoomNow(c))) { Exhaust = true, UpgradeCostBy = -1, Extra = DoomNow };
+        new Vars(), c => c.ApplyDoom(DoomNow(c))) { Exhaust = true, UpgradeCostBy = -1, Extra = DoomNow, AimsAtEnemy = true };
 
     /// <summary>青龍・水鏡</summary>
     public static readonly CardSpec WaterMirror = new("DuoWaterMirror", Blue, Skill, Rare, 2,
@@ -429,7 +436,7 @@ public static class DuoCards
     /// <summary>阿吽の呼吸</summary>
     public static readonly CardSpec Unison = new("DuoUnison", Purple, Power, Rare, 2,
         new Vars(), c => c.GainPower(Unison!.Power!, 1))
-    { Power = new("DuoUnisonPower"), UpgradeCostBy = -1 };
+    { Power = new("DuoUnisonPower") { HasNoAmount = true }, UpgradeCostBy = -1 };
 
     /// <summary>二人三脚。先に1回、効果の後にもう1回交代するので、前にいる方は変わらない。</summary>
     public static readonly CardSpec ThreeLegged = new("DuoThreeLegged", Purple, Skill, Uncommon, 1,
@@ -493,7 +500,7 @@ public static class DuoCards
     /// <summary>兄妹喧嘩</summary>
     public static readonly CardSpec Quarrel = new("DuoQuarrel", Purple, Power, Rare, 1,
         new Vars(), c => c.GainPower(Quarrel!.Power!, 1))
-    { Power = new("DuoQuarrelPower") { TurnStart = p => p.Switch() }, UpgradeCostBy = -1 };
+    { Power = new("DuoQuarrelPower") { TurnStart = p => p.Switch(), HasNoAmount = true }, UpgradeCostBy = -1 };
 
     // ---- どのデッキでも使いやすい、仕組みに頼らないカード。色は持ち主に合わせて振り分けた ----
 
@@ -536,7 +543,7 @@ public static class DuoCards
     public static readonly CardSpec SiblingPractice = new("DuoSiblingPractice", Purple, Power, Uncommon, 1,
         new Vars(), c => c.GainPower(SiblingPractice!.Power!, 1))
     {
-        Power = new("DuoSiblingPracticePower") { Recolors = c => c.Name switch { "DuoStrike" => Red, "DuoDefend" => Blue, _ => null } },
+        Power = new("DuoSiblingPracticePower") { HasNoAmount = true, Recolors = c => c.Name switch { "DuoStrike" => Red, "DuoDefend" => Blue, _ => null } },
         UpgradeCostBy = -1,
     };
 
@@ -618,6 +625,7 @@ public static class DuoCards
     {
         Power = new("DuoFlowingFormsPower")
         {
+            ShowsCounter = true,
             AfterCard = async (p, _) =>
             {
                 if (++p.Counter < FlowingFormsCards) return;
@@ -649,30 +657,37 @@ public static class DuoCards
             await c.GainPower(BrotherGuard, c[V.Power]);
         });
 
-    // ---- 協力プレイ用: 1人の時は出ない。ここでは自分への効果だけが働く ----
+    // ---- 協力プレイ用: 1人の時は出ない。シミュレーターでは自分への効果だけが働く ----
 
     /// <summary>号令</summary>
     public static readonly CardSpec Rally = new("DuoRally", Red, Skill, Uncommon, 1,
-        new Vars { [V.Force] = new(6, 9) }, c => c.GainPower(Vigor, c[V.Force])) { MultiplayerOnly = true };
+        new Vars { [V.Force] = new(6, 9) }, c => c.GiveEveryone(Vigor, c[V.Force])) { MultiplayerOnly = true };
 
     /// <summary>ここは任せて</summary>
     public static readonly CardSpec LeaveItToMe = new("DuoLeaveItToMe", Blue, Skill, Uncommon, 1,
-        new Vars { [V.Block] = new(12, 16) }, _ => Task.CompletedTask) { MultiplayerOnly = true, HandsOver = true };
+        new Vars { [V.Block] = new(12, 16) }, c => c.BlockAlly(c[V.Block])) { MultiplayerOnly = true, HandsOver = true, AimsAtAlly = true };
 
     /// <summary>肩車</summary>
-    public static readonly CardSpec Piggyback = Guard("DuoPiggyback", Purple, Uncommon, 1, new(7, 10)) with { MultiplayerOnly = true };
+    public static readonly CardSpec Piggyback = new("DuoPiggyback", Purple, Skill, Uncommon, 1,
+        new Vars { [V.Block] = new(7, 10) },
+        async c =>
+        {
+            await c.GainBlock(c[V.Block]);
+            await c.BlockAlly(c[V.Block]);
+        })
+    { MultiplayerOnly = true, AimsAtAlly = true };
 
     /// <summary>門下生</summary>
     public static readonly CardSpec Disciples = PowerCard("DuoDisciples", Red, Rare, 2, new(1, 2),
-        new("DuoDisciplesPower") { TurnStart = p => p.GainPower(Strength, p.Amount) }) with { MultiplayerOnly = true };
+        new("DuoDisciplesPower") { TurnStart = p => p.GiveEveryone(Strength, p.Amount) }) with { MultiplayerOnly = true };
 
     /// <summary>龍の宴</summary>
     public static readonly CardSpec DragonFeast = new("DuoDragonFeast", Purple, Skill, Rare, 1,
         new Vars { [V.Energy] = 1, [V.Draw] = new(2, 3) },
         async c =>
         {
-            await c.GainEnergy(c[V.Energy]);
-            await c.Draw(c[V.Draw]);
+            await c.EnergizeEveryone(c[V.Energy]);
+            await c.EveryoneDraws(c[V.Draw]);
         })
     { MultiplayerOnly = true, Exhaust = true };
 

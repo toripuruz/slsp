@@ -15,6 +15,7 @@
     <Compile Include="../../tools/Simulator/*.cs" LinkBase="Simulator" Exclude="../../tools/Simulator/Program.cs"/>
     <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/cards.json" LogicalName="cards.json"/>
     <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/powers.json" LogicalName="powers.json"/>
+    <EmbeddedResource Include="../../tools/Simulator/ki.json" LogicalName="ki.json"/>
     <EmbeddedResource Include="../../tools/Simulator/kata.json" LogicalName="kata.json"/>
     <EmbeddedResource Include="../../tools/Simulator/duo.json" LogicalName="duo.json"/>
   </ItemGroup>

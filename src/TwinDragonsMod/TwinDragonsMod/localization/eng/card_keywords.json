@@ -1,14 +1,12 @@
 {
   "TWINDRAGONSMOD-RED_DRAGON.title": "Red Dragon",
-  "TWINDRAGONSMOD-RED_DRAGON.description": "The sister's style: single heavy blows.",
+  "TWINDRAGONSMOD-RED_DRAGON.description": "The Sister's card. Playing it puts the [gold]Sister[/gold] in front. If she is already there, gain 1 [gold]Charge[/gold].",
   "TWINDRAGONSMOD-BLUE_DRAGON.title": "Blue Dragon",
-  "TWINDRAGONSMOD-BLUE_DRAGON.description": "The brother's style: flurries of hits.",
+  "TWINDRAGONSMOD-BLUE_DRAGON.description": "The Brother's card. Playing it puts the [gold]Brother[/gold] in front. If he is already there, gain 1 [gold]Charge[/gold].",
   "TWINDRAGONSMOD-PURPLE_DRAGON.title": "Purple Dragon",
-  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "Costs [gold]Red Ki[/gold] and [gold]Blue Ki[/gold] in addition to Energy.",
-  "TWINDRAGONSMOD-HAKKEI.title": "Hakkei",
-  "TWINDRAGONSMOD-HAKKEI.description": "If you have at least this much Ki of this card's color, spend it for the bonus effect.",
-  "TWINDRAGONSMOD-HARMONY.title": "Harmony",
-  "TWINDRAGONSMOD-HARMONY.description": "Gain 1 of whichever Ki you have less of. If equal, gain 1 of each.",
-  "TWINDRAGONSMOD-CROSSING.title": "Cross",
-  "TWINDRAGONSMOD-CROSSING.description": "Play a [gold]Blue Dragon[/gold] card after a [gold]Red Dragon[/gold] card, or the reverse, in the same turn."
+  "TWINDRAGONSMOD-PURPLE_DRAGON.description": "A card of both siblings. Playing it always [gold]Switches[/gold].",
+  "TWINDRAGONSMOD-CHARGE.title": "Charge",
+  "TWINDRAGONSMOD-CHARGE.description": "Gained by playing consecutive cards of the sibling in front. Kept between turns. When you [gold]Switch[/gold], the one stepping back releases all of it.",
+  "TWINDRAGONSMOD-SWITCH.title": "Switch",
+  "TWINDRAGONSMOD-SWITCH.description": "The siblings trade places. Before the card's effect, the one stepping back uses [gold]Sister's Blow[/gold] or [gold]Brother's Guard[/gold]."
 }
