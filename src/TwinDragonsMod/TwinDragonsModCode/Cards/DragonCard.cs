@@ -4,10 +4,12 @@ using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using TwinDragons.Rules;
 using TwinDragonsMod.TwinDragonsModCode.Character;
 using TwinDragonsMod.TwinDragonsModCode.Extensions;
 using TwinDragonsMod.TwinDragonsModCode.Ki;
+using TwinDragonsMod.TwinDragonsModCode.Powers;
 
 namespace TwinDragonsMod.TwinDragonsModCode.Cards;
 
@@ -21,7 +23,12 @@ public abstract class DragonCard : ConstructedCardModel
 
     protected DragonCard(CardSpec spec) : base(
         spec.Cost,
-        spec.Kind == SpecKind.Attack ? CardType.Attack : CardType.Skill,
+        spec.Kind switch
+        {
+            SpecKind.Attack => CardType.Attack,
+            SpecKind.Power => CardType.Power,
+            _ => CardType.Skill,
+        },
         spec.Rarity switch
         {
             SpecRarity.Basic => CardRarity.Basic,
@@ -29,7 +36,7 @@ public abstract class DragonCard : ConstructedCardModel
             SpecRarity.Uncommon => CardRarity.Uncommon,
             _ => CardRarity.Rare,
         },
-        spec.Kind == SpecKind.Attack ? TargetType.AnyEnemy : TargetType.Self)
+        spec.Kind != SpecKind.Attack ? TargetType.Self : spec.TargetsAll ? TargetType.AllEnemies : TargetType.AnyEnemy)
     {
         Spec = spec;
 
@@ -38,6 +45,10 @@ public abstract class DragonCard : ConstructedCardModel
             if (name == V.Damage) WithDamage(num.Base, num.Delta);
             else if (name == V.Block) WithBlock(num.Base, num.Delta);
             else if (name == V.Energy) WithEnergy(num.Base, num.Delta);
+            else if (name == V.Draw) WithCards(num.Base, num.Delta);
+            else if (name == V.Force) WithPower<CoiledForcePower>(name, num.Base, num.Delta);
+            else if (name == V.Vulnerable) WithPower<VulnerablePower>(name, num.Base, num.Delta);
+            else if (name == V.Weak) WithPower<WeakPower>(name, num.Base, num.Delta);
             else WithVar(name, num.Base, num.Delta);
         }
 
@@ -48,6 +59,8 @@ public abstract class DragonCard : ConstructedCardModel
             case DragonType.Purple: WithKeyword(DragonKeywords.PurpleDragon); break;
         }
         if (spec.Retain) WithKeyword(CardKeyword.Retain);
+        if (spec.Exhaust) WithKeyword(CardKeyword.Exhaust);
+        if (spec.UpgradeCostBy != 0) WithCostUpgradeBy(spec.UpgradeCostBy);
         if (spec.Vars.ContainsKey(V.Hakkei)) WithTip(DragonKeywords.Hakkei);
 
         if (spec.RedCost > 0) CustomResources<RedKi>.SetCanonicalCost(this, spec.RedCost);
@@ -57,17 +70,17 @@ public abstract class DragonCard : ConstructedCardModel
     protected sealed override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await Spec.Play(new GameCardContext(this, choiceContext, cardPlay));
-
-        // 気は効果が終わった後に増える。だから自分が生んだ気で自分の発勁は使えない。
-        if (KiRules.KiFrom(Spec.Type) is { } color) KiActions.Gain(Owner, color, 1);
-        KiActions.RecordPlay(Owner, Spec.Type, cardPlay.IsFirstInSeries);
+        KiActions.RecordPlay(cardPlay, Spec.Type);
     }
 
-    /// <summary>保留されるたびに、この戦闘中だけダメージが増える。</summary>
+    /// <summary>保留されるたびに、この戦闘中だけダメージが増えるか、コストが減る。</summary>
     public override Task AfterFlush(PlayerChoiceContext choiceContext, MegaCrit.Sts2.Core.Entities.Players.Player player,
         IReadOnlyCollection<CardModel> flushedCards, IReadOnlyCollection<CardModel> retainedCards)
     {
-        if (Spec.Vars.ContainsKey(V.RetainGrowth) && retainedCards.Contains(this))
+        if (!retainedCards.Contains(this)) return Task.CompletedTask;
+        if (Spec.Vars.ContainsKey(V.RetainDiscount))
+            EnergyCost.AddThisCombat(-DynamicVars[V.RetainDiscount].IntValue);
+        if (Spec.Vars.ContainsKey(V.RetainGrowth))
             DynamicVars.Damage.BaseValue += DynamicVars[V.RetainGrowth].BaseValue;
         return Task.CompletedTask;
     }

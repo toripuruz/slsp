@@ -20,6 +20,9 @@ public static class StringExtensions
 
     public static string BigRelicImagePath(this string file) => OrFallback($"relics/big/{file}", "relics/big/relic.png");
 
+    public static string PowerImagePath(this string file) => OrFallback($"powers/{file}", "powers/power.png");
+    public static string BigPowerImagePath(this string file) => OrFallback($"powers/big/{file}", "powers/big/power.png");
+
     private static string OrFallback(string path, string fallback) =>
         ResourceLoader.Exists(path.ImagePath()) ? path.ImagePath() : fallback.ImagePath();
 }

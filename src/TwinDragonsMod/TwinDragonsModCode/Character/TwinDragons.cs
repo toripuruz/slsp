@@ -46,6 +46,8 @@ public class TwinDragons : PlaceholderCharacterModel
         }
     }
     public override string CustomIconTexturePath => "character_icon.png".CharacterUiPath();
+    /// <summary>選択画面の背景。中身はシーンだが、PckPackerが.tscnを受け付けないため.tresにしている。</summary>
+    public override string CustomCharacterSelectBg => $"{MainFile.ResPath}/scenes/char_select_bg.tres";
     public override string CustomCharacterSelectIconPath => "char_select.png".CharacterUiPath();
     public override string CustomCharacterSelectLockedIconPath => "char_select_locked.png".CharacterUiPath();
     public override string CustomMapMarkerPath => "map_marker.png".CharacterUiPath();

@@ -8,7 +8,7 @@ public readonly record struct Num(int Base, int Upgraded)
     public static implicit operator Num(int value) => new(value, value);
 }
 
-public enum SpecKind { Attack, Skill }
+public enum SpecKind { Attack, Skill, Power }
 public enum SpecRarity { Basic, Common, Uncommon, Rare }
 
 /// <summary>
@@ -27,6 +27,13 @@ public sealed record CardSpec(
     public int RedCost { get; init; }
     public int BlueCost { get; init; }
     public bool Retain { get; init; }
+    public bool Exhaust { get; init; }
+    /// <summary>アタックが敵全体に当たる。</summary>
+    public bool TargetsAll { get; init; }
+    /// <summary>強化でコストが変わる量。</summary>
+    public int UpgradeCostBy { get; init; }
+    /// <summary>このカードが付けるパワー。</summary>
+    public PowerSpec? Power { get; init; }
 
     /// <summary>条件が満たされていて、手札で光らせたい時にtrue。</summary>
     public Func<ICardState, bool>? IsPrimed { get; init; }
@@ -43,11 +50,26 @@ public static class V
     /// <summary>発勁や条件達成で増える量。</summary>
     public const string Bonus = "Bonus";
     public const string PerKi = "PerKi";
+    /// <summary>この戦闘で交差した回数ごとに増えるダメージ。</summary>
+    public const string PerCross = "PerCross";
+    /// <summary>この戦闘で使った紫龍のカード1枚ごとに増えるダメージ。</summary>
+    public const string PerPurple = "PerPurple";
     public const string RedKi = "RedKi";
     public const string BlueKi = "BlueKi";
     public const string Energy = "Energy";
     /// <summary>保留するたびに増えるダメージ。</summary>
     public const string RetainGrowth = "RetainGrowth";
+    /// <summary>保留するたびに減るコスト。</summary>
+    public const string RetainDiscount = "RetainDiscount";
+    public const string Draw = "Cards";
+    public const string Force = "Force";
+    /// <summary>弱体。受けるアタックのダメージが1.5倍になるターン数。</summary>
+    public const string Vulnerable = "Vulnerable";
+    /// <summary>脱力。与えるアタックのダメージが0.75倍になるターン数。</summary>
+    public const string Weak = "Weak";
+    public const string HpLoss = "HpLoss";
+    /// <summary>付けるパワーの量。</summary>
+    public const string Power = "Power";
 }
 
 /// <summary>見るだけの戦闘状態。</summary>
@@ -57,17 +79,36 @@ public interface ICardState
     int this[string var] { get; }
     int Ki(KiColor color);
     int CrossingsThisTurn { get; }
+    int CrossingsThisCombat { get; }
+    /// <summary>この戦闘で使った他の紫龍のカードの枚数。今使っているカードは数えない。</summary>
+    int OtherPurplesThisCombat { get; }
+    /// <summary>このターンに使った他のアタックの枚数。今使っているカードは数えない。</summary>
+    int OtherAttacksThisTurn { get; }
 }
 
-/// <summary>カードの効果から呼べる操作。MODではゲーム本体、シミュレーターでは簡易戦闘が実行する。</summary>
-public interface ICardContext : ICardState
+/// <summary>カードとパワーのどちらからも呼べる操作。MODではゲーム本体、シミュレーターでは簡易戦闘が実行する。</summary>
+public interface IEffects
 {
-    Task Attack(int damage, int hits = 1);
+    int CrossingsThisTurn { get; }
+    int AttacksThisTurn { get; }
     Task GainBlock(int amount);
     Task GainKi(KiColor color, int amount);
+    Task GainEnergy(int amount);
+    Task GainPower(PowerSpec power, int amount);
+    Task Draw(int amount);
+}
+
+/// <summary>カードの効果から呼べる操作。</summary>
+public interface ICardContext : ICardState, IEffects
+{
+    new int CrossingsThisTurn { get; }
+    Task Attack(int damage, int hits = 1);
     /// <summary>気がamount以上ある時だけ消費する。足りなければ何も減らさずfalse。</summary>
     Task<bool> TrySpendKi(KiColor color, int amount);
-    Task GainEnergy(int amount);
+    Task LoseHp(int amount);
+    /// <summary>このカードの対象に付ける。</summary>
+    Task ApplyVulnerable(int amount);
+    Task ApplyWeak(int amount);
 }
 
 public static class CardContextExtensions
@@ -78,6 +119,9 @@ public static class CardContextExtensions
         if (amount > 0) await c.TrySpendKi(color, amount);
         return amount;
     }
+
+    /// <summary>発勁。カードと同じ色の気が足りれば消費してtrue。</summary>
+    public static Task<bool> Hakkei(this ICardContext c, KiColor color) => c.TrySpendKi(color, c[V.Hakkei]);
 
     public static async Task Harmony(this ICardContext c)
     {

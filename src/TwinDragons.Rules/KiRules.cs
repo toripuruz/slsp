@@ -2,7 +2,7 @@ namespace TwinDragons.Rules;
 
 public enum KiColor { Red, Blue }
 
-/// <summary>カードの型。共通は気を生まず、交差にも関わらない。</summary>
+/// <summary>カードの型。共通は交差に関わらない。</summary>
 public enum DragonType { Neutral, Red, Blue, Purple }
 
 /// <summary>気の計算。ゲーム本体に依存しないので、MODとシミュレーターの両方から使う。</summary>
@@ -13,14 +13,6 @@ public static class KiRules
     /// <summary>調和: 少ない方の気を1得る。同じ数なら両方を1得る。</summary>
     public static (int Red, int Blue) Harmony(int red, int blue) =>
         red == blue ? (1, 1) : red < blue ? (1, 0) : (0, 1);
-
-    /// <summary>カードを使い終わった時に得る気の色。紫龍と共通は何も得ない。</summary>
-    public static KiColor? KiFrom(DragonType type) => type switch
-    {
-        DragonType.Red => KiColor.Red,
-        DragonType.Blue => KiColor.Blue,
-        _ => null,
-    };
 }
 
 /// <summary>
@@ -33,6 +25,12 @@ public sealed class CrossTracker
     private DragonType? _last;
     private int _count;
 
+    /// <summary>この戦闘で交差した回数。</summary>
+    public int Total { get; private set; }
+
+    /// <summary>この戦闘で使った紫龍のカードの枚数。</summary>
+    public int Purples { get; private set; }
+
     public int CountOn(int turn) => turn == _turn ? _count : 0;
 
     /// <returns>今回のカードで交差したらtrue。リプレイの2回目以降はfirstInSeriesをfalseにする。</returns>
@@ -44,13 +42,21 @@ public sealed class CrossTracker
             _last = null;
             _count = 0;
         }
+        if (firstInSeries && type == DragonType.Purple) Purples++;
         if (!firstInSeries || type is not (DragonType.Red or DragonType.Blue)) return false;
 
         var crossed = _last != null && _last != type;
         _last = type;
-        if (crossed) _count++;
+        if (crossed)
+        {
+            _count++;
+            Total++;
+        }
         return crossed;
     }
+
+    /// <summary>この後の戦闘に影響する状態を1つの数にまとめたもの。</summary>
+    public int GetState() => HashCode.Combine(_last, _count, Total, Purples);
 
     public CrossTracker Clone() => (CrossTracker)MemberwiseClone();
 }

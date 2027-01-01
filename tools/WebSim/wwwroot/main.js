@@ -1,0 +1,265 @@
+import { dotnet } from './engine/dotnet.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// 説明文の [gold]…[/gold] を太字に、改行を <br> に
+const rich = s => esc(s).replace(/\[gold\]/g, '<em>').replace(/\[\/gold\]/g, '</em>').replace(/\n/g, '<br>');
+const costOf = c => c.cost + (c.redCost ? ` 赤${c.redCost}青${c.blueCost}` : '');
+const SAVE = 'twin-dragons-v1';
+
+let api, version, state, prev, picked = -1;
+let log = null; // { deck, enemy, seed, acts:[[name,index]] } 同じ操作をたどれば同じ局面になる
+let comment = '', practice = { deck: '赤龍', enemy: 'エリート' };
+
+const store = {
+  save() { try { localStorage.setItem(SAVE, JSON.stringify({ version, log, comment, practice })); } catch {} },
+  load() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } },
+};
+
+const FOES = {
+  雑魚: `<svg viewBox="0 0 150 130"><ellipse cx="78" cy="124" rx="40" ry="6" fill="#1d0a22" opacity=".6"/><path d="M71 62h16v62H71z" fill="#8a5a2c"/><path d="M71 62h6v62h-6z" fill="#6b4220"/><path d="M58 50Q79 40 100 50V92Q79 102 58 92Z" fill="#c78f4a"/><path d="M58 50Q66 45 72 44V96Q63 95 58 92Z" fill="#a26e33"/><path d="M58 62Q79 70 100 62M58 78Q79 86 100 78" stroke="#6b4220" stroke-width="4" fill="none"/><path d="M60 58L28 46M60 80L30 88" stroke="#8a5a2c" stroke-width="9" stroke-linecap="round"/><circle cx="79" cy="27" r="19" fill="#d9a55c"/><path d="M61 21Q79 13 97 21V28Q79 20 61 28Z" fill="#c2302c"/><path d="M68 31l8 3M82 34l8-3" stroke="#3b1a10" stroke-width="3" stroke-linecap="round"/></svg>`,
+  エリート: `<svg viewBox="0 0 150 130"><ellipse cx="76" cy="124" rx="60" ry="6" fill="#1d0a22" opacity=".6"/><path d="M50 84Q92 62 126 84Q140 100 134 122H114L108 104H78L72 122H50Z" fill="#8f98a8"/><path d="M108 104H78L72 122H50V108Q80 92 134 108L134 122H114Z" fill="#6a7285"/><path d="M128 84Q150 74 140 52" stroke="#8f98a8" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="50" cy="60" r="36" fill="#6a7285"/><g fill="#a9b1bf"><circle cx="22" cy="48" r="11"/><circle cx="34" cy="30" r="12"/><circle cx="56" cy="25" r="12"/><circle cx="76" cy="38" r="12"/><circle cx="80" cy="60" r="11"/></g><circle cx="46" cy="60" r="23" fill="#b9c0cc"/><path d="M31 53l12 5M61 53l-10 5" stroke="#3a3f50" stroke-width="4" stroke-linecap="round"/><circle cx="38" cy="60" r="3" fill="#ffb03b"/><circle cx="55" cy="60" r="3" fill="#ffb03b"/><path d="M33 72H60L56 80H37Z" fill="#3a3f50"/><path d="M38 72l3 5 3-5M49 72l3 5 3-5" fill="#fff"/></svg>`,
+  ボス: `<svg viewBox="0 0 150 130"><ellipse cx="76" cy="125" rx="66" ry="5" fill="#1d0a22" opacity=".7"/><path d="M46 90h22v34H42ZM84 90h22l4 34H84Z" fill="#35404a"/><path d="M34 38Q76 18 118 38L108 96H44Z" fill="#5c6b73"/><path d="M34 38Q48 31 60 29L62 96H44Z" fill="#46535b"/><circle cx="77" cy="64" r="13" fill="#ff8a3c"/><circle cx="77" cy="64" r="7" fill="#ffe2a8"/><path d="M34 42Q10 54 18 88" stroke="#5c6b73" stroke-width="17" fill="none" stroke-linecap="round"/><path d="M118 42Q142 54 134 88" stroke="#46535b" stroke-width="17" fill="none" stroke-linecap="round"/><circle cx="18" cy="94" r="13" fill="#7f9099"/><circle cx="134" cy="94" r="13" fill="#66757e"/><path d="M58 28Q58 4 76 4Q95 4 95 28Q76 36 58 28Z" fill="#7f9099"/><path d="M58 28Q58 8 68 5L70 32Q62 31 58 28Z" fill="#66757e"/><path d="M64 19h25" stroke="#ff8a3c" stroke-width="5"/></svg>`,
+};
+
+function act(name, index = 0) {
+  prev = state;
+  state = JSON.parse(api.Act(name, index));
+  log.acts.push([name, index]);
+  picked = -1;
+  store.save();
+  draw();
+  animate(name);
+}
+
+function start(deck, enemy) {
+  log = { deck, enemy, seed: Math.floor(Math.random() * 1e9), acts: [] };
+  comment = '';
+  prev = null;
+  picked = -1;
+  state = JSON.parse(api.Start(deck, enemy, log.seed));
+  store.save();
+  hide();
+  draw();
+}
+
+const hide = () => { $('overlay').hidden = true; };
+function show(html, handlers = {}) {
+  $('overlay').innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+  $('overlay').hidden = false;
+  $('overlay').scrollTop = 0;
+  for (const [sel, fn] of Object.entries(handlers))
+    $('overlay').querySelectorAll(sel).forEach((el, i) => el.addEventListener('click', () => fn(i, el)));
+}
+
+function draw() {
+  const s = state, e = s.enemy;
+  $('progress').textContent = s.isRun ? `連戦 ${s.fight + 1}/${s.fights} ・ ${s.turn}ターン目` : `練習 ・ ${s.turn}ターン目`;
+  $('hpFill').style.width = `${100 * s.hp / s.maxHp}%`;
+  $('hpText').textContent = `${s.hp}/${s.maxHp}` + (s.block ? ` 盾${s.block}` : '');
+  $('hpText').parentElement.classList.toggle('guard', s.block > 0);
+  $('foeFill').style.width = `${100 * e.hp / e.maxHp}%`;
+  $('foeText').textContent = `${e.name} ${e.hp}/${e.maxHp}`;
+  if ($('foeArt').dataset.k !== e.name) { $('foeArt').innerHTML = FOES[e.name]; $('foeArt').dataset.k = e.name; }
+  $('intent').textContent = e.hits ? `攻撃 ${e.damage}${e.hits > 1 ? `×${e.hits}` : ''}` : '様子を見ている';
+  $('energy').textContent = `${s.energy}/${s.maxEnergy}`;
+  $('energy').classList.toggle('none', s.energy === 0);
+  for (const [id, label, now] of [['redPips', '赤', s.red], ['bluePips', '青', s.blue]]) {
+    const before = prev ? prev[id === 'redPips' ? 'red' : 'blue'] : now;
+    $(id).innerHTML = `${label}の気 ${now}` + Array.from({ length: s.kiCap }, (_, i) =>
+      `<i class="${i < now ? 'on' : ''} ${i >= before && i < now ? 'new' : ''}"></i>`).join('');
+  }
+  $('cross').innerHTML = `交差<b>${s.crossings}</b>`;
+  $('hand').classList.toggle('many', s.hand.length > 5);
+  $('hand').innerHTML = s.hand.map((c, i) =>
+    `<button class="${c.type} ${c.canPlay ? '' : 'off'} ${c.primed ? 'primed' : ''}" data-cost="${esc(c.redCost ? `${c.cost} 赤青` : c.cost)}" aria-pressed="${i === picked}" aria-label="${esc(`${c.name} コスト${costOf(c)}`)}"><span class="name ${c.name.length > 5 ? 'long xl' : c.name.length > 4 ? 'long' : ''}">${esc(c.name)}</span><span class="num">${esc(c.summary)}</span></button>`).join('');
+  [...$('hand').children].forEach((el, i) => el.addEventListener('click', () => {
+    if (picked === i && state.hand[i].canPlay) return act('play', i);
+    picked = i;
+    draw();
+  }));
+  const shown = s.powers;
+  $('powers').innerHTML = shown.map(p => `<button class="${p.type}">${esc(p.name)}<b>${p.amount}</b></button>`).join('');
+  $('powers').hidden = !shown.length;
+  [...$('powers').children].forEach((el, i) => el.addEventListener('click', () => {
+    picked = -1;
+    draw();
+    $('detail').innerHTML = `<div class="txt"><h2>${esc(shown[i].name)}</h2>${rich(shown[i].text)}</div>`;
+  }));
+  drawDetail();
+  $('undoBtn').disabled = !s.canUndo;
+  $('deckBtn').textContent = `山${s.draw} 捨${s.discard}`;
+  if (s.phase === 'reward') showReward();
+  if (s.phase === 'rest') showRest();
+  if (s.phase === 'won' || s.phase === 'lost') showResult();
+}
+
+function drawDetail() {
+  const c = state.hand[picked];
+  if (!c) {
+    $('detail').innerHTML = '<p class="txt">カードを選ぶと、ここに効果が出ます。もう一度押すと使えます。</p>';
+    return;
+  }
+  $('detail').innerHTML = `<div class="txt"><h2>${esc(c.name)}</h2><small>${esc(c.typeName)} ・ コスト${esc(costOf(c))}${esc(c.tags)}</small><br>${rich(c.text)}</div><button class="go ${c.type}" ${c.canPlay ? '' : 'disabled'}>${c.canPlay ? '使う' : '使えない'}</button>`;
+  $('detail').querySelector('.go').addEventListener('click', () => act('play', picked));
+}
+
+function replay(el, name) {
+  el.classList.remove(name);
+  void el.getBoundingClientRect();
+  el.classList.add(name);
+}
+
+function pop(text, cls, delay) {
+  setTimeout(() => {
+    const b = document.createElement('b');
+    b.className = cls;
+    b.textContent = text;
+    b.style.marginRight = `${Math.random() * 40 - 20}px`;
+    $('pops').append(b);
+    if (!cls.includes('hurt')) replay($('foeArt'), 'hit');
+    setTimeout(() => b.remove(), 850);
+  }, delay);
+}
+
+function animate(name) {
+  if (name === 'play' && state.hits.length) {
+    state.hits.forEach((h, i) => pop(h, h >= 12 ? 'heavy' : '', i * 90));
+    const type = prev?.hand[log.acts.at(-1)[1]]?.type;
+    if (type !== 'blue') replay($('redHero'), 'lunge');
+    if (type === 'blue' || type === 'purple') replay($('blueHero'), 'lunge');
+  }
+  if (name === 'end' && prev) {
+    const lost = prev.hp - state.hp;
+    if (prev.enemy.hits) pop(lost > 0 ? `-${lost}` : '防いだ', 'hurt', 0);
+  }
+}
+
+const cardHtml = (c, tag = 'button', attrs = '', text = c.text) =>
+  `<${tag} class="card ${c.type}" ${attrs}><strong>${esc(c.name)}</strong><small>${esc(c.typeName)} ・ コスト${esc(costOf(c))}${esc(c.tags)}</small><br>${rich(text)}</${tag}>`;
+
+function showReward() {
+  show(`<h1>勝ち！</h1><p>残りHP ${state.hp}/${state.maxHp}。戦闘の後は回復しません。欲しいカードを選んでください（あと${state.picksLeft}回）。</p>
+    <div class="list">${state.rewards.map(c => cardHtml(c, 'button', 'data-r')).join('')}</div>
+    <button class="sub" data-deck>今のデッキを見る</button><button class="sub" data-skip>何ももらわない</button>`, {
+    '[data-r]': i => { hide(); act('take', i); },
+    '[data-skip]': () => { hide(); act('take', -1); },
+    '[data-deck]': showDeck,
+  });
+}
+
+function showRest() {
+  const next = state.fight + 1 === state.fights - 1 ? 'ボス' : 'エリート';
+  show(`<h1>休憩所</h1><p>残りHP ${state.hp}/${state.maxHp}。次は${next}です。どちらか1つを選びます。</p>
+    <button class="big" data-rest>休む（HPを${state.restHeal}回復）</button>
+    <button class="big" data-up>鍛える（カードを1枚強化）</button>
+    <button class="sub" data-deck>今のデッキを見る</button>`, {
+    '[data-rest]': () => { hide(); act('rest'); },
+    '[data-up]': showUpgrade,
+    '[data-deck]': showDeck,
+  });
+}
+
+function showUpgrade() {
+  const cards = state.deck.map((c, i) => ({ c, i })).filter(x => !x.c.upgraded)
+    .filter((x, n, all) => all.findIndex(y => y.c.name === x.c.name) === n);
+  show(`<h1>強化する</h1><p>強化した後の効果を表示しています。</p>
+    <div class="list">${cards.map(x => cardHtml(x.c, 'button', 'data-u', x.c.upgradedText)).join('')}</div>
+    <button class="sub" data-back>休憩所に戻る</button>`, {
+    '[data-u]': n => { hide(); act('upgrade', cards[n].i); },
+    '[data-back]': showRest,
+  });
+}
+
+function resultText() {
+  const extra = state.deck.slice(10).map(c => c.name).join('、') || 'なし';
+  const up = state.deck.filter(c => c.upgraded).map(c => c.name).join('、') || 'なし';
+  return [`【双龍の稽古場】${state.isRun ? '連戦' : `練習 ${log.deck}デッキ`}`, ...state.notes, `足したカード: ${extra}`, `強化: ${up}`, `感想: ${comment || '(なし)'}`].join('\n');
+}
+
+function showResult() {
+  const won = state.phase === 'won';
+  show(`<h1>${won ? (state.isRun ? '連戦を制した！' : '勝ち！') : '負け'}</h1>
+    <ul id="notes">${state.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>
+    <label for="comment"><h2>感想</h2></label>
+    <textarea id="comment" placeholder="気が余る、発勁が出しにくい、このカードが楽しい、など">${esc(comment)}</textarea>
+    <button class="sub" data-copy>結果と感想をコピー</button><p id="copied" role="status">コピーした文をチャットに貼ると、調整に使います。</p>
+    <button class="big" data-again>もう一度</button><button class="sub" data-menu>メニューへ</button>`, {
+    '[data-copy]': async () => {
+      try { await navigator.clipboard.writeText(resultText()); $('copied').textContent = 'コピーしました。チャットに貼ってください。'; }
+      catch { $('comment').value = resultText(); $('comment').select(); $('copied').textContent = 'コピーできなかったので、上の欄に全文を出しました。選んでコピーしてください。'; }
+    },
+    '[data-again]': () => start(log.deck, log.enemy),
+    '[data-menu]': () => showMenu(),
+  });
+  $('comment').addEventListener('input', e => { comment = e.target.value; store.save(); });
+}
+
+function showMenu() {
+  const going = state && log && ['battle', 'reward', 'rest'].includes(state.phase);
+  const row = (key, items, cls) => `<div class="row ${cls}" data-row="${key}">${items.map(x => `<button data-pick="${key}" data-v="${x}" aria-pressed="${practice[key] === x}">${x}</button>`).join('')}</div>`;
+  show(`<h1>双龍の稽古場</h1>
+    <p>重い一撃の赤龍、連撃の青龍、二つを合わせる紫龍。3つの戦い方を試せます。</p>
+    ${going ? '<button class="big" data-go>続きから</button>' : ''}
+    <button class="${going ? 'sub' : 'big'}" data-run>連戦を始める（5戦、休憩所2回）</button>
+    <h2>練習</h2>${row('deck', ['初期', '赤龍', '青龍', '紫龍'], '')}${row('enemy', ['雑魚', 'エリート', 'ボス'], 'three')}
+    <button class="sub" data-train>この組み合わせで1戦</button>
+    <p id="notes">敵の強さは本編の1層が目安で、固有の能力はありません。途中でやめても、続きから遊べます。</p>`, {
+    '[data-go]': () => { hide(); draw(); },
+    '[data-run]': () => start('', ''),
+    '[data-train]': () => start(practice.deck, practice.enemy),
+    '[data-pick]': (_, el) => { practice[el.dataset.pick] = el.dataset.v; store.save(); showMenu(); },
+  });
+}
+
+const showHelp = () => show(`<h1>遊び方</h1><ul>
+  <li><b>エナジー</b>は毎ターン3。カードの左上の数だけ使います。</li>
+  <li><b>気</b>は「気を得る」と書かれたカードでだけ貯まります。上限は6で、ターンが終わっても残ります。</li>
+  <li><b>発勁2</b>：同じ色の気が2以上あれば、2つ使って追加の効果が出ます。</li>
+  <li><b>紫龍</b>のカードは、エナジーに加えて赤と青の気を払います。</li>
+  <li><b>交差</b>：同じターンに赤龍の次に青龍、または青龍の次に赤龍を使うこと。</li>
+  <li><b>調和</b>：少ない方の気を1得ます。同じ数なら両方です。</li>
+  <li><b>剛勁</b>：次に使う赤龍のアタックのダメージが、書かれた数だけ増えます。使うまで残ります。</li>
+  <li><b>パワー</b>：使うと戦闘が終わるまで効果が続きます。気の下に並ぶ名前を押すと説明が出ます。</li>
+  <li><b>弱体</b>：受けるアタックのダメージが1.5倍になります。<b>脱力</b>：与えるアタックのダメージが0.75倍になります。</li>
+  <li><b>廃棄</b>：使うと、この戦闘ではもう出てきません。</li>
+  <li><b>保留</b>：ターンが終わっても手札に残ります。</li>
+  <li><b>連戦</b>では、戦闘の後に回復しません。エリートとボスの前に休憩所があり、回復か強化のどちらかを選びます。</li>
+  <li><b>盾</b>（ブロック）は敵の攻撃を防ぎ、次の自分のターンに消えます。</li>
+  <li>金色に縁取られたカードは、追加の効果が出る状態です。</li></ul>
+  <button class="big" data-x>閉じる</button>`, { '[data-x]': () => state ? hide() : showMenu() });
+
+const showDeck = () => show(`<h1>デッキ</h1><p>${state.deck.length}枚</p><div class="list">${state.deck
+  .filter((c, i, a) => a.findIndex(y => y.name === c.name) === i)
+  .map(c => cardHtml({ ...c, name: `${c.name} ×${state.deck.filter(y => y.name === c.name).length}` }, 'div')).join('')}</div>
+  <button class="big" data-x>閉じる</button>`, { '[data-x]': () => { hide(); if (state.phase === 'reward') showReward(); if (state.phase === 'rest') showRest(); } });
+
+$('menuBtn').addEventListener('click', showMenu);
+$('helpBtn').addEventListener('click', showHelp);
+$('deckBtn').addEventListener('click', showDeck);
+$('endBtn').addEventListener('click', () => act('end'));
+$('undoBtn').addEventListener('click', () => act('undo'));
+
+try {
+  const runtime = await dotnet.create();
+  api = (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).Api;
+  version = api.Version();
+  const saved = store.load();
+  if (saved?.practice) practice = saved.practice;
+  if (saved?.log && saved.version === version) {
+    log = saved.log;
+    comment = saved.comment ?? '';
+    state = JSON.parse(api.Start(log.deck, log.enemy, log.seed));
+    for (const [name, index] of log.acts) state = JSON.parse(api.Act(name, index));
+    draw();
+  } else {
+    // 後ろに最初の戦闘を見せておく
+    state = JSON.parse(api.Start('', '', 7));
+    draw();
+    state = null;
+  }
+  if (!state || state.phase === 'battle') showMenu();
+} catch (e) {
+  console.error(e);
+  show('<h1>双龍の稽古場</h1><p>読み込めませんでした。ページを開き直してください。</p>');
+}

@@ -3,10 +3,20 @@ using TwinDragons.Rules;
 namespace TwinDragons.Simulator;
 
 /// <summary>戦闘中のカード1枚。途中で変わる値だけを持つ。</summary>
-public sealed record SimCard(CardSpec Spec, bool Upgraded = false, int Growth = 0)
+public sealed record SimCard(CardSpec Spec, bool Upgraded = false, int Growth = 0, int Discount = 0)
 {
+    public int Cost => Math.Max(0, Spec.Cost + (Upgraded ? Spec.UpgradeCostBy : 0) - Discount);
     public int Var(string name) => Spec.Vars[name].For(Upgraded) + (name == V.Damage ? Growth : 0);
+
+    // CardSpecは中身がすべて違うので、同じ物かどうかだけを見れば速く比べられる
+    public bool Equals(SimCard? o) => o is not null && ReferenceEquals(Spec, o.Spec)
+        && Upgraded == o.Upgraded && Growth == o.Growth && Discount == o.Discount;
+    public override int GetHashCode() =>
+        HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Spec), Upgraded, Growth, Discount);
 }
+
+/// <summary>付いているパワー。</summary>
+public sealed record SimPower(PowerSpec Spec, int Amount, int Counter = 0);
 
 /// <summary>敵の動き。Attacksを順に繰り返し、1周するごとにダメージがRampずつ増える。</summary>
 public sealed record EnemyPlan(string Name, int Hp, (int Damage, int Hits)[] Attacks, int Ramp = 0)
@@ -24,63 +34,112 @@ public sealed class Battle
     public const int HandSize = 5, MaxHand = 10, EnergyPerTurn = 3;
 
     public EnemyPlan Enemy { get; }
-    public int EnemyHp, Hp, Block, Energy, Red, Blue, Turn;
+    public int EnemyHp, Hp, Block, Energy, Red, Blue, Turn, AttacksThisTurn, EnemyVulnerable, EnemyWeak;
     public CrossTracker Cross = new();
     public List<SimCard> Hand = [], Draw = [], Discard = [];
-    private readonly Random _rng;
+    public List<SimPower> Powers = [];
+    /// <summary>先読み用のコピーでは、引くカードを見せずに枚数だけ数える。</summary>
+    public bool HidesDraws;
+    public int CardsDrawnByEffects;
+    /// <summary>最後に使ったカードが当てたダメージ。画面に出すために残す。</summary>
+    public List<int> LastHits = [];
+    /// <summary>上限を超えて失った気。気が余りすぎていないかの目安。</summary>
+    public int WastedKi;
+    public int HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent;
+    private SimRandom _rng;
 
-    public Battle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int startKi, int seed)
+    public Battle(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp, int startKi, int seed, bool hidesDraws = false)
     {
+        HidesDraws = hidesDraws;
         Enemy = enemy;
         EnemyHp = enemy.Hp;
         Hp = hp;
         Red = Blue = KiRules.Clamp(startKi);
-        _rng = new Random(seed);
-        Draw = Shuffled(deck);
+        _rng = new SimRandom((ulong)seed);
+        Draw = _rng.Shuffled(deck);
         StartTurn();
     }
 
     private Battle(Battle b)
     {
-        (Enemy, EnemyHp, Hp, Block, Energy, Red, Blue, Turn, _rng) =
-            (b.Enemy, b.EnemyHp, b.Hp, b.Block, b.Energy, b.Red, b.Blue, b.Turn, b._rng);
+        (Enemy, EnemyHp, Hp, Block, Energy, Red, Blue, Turn) =
+            (b.Enemy, b.EnemyHp, b.Hp, b.Block, b.Energy, b.Red, b.Blue, b.Turn);
+        (WastedKi, HakkeiCount, CrossTotal, HitTotal, KiGained, KiSpent) = (b.WastedKi, b.HakkeiCount, b.CrossTotal, b.HitTotal, b.KiGained, b.KiSpent);
+        (AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
+        (EnemyVulnerable, EnemyWeak) = (b.EnemyVulnerable, b.EnemyWeak);
+        Powers = [.. b.Powers];
+        _rng = b._rng.Clone();
+        LastHits = b.LastHits; // 書き換えずに毎回作り直すので、共有してよい
         Cross = b.Cross.Clone();
         Hand = [.. b.Hand];
-        // 1ターンの読み合いの間は山札と捨て札を読まないので、コピーしない
-        Draw = b.Draw;
+        // 引く札を隠している間は山札が変わらない
+        Draw = b.HidesDraws ? b.Draw : [.. b.Draw];
         Discard = [.. b.Discard];
     }
 
-    /// <summary>手番の中で先読みするためのコピー。EndTurnは呼ばないこと。</summary>
-    public Battle CloneForSearch() => new(this);
+    public Battle Clone() => new(this);
+
+    /// <summary>山札の並びを想像で決めたコピー。本当の並びは見ていない。</summary>
+    public Battle Imagine(int seed)
+    {
+        var b = new Battle(this) { _rng = new SimRandom((ulong)seed), HidesDraws = false };
+        b.Draw = b._rng.Shuffled(b.Draw.OrderBy(c => c.Spec.Name, StringComparer.Ordinal).ThenBy(c => c.Upgraded));
+        return b;
+    }
 
     public bool Won => EnemyHp <= 0;
     public bool Lost => Hp <= 0;
-    public int IncomingDamage { get { var (d, h) = Enemy.On(Turn); return d * h; } }
+    /// <summary>このターンの敵の攻撃。脱力を反映する。</summary>
+    public (int Damage, int Hits) EnemyAttack
+    {
+        get
+        {
+            var (damage, hits) = Enemy.On(Turn);
+            return (EnemyWeak > 0 ? damage * 3 / 4 : damage, hits);
+        }
+    }
+    public int IncomingDamage => EnemyAttack.Damage * EnemyAttack.Hits;
 
     public bool CanPlay(SimCard card) =>
-        !Won && card.Spec.Cost <= Energy && card.Spec.RedCost <= Red && card.Spec.BlueCost <= Blue;
+        !Won && card.Cost <= Energy && card.Spec.RedCost <= Red && card.Spec.BlueCost <= Blue;
+
+    /// <summary>発勁や交差の条件を満たしているか。</summary>
+    public bool IsPrimed(SimCard card) => card.Spec.IsPrimed?.Invoke(new Context(this, card)) ?? false;
 
     public void Play(int handIndex)
     {
         var card = Hand[handIndex];
         if (!CanPlay(card)) throw new InvalidOperationException($"{card.Spec.Name} は使えない");
         Hand.RemoveAt(handIndex);
-        Energy -= card.Spec.Cost;
+        LastHits = [];
+        Energy -= card.Cost;
         Red -= card.Spec.RedCost;
         Blue -= card.Spec.BlueCost;
+        KiSpent += card.Spec.RedCost + card.Spec.BlueCost;
 
+        var spec = card.Spec;
+        var powersBefore = Powers.ToArray();
         // シミュレーターの操作はすべて即座に終わるので、待たずに結果が出る
         card.Spec.Play(new Context(this, card)).GetAwaiter().GetResult();
 
-        if (KiRules.KiFrom(card.Spec.Type) is { } color) GainKi(color, 1);
-        Cross.Record(Turn, card.Spec.Type);
-        Discard.Add(card);
+        var crossed = Cross.Record(Turn, spec.Type);
+        if (crossed) CrossTotal++;
+        if (spec.Kind == SpecKind.Attack) AttacksThisTurn++;
+        // パワーは場に残り、廃棄のカードは戻らない。どちらも捨て札には行かない
+        if (spec.Kind != SpecKind.Power && !spec.Exhaust) Discard.Add(card);
+        if (Won) return;
+
+        var played = new PlayedCard(spec.Type, spec.Kind == SpecKind.Attack, spec.Cost, crossed);
+        foreach (var power in powersBefore)
+            power.Spec.AfterCard?.Invoke(new PowerContext(this, power.Spec, power.Amount), played).GetAwaiter().GetResult();
     }
 
     public void EndTurn()
     {
-        var (damage, hits) = Enemy.On(Turn);
+        foreach (var power in Powers.ToArray())
+            power.Spec.TurnEnd?.Invoke(new PowerContext(this, power.Spec, power.Amount)).GetAwaiter().GetResult();
+
+        var (damage, hits) = EnemyAttack;
         for (var i = 0; i < hits; i++)
         {
             var blocked = Math.Min(Block, damage);
@@ -88,11 +147,16 @@ public sealed class Battle
             Hp -= damage - blocked;
         }
         if (Lost) return;
+        EnemyVulnerable = Math.Max(0, EnemyVulnerable - 1);
+        EnemyWeak = Math.Max(0, EnemyWeak - 1);
 
         var kept = Hand.Where(c => c.Spec.Retain).ToList();
         Discard.AddRange(Hand.Where(c => !c.Spec.Retain));
-        Hand = [.. kept.Select(c => c.Spec.Vars.ContainsKey(V.RetainGrowth)
-            ? c with { Growth = c.Growth + c.Var(V.RetainGrowth) } : c)];
+        Hand = [.. kept.Select(c => c with
+        {
+            Growth = c.Growth + (c.Spec.Vars.ContainsKey(V.RetainGrowth) ? c.Var(V.RetainGrowth) : 0),
+            Discount = c.Discount + (c.Spec.Vars.ContainsKey(V.RetainDiscount) ? c.Var(V.RetainDiscount) : 0),
+        })];
         StartTurn();
     }
 
@@ -101,12 +165,18 @@ public sealed class Battle
         Turn++;
         Block = 0;
         Energy = EnergyPerTurn;
-        for (var i = 0; i < HandSize && Hand.Count < MaxHand; i++)
+        AttacksThisTurn = 0;
+        if (!HidesDraws) DrawCards(HandSize);
+    }
+
+    private void DrawCards(int count)
+    {
+        for (var i = 0; i < count && Hand.Count < MaxHand; i++)
         {
             if (Draw.Count == 0)
             {
                 if (Discard.Count == 0) return;
-                Draw = Shuffled(Discard);
+                Draw = _rng.Shuffled(Discard);
                 Discard = [];
             }
             Hand.Add(Draw[^1]);
@@ -114,34 +184,102 @@ public sealed class Battle
         }
     }
 
-    private List<SimCard> Shuffled(IEnumerable<SimCard> cards)
-    {
-        var a = cards.ToArray();
-        _rng.Shuffle(a);
-        return [.. a];
-    }
-
     private void GainKi(KiColor color, int amount)
     {
-        if (color == KiColor.Red) Red = KiRules.Clamp(Red + amount);
-        else Blue = KiRules.Clamp(Blue + amount);
+        var before = color == KiColor.Red ? Red : Blue;
+        var after = KiRules.Clamp(before + amount);
+        if (amount > 0) KiGained += amount;
+        else KiSpent -= amount;
+        WastedKi += before + amount - after;
+        if (color == KiColor.Red) Red = after;
+        else Blue = after;
     }
 
-    private sealed class Context(Battle b, SimCard card) : ICardContext
+    private void HitEnemy(int damage)
+    {
+        EnemyHp -= damage;
+        LastHits.Add(damage);
+    }
+
+    private class Effects(Battle b) : IEffects
+    {
+        protected Battle B { get; } = b;
+        public int CrossingsThisTurn => B.Cross.CountOn(B.Turn);
+        public int AttacksThisTurn => B.AttacksThisTurn;
+        public Task GainBlock(int amount) { B.Block += amount; return Task.CompletedTask; }
+        public Task GainKi(KiColor color, int amount) { B.GainKi(color, amount); return Task.CompletedTask; }
+        public Task GainEnergy(int amount) { B.Energy += amount; return Task.CompletedTask; }
+        public Task GainPower(PowerSpec power, int amount)
+        {
+            var i = B.Powers.FindIndex(p => p.Spec == power);
+            if (i < 0) B.Powers.Add(new SimPower(power, amount));
+            else B.Powers[i] = B.Powers[i] with { Amount = B.Powers[i].Amount + amount };
+            return Task.CompletedTask;
+        }
+        public Task Draw(int amount)
+        {
+            B.CardsDrawnByEffects += amount;
+            if (!B.HidesDraws) B.DrawCards(amount);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class PowerContext(Battle b, PowerSpec spec, int amount) : Effects(b), IPowerContext
+    {
+        public int Amount => amount;
+        public int Counter
+        {
+            get => B.Powers.First(p => p.Spec == spec).Counter;
+            set
+            {
+                var i = B.Powers.FindIndex(p => p.Spec == spec);
+                B.Powers[i] = B.Powers[i] with { Counter = value };
+            }
+        }
+        public Task Lose(int value)
+        {
+            var i = B.Powers.FindIndex(p => p.Spec == spec);
+            B.Powers[i] = B.Powers[i] with { Amount = B.Powers[i].Amount - value };
+            if (B.Powers[i].Amount <= 0) B.Powers.RemoveAt(i);
+            return Task.CompletedTask;
+        }
+        public Task DamageAllEnemies(int damage) { B.HitEnemy(damage); return Task.CompletedTask; }
+    }
+
+    private sealed class Context(Battle b, SimCard card) : Effects(b), ICardContext
     {
         public int this[string var] => card.Var(var);
-        public int Ki(KiColor color) => color == KiColor.Red ? b.Red : b.Blue;
-        public int CrossingsThisTurn => b.Cross.CountOn(b.Turn);
+        public int Ki(KiColor color) => color == KiColor.Red ? B.Red : B.Blue;
+        // 今のカードは、効果が終わるまで数に入らない
+        public int CrossingsThisCombat => B.Cross.Total;
+        public int OtherPurplesThisCombat => B.Cross.Purples;
+        public int OtherAttacksThisTurn => B.AttacksThisTurn;
 
-        public Task Attack(int damage, int hits = 1) { b.EnemyHp -= damage * hits; return Task.CompletedTask; }
-        public Task GainBlock(int amount) { b.Block += amount; return Task.CompletedTask; }
-        public Task GainKi(KiColor color, int amount) { b.GainKi(color, amount); return Task.CompletedTask; }
-        public Task GainEnergy(int amount) { b.Energy += amount; return Task.CompletedTask; }
+        public Task Attack(int damage, int hits = 1)
+        {
+            var played = new PlayedCard(card.Spec.Type, true, card.Spec.Cost, false);
+            damage += B.Powers.Sum(p => p.Spec.DamageBonus?.Invoke(p.Amount, played) ?? 0);
+            if (B.EnemyVulnerable > 0) damage = damage * 3 / 2;
+            for (var i = 0; i < hits && !B.Won; i++)
+            {
+                B.HitEnemy(damage);
+                B.HitTotal++;
+                foreach (var power in B.Powers.ToArray())
+                    power.Spec.AfterHit?.Invoke(new PowerContext(B, power.Spec, power.Amount)).GetAwaiter().GetResult();
+            }
+            return Task.CompletedTask;
+        }
+
         public Task<bool> TrySpendKi(KiColor color, int amount)
         {
             if (Ki(color) < amount) return Task.FromResult(false);
-            b.GainKi(color, -amount);
+            B.GainKi(color, -amount);
+            if (card.Spec.Vars.ContainsKey(V.Hakkei)) B.HakkeiCount++;
             return Task.FromResult(true);
         }
+
+        public Task ApplyVulnerable(int amount) { B.EnemyVulnerable += amount; return Task.CompletedTask; }
+        public Task ApplyWeak(int amount) { B.EnemyWeak += amount; return Task.CompletedTask; }
+        public Task LoseHp(int amount) { B.Hp -= amount; return Task.CompletedTask; }
     }
 }
