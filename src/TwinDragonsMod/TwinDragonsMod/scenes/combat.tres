@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother.png" id="brother"]
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_sway.png" id="brother_sway"]
@@ -10,6 +10,8 @@
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_strike_sway.png" id="brother_strike_sway"]
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_skill.png" id="sister_skill"]
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_skill_sway.png" id="sister_skill_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_skill.png" id="brother_skill"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_skill_sway.png" id="brother_skill_sway"]
 
 [sub_resource type="Shader" id="sway"]
 code = "shader_type canvas_item;
@@ -97,6 +99,18 @@ shader_parameter/hair = 7.0
 shader_parameter/cloth = 5.0
 shader_parameter/breath = 0.0
 shader_parameter/speed = 6.0
+shader_parameter/phase = 1.4
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="brother_skill_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("brother_skill_sway")
+shader_parameter/hair = 7.0
+shader_parameter/cloth = 5.0
+shader_parameter/breath = 0.0
+shader_parameter/speed = 3.0
 shader_parameter/phase = 1.4
 shader_parameter/gust = 0.0
 shader_parameter/flash = Color(1, 1, 1, 0)
@@ -315,6 +329,79 @@ shader = SubResource("flare")
 shader_parameter/progress = 0.0
 shader_parameter/seed = 0.0
 
+[sub_resource type="Shader" id="ring"]
+code = "shader_type canvas_item;
+// The brother's circle: two strokes of light chase each other round the sphere he holds,
+// meet, and the closed ring thins away. Same flat colours as the glint of his kick.
+uniform float progress : hint_range(0.0, 1.0);
+uniform float seed;
+const float SIZE = 260.0;
+const vec3 WHITE = vec3(0.95, 0.99, 1.0);
+const vec3 ICE = vec3(0.52, 0.80, 0.98);
+const vec3 DEEP = vec3(0.17, 0.36, 0.80);
+float rand(float n) {
+	return fract(sin(n * 91.17 + seed * 7.31) * 4375.85);
+}
+float inside(float d) {
+	return 1.0 - smoothstep(-0.8, 0.8, d);
+}
+void paint(inout vec4 c, vec3 rgb, float a) {
+	c = vec4(mix(c.rgb, rgb, a), max(c.a, a));
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * SIZE;
+	float t = progress;
+	float l = length(p);
+	float draw = 1.0 - pow(1.0 - min(t / 0.5, 1.0), 2.2);
+	float gone = smoothstep(0.55, 1.0, t);
+	float radius = 80.0 + 16.0 * gone;
+	vec4 c = vec4(DEEP, 0.0);
+
+	// the still air inside the circle
+	c.a = 0.3 * draw * (1.0 - gone) * inside(l - radius);
+
+	// two strokes, half a turn each, thick at the head and thin at the tail
+	float turn = atan(p.y, p.x) + PI * 0.5;
+	for (int i = 0; i < 2; i++) {
+		float since = mod(turn + PI * float(i), TAU);
+		float reach = PI * draw * 1.02;
+		float on = step(since, reach);
+		float head = pow(clamp(since / max(reach, 0.01), 0.0, 1.0), 1.5);
+		float thick = mix(2.5 + 10.0 * head, 4.0, smoothstep(0.35, 0.6, t)) * (1.0 - gone);
+		float wave = 3.0 * sin(since * 3.0 - t * 8.0) * (1.0 - draw);
+		float d = abs(l - radius - wave) - thick + 0.8;
+		paint(c, DEEP, inside(d - 2.5 * (1.0 - gone)) * on);
+		paint(c, ICE, inside(d) * on);
+		paint(c, WHITE, inside(d + thick * 0.55) * on);
+		// bead of light at the head of the stroke
+		float a = reach - PI * 0.5 - PI * float(i);
+		float bead = length(p - radius * vec2(cos(a), sin(a))) - 13.0 * (1.0 - smoothstep(0.35, 0.6, t));
+		paint(c, ICE, inside(bead));
+		paint(c, WHITE, inside(bead + 4.5));
+	}
+
+	// ripple that leaves the finished ring
+	float r = clamp((t - 0.45) / 0.55, 0.0, 1.0);
+	float ripple = abs(l - (radius + 30.0 * (1.0 - pow(1.0 - r, 2.0)))) - 3.0 * (1.0 - r) + 0.8;
+	paint(c, ICE, inside(ripple) * step(0.01, r));
+
+	// drops of light shaken off along the way
+	for (int i = 0; i < 8; i++) {
+		float n = float(i);
+		float a = TAU * rand(n);
+		vec2 at = vec2(cos(a), sin(a)) * (radius + (rand(n + 20.0) - 0.3) * 34.0 * draw);
+		vec2 d = abs(p - at) * vec2(1.5, 0.6);
+		paint(c, rand(n + 40.0) > 0.5 ? ICE : WHITE, inside(d.x + d.y - (3.0 + 3.5 * rand(n + 60.0)) * (1.0 - t) + 0.6) * step(0.2, t));
+	}
+	COLOR = c;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ring_material"]
+shader = SubResource("ring")
+shader_parameter/progress = 0.0
+shader_parameter/seed = 0.0
+
 [sub_resource type="Gradient" id="shadow_gradient"]
 offsets = PackedFloat32Array(0, 0.55, 1)
 colors = PackedColorArray(0, 0, 0, 0.5, 0, 0, 0, 0.3, 0, 0, 0, 0)
@@ -359,6 +446,21 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("brother_strike")
 centered = false
 offset = Vector2(-398, -676)
+
+[node name="Skill" type="Sprite2D" parent="Visuals/Brother/Pose"]
+visible = false
+material = SubResource("brother_skill_material")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("brother_skill")
+centered = false
+offset = Vector2(-317, -600)
+
+[node name="SkillBurst" type="Sprite2D" parent="Visuals/Brother"]
+visible = false
+material = SubResource("ring_material")
+position = Vector2(92, -195)
+scale = Vector2(1.1304, 1.1304)
+texture = SubResource("shadow")
 
 [node name="Burst" type="Sprite2D" parent="Visuals/Brother"]
 visible = false
