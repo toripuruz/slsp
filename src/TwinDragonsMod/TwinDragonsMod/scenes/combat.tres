@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother.png" id="brother"]
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_sway.png" id="brother_sway"]
@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_sway.png" id="sister_sway"]
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_strike.png" id="sister_strike"]
 [ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_strike_sway.png" id="sister_strike_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_strike.png" id="brother_strike"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_strike_sway.png" id="brother_strike_sway"]
 
 [sub_resource type="Shader" id="sway"]
 code = "shader_type canvas_item;
@@ -70,6 +72,89 @@ shader_parameter/speed = 1.7
 shader_parameter/phase = 1.4
 shader_parameter/gust = 0.0
 shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="brother_strike_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("brother_strike_sway")
+shader_parameter/hair = 7.0
+shader_parameter/cloth = 5.0
+shader_parameter/breath = 0.0
+shader_parameter/speed = 6.0
+shader_parameter/phase = 1.4
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="Shader" id="glint"]
+code = "shader_type canvas_item;
+// The brother's kick: one thin line of light straight through the foot, a cross glint and a crescent.
+// Same flat colours and hard edges as the sister's burst, but quiet.
+uniform float progress : hint_range(0.0, 1.0);
+uniform float seed;
+const vec2 SIZE = vec2(560.0, 280.0);
+const vec3 WHITE = vec3(0.95, 0.99, 1.0);
+const vec3 ICE = vec3(0.52, 0.80, 0.98);
+const vec3 DEEP = vec3(0.17, 0.36, 0.80);
+float rand(float n) {
+	return fract(sin(n * 91.17 + seed * 7.31) * 4375.85);
+}
+float inside(float d) {
+	return 1.0 - smoothstep(-1.0, 1.0, d);
+}
+// A sliver of light: length to the back and front, half thickness at its root.
+float sliver(vec2 p, float back, float front, float thick) {
+	float x = p.x < 0.0 ? -p.x / max(back, 0.01) : p.x / max(front, 0.01);
+	return abs(p.y) - thick * pow(max(1.0 - x, 0.0), 1.6) + step(1.0, x) * 4.0 + 0.6;
+}
+void paint(inout vec4 c, vec3 rgb, float a) {
+	c = vec4(mix(c.rgb, rgb, a), max(c.a, a));
+}
+void fragment() {
+	vec2 p = (UV - vec2(0.35, 0.5)) * SIZE;
+	float a = -0.14;
+	p = vec2(p.x * cos(a) + p.y * sin(a), p.y * cos(a) - p.x * sin(a));
+	float t = progress;
+	float fast = 1.0 - pow(1.0 - t, 5.0);
+	float left = pow(max(1.0 - t * 1.1, 0.0), 1.5);
+	vec4 c = vec4(DEEP, 0.0);
+
+	// crescent pushed ahead of the foot
+	vec2 q = vec2((p.x - 10.0 - 190.0 * fast) * 2.4 + 70.0 * fast, p.y);
+	float l = length(q);
+	float face = clamp(q.x / max(l, 0.01), 0.0, 1.0);
+	float edge = abs(l - (20.0 + 78.0 * fast)) - 15.0 * left * face * face + 0.6;
+	paint(c, DEEP, inside(edge - 4.0 * left * face));
+	paint(c, ICE, inside(edge));
+
+	// the line through the foot
+	float back = 150.0 * fast;
+	float front = 40.0 + 290.0 * fast;
+	paint(c, DEEP, inside(sliver(p, back, front, 20.0 * left)));
+	paint(c, ICE, inside(sliver(p, back * 0.9, front * 0.92, 14.0 * left)));
+	paint(c, WHITE, inside(sliver(p, back * 0.8, front * 0.85, 8.0 * left)));
+
+	// cross glint, gone quickly
+	float g = 1.0 - smoothstep(0.05, 0.5, t);
+	vec2 u = vec2(p.y, p.x);
+	paint(c, DEEP, inside(sliver(u, 118.0 * g, 118.0 * g, 19.0 * g)));
+	paint(c, ICE, inside(sliver(u, 100.0 * g, 100.0 * g, 13.0 * g)));
+	paint(c, WHITE, inside(min(sliver(u, 84.0 * g, 84.0 * g, 8.0 * g), length(p) - 15.0 * g + 0.6)));
+
+	// a few drops of light
+	for (int i = 0; i < 6; i++) {
+		float n = float(i);
+		vec2 at = vec2(60.0 + 230.0 * rand(n) * fast, (rand(n + 20.0) - 0.5) * 130.0 * (0.4 + 0.6 * fast));
+		vec2 d = abs(p - at) * vec2(0.45, 1.6);
+		paint(c, rand(n + 40.0) > 0.5 ? ICE : WHITE, inside(d.x + d.y - (4.0 + 4.0 * rand(n + 60.0)) * left + 0.6));
+	}
+	COLOR = c;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="glint_material"]
+shader = SubResource("glint")
+shader_parameter/progress = 0.0
+shader_parameter/seed = 0.0
 
 [sub_resource type="Shader" id="burst"]
 code = "shader_type canvas_item;
@@ -174,6 +259,25 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("brother")
 centered = false
 offset = Vector2(-272, -660)
+
+[node name="Strike" type="Sprite2D" parent="Visuals/Brother/Pose"]
+visible = false
+material = SubResource("brother_strike_material")
+position = Vector2(-45, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("brother_strike")
+centered = false
+offset = Vector2(-398, -676)
+
+[node name="Burst" type="Sprite2D" parent="Visuals/Brother"]
+visible = false
+z_index = 1
+material = SubResource("glint_material")
+position = Vector2(252, -218)
+scale = Vector2(2.4348, 1.2174)
+texture = SubResource("shadow")
+centered = false
+offset = Vector2(-80.5, -115)
 
 [node name="Sister" type="Node2D" parent="Visuals"]
 modulate = Color(1, 1, 1, 1)
