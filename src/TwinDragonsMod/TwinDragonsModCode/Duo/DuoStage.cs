@@ -62,16 +62,18 @@ public sealed class DuoStage
         {
             // 兄は守りの構えのまま滑って下がり、妹が勢いよく飛び出す
             _brother.MoveTo(Back, 0.34, hop: 0, Tween.TransitionType.Sine);
-            _sister.MoveTo(Front, 0.3, hop: 26, Tween.TransitionType.Back);
+            _sister.MoveTo(Front, 0.3, hop: 6, Tween.TransitionType.Back);
             _sister.Act(new(0.12, new() { Skew = 0.16f, Stretch = 0.05f, Gust = -26 }), new(0.24, default));
             Ghosts(_sister, 3);
         }
         else
         {
             // 妹は軽く跳んで下がり、兄が静かに前へ出る
-            _sister.MoveTo(Back, 0.34, hop: 62, Tween.TransitionType.Sine);
-            _sister.Act(new(0.14, new() { Skew = -0.1f, Stretch = 0.06f, Gust = 24 }),
-                new(0.16, new() { Stretch = -0.07f, Gust = -8 }), new(0.14, default));
+            // 突いたばかりなら、突ききった形を少し見せてから跳ぶ
+            var hold = _sister.Striking ? 0.11 : 0.01;
+            _sister.MoveTo(Back, 0.34, hop: 62, Tween.TransitionType.Sine, hold);
+            _sister.Act(new(hold, _sister.Now) { Strike = _sister.Striking },
+                new(0.14, new() { Skew = -0.1f, Stretch = 0.06f, Gust = 24 }), new(0.16, new() { Stretch = -0.07f, Gust = -8 }), new(0.14, default));
             _brother.MoveTo(Front, 0.36, hop: 0, Tween.TransitionType.Cubic);
             _brother.Act(new(0.16, new() { Skew = 0.05f, Gust = -16 }), new(0.26, default));
         }
@@ -97,6 +99,7 @@ public sealed class DuoStage
                 new(0.07, new() { X = 52, Skew = -0.05f, Stretch = -0.05f, Gust = 14 }),
                 new(0.2, default, Tween.TransitionType.Cubic));
             Ghosts(who, 2);
+            Burst(who, 0.13);
         }
         else
         {
@@ -157,6 +160,30 @@ public sealed class DuoStage
             who.Flash(Colors.White, 0.8f, 0.6);
             who.Act(new Key(0.4, default, Tween.TransitionType.Cubic));
         }
+    }
+
+    /// <summary>
+    /// 拳の先で衝撃が弾ける。打つのはいつも前なので、前に立った時の拳の所に出す。
+    /// 打ってすぐ下がっても付いていかないよう、本人とは別に置く。
+    /// </summary>
+    private void Burst(Actor who, double delay)
+    {
+        if (who.Slot.GetNodeOrNull<Sprite2D>("Burst") is not { } model) return;
+        var tween = _visuals.CreateTween();
+        tween.TweenInterval(delay);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            var burst = (Sprite2D)model.Duplicate();
+            var material = (ShaderMaterial)model.Material.Duplicate();
+            material.SetShaderParameter("seed", GD.Randf() * 10);
+            burst.Material = material;
+            _visuals.AddChild(burst);
+            burst.Transform = new Transform2D(0, Vector2.One * Front.Scale, 0, Front.Position) * model.Transform;
+            burst.Visible = true;
+            var play = burst.CreateTween();
+            play.TweenMethod(Callable.From<float>(t => material.SetShaderParameter("progress", t)), 0.04f, 1f, 0.36);
+            play.TweenCallback(Callable.From(burst.QueueFree));
+        }));
     }
 
     /// <summary>速い動きの後ろに、薄い残像を残す。</summary>
@@ -228,12 +255,13 @@ public sealed class DuoStage
         private readonly Sprite2D _art = slot.GetNode<Sprite2D>("Pose/Art");
         private readonly Sprite2D? _strike = slot.GetNodeOrNull<Sprite2D>("Pose/Strike");
 
+        public bool Striking => _strike is { Visible: true };
         /// <summary>今見えている絵。</summary>
         public Sprite2D Shown => _strike is { Visible: true } ? _strike : _art;
         public Color Glow => glow;
         public Pose Now { get; private set; }
 
-        public void MoveTo(Spot to, double time, float hop, Tween.TransitionType trans)
+        public void MoveTo(Spot to, double time, float hop, Tween.TransitionType trans, double delay = 0)
         {
             var (from, fromHop) = (_spot, _hop);
             _move?.Kill();
@@ -245,12 +273,12 @@ public sealed class DuoStage
                 slot.Position = _spot.Position;
                 slot.Scale = Vector2.One * _spot.Scale;
                 slot.Modulate = _spot.Tint;
-            }), 0f, 1f, time).SetTrans(trans).SetEase(trans == Tween.TransitionType.Sine ? Tween.EaseType.InOut : Tween.EaseType.Out);
+            }), 0f, 1f, time).SetTrans(trans).SetEase(trans == Tween.TransitionType.Sine ? Tween.EaseType.InOut : Tween.EaseType.Out).SetDelay(delay);
             _move.TweenMethod(Callable.From<float>(t =>
             {
                 _hop = Mathf.Lerp(fromHop, 0, t) + hop * 4 * t * (1 - t);
                 Apply(Now);
-            }), 0f, 1f, time);
+            }), 0f, 1f, time).SetDelay(delay);
         }
 
         public void Act(params Key[] keys)
