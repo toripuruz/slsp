@@ -1,6 +1,6 @@
 {
-  "TWINDRAGONSMOD-RED_KI.title": "Red Ki",
-  "TWINDRAGONSMOD-RED_KI.description": "Gained by playing [gold]Red Dragon[/gold] cards. Spent on [gold]Hakkei[/gold] and [gold]Purple Dragon[/gold] cards. Kept between turns. Max 6.",
-  "TWINDRAGONSMOD-BLUE_KI.title": "Blue Ki",
-  "TWINDRAGONSMOD-BLUE_KI.description": "Gained by playing [gold]Blue Dragon[/gold] cards. Spent on [gold]Hakkei[/gold] and [gold]Purple Dragon[/gold] cards. Kept between turns. Max 6."
+  "TWINDRAGONSMOD-SISTER_CHARGE.title": "Sister",
+  "TWINDRAGONSMOD-SISTER_CHARGE.description": "A number means the Sister is in front, and shows your [gold]Charge[/gold]. \"-\" means the Sister is behind.\nGain [gold]Charge[/gold] by playing consecutive cards of the one in front. It is released when you [gold]Switch[/gold].",
+  "TWINDRAGONSMOD-BROTHER_CHARGE.title": "Brother",
+  "TWINDRAGONSMOD-BROTHER_CHARGE.description": "A number means the Brother is in front, and shows your [gold]Charge[/gold]. \"-\" means the Brother is behind.\nGain [gold]Charge[/gold] by playing consecutive cards of the one in front. It is released when you [gold]Switch[/gold]."
 }

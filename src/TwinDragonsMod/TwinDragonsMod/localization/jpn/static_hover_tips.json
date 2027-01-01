@@ -1,6 +1,6 @@
 {
-  "TWINDRAGONSMOD-RED_KI.title": "赤の気",
-  "TWINDRAGONSMOD-RED_KI.description": "[gold]赤龍[/gold]のカードを使うと1得る。[gold]発勁[/gold]や[gold]紫龍[/gold]のカードで使う。ターンが終わっても残る。最大6。",
-  "TWINDRAGONSMOD-BLUE_KI.title": "青の気",
-  "TWINDRAGONSMOD-BLUE_KI.description": "[gold]青龍[/gold]のカードを使うと1得る。[gold]発勁[/gold]や[gold]紫龍[/gold]のカードで使う。ターンが終わっても残る。最大6。"
+  "TWINDRAGONSMOD-SISTER_CHARGE.title": "妹",
+  "TWINDRAGONSMOD-SISTER_CHARGE.description": "数字が出ていれば、妹が前に立っている。数字は[gold]ため[/gold]の数。「-」なら後ろにいる。\n[gold]ため[/gold]は、前にいる方のカードを続けて使うと増え、[gold]交代[/gold]する時に放たれる。",
+  "TWINDRAGONSMOD-BROTHER_CHARGE.title": "兄",
+  "TWINDRAGONSMOD-BROTHER_CHARGE.description": "数字が出ていれば、兄が前に立っている。数字は[gold]ため[/gold]の数。「-」なら後ろにいる。\n[gold]ため[/gold]は、前にいる方のカードを続けて使うと増え、[gold]交代[/gold]する時に放たれる。"
 }

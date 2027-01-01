@@ -18,16 +18,14 @@ public class TwinDragons : PlaceholderCharacterModel
 
     public override Color NameColor => Color;
     public override CharacterGender Gender => CharacterGender.Neutral;
-    public override int StartingHp => Balance.StartingHp;
-    public override int StartingGold => Balance.StartingGold;
+    public override int StartingHp => DuoCards.StartingHp;
+    public override int StartingGold => DuoCards.StartingGold;
 
     public override IEnumerable<CardModel> StartingDeck =>
     [
-        ModelDb.Card<StrikeTwinDragons>(), ModelDb.Card<StrikeTwinDragons>(),
-        ModelDb.Card<StrikeTwinDragons>(), ModelDb.Card<StrikeTwinDragons>(),
-        ModelDb.Card<DefendTwinDragons>(), ModelDb.Card<DefendTwinDragons>(),
-        ModelDb.Card<DefendTwinDragons>(), ModelDb.Card<DefendTwinDragons>(),
-        ModelDb.Card<CrushingFist>(), ModelDb.Card<FlowingStrikes>(),
+        ModelDb.Card<DuoStrike>(), ModelDb.Card<DuoStrike>(), ModelDb.Card<DuoStrike>(), ModelDb.Card<DuoStrike>(),
+        ModelDb.Card<DuoDefend>(), ModelDb.Card<DuoDefend>(), ModelDb.Card<DuoDefend>(), ModelDb.Card<DuoDefend>(),
+        ModelDb.Card<DuoVanguard>(), ModelDb.Card<DuoRearguard>(),
     ];
 
     public override IReadOnlyList<RelicModel> StartingRelics => [ModelDb.Relic<PairedDragonPendant>()];

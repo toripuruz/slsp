@@ -2,7 +2,7 @@ using TwinDragons.Rules;
 
 namespace TwinDragons.Simulator;
 
-/// <summary>比べるための、カード一式。Kiは今のMODと同じ「気の版」、Kataは「型の版」、Duoは「兄妹の版」。後の2つは試作中。</summary>
+/// <summary>比べるための、カード一式。Duoは今のMODと同じ「兄妹の版」。Kiの「気の版」とKataの「型の版」は、前に試したもの。</summary>
 public sealed record CardSet(
     string Name,
     IReadOnlyList<CardSpec> All,

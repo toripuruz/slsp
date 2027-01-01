@@ -2,29 +2,34 @@ using BaseLib.Abstracts;
 using BaseLib.Extensions;
 using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using TwinDragons.Rules;
 using TwinDragonsMod.TwinDragonsModCode.Character;
 using TwinDragonsMod.TwinDragonsModCode.Extensions;
-using TwinDragonsMod.TwinDragonsModCode.Ki;
+using TwinDragonsMod.TwinDragonsModCode.Powers;
 
 namespace TwinDragonsMod.TwinDragonsModCode.Relics;
 
-/// <summary>戦闘開始時に赤の気と青の気を得るレリック。</summary>
+/// <summary>兄妹が下がる時に放つ、妹の一撃と兄の守りを与えるレリック。</summary>
 [Pool(typeof(TwinDragonsRelicPool))]
-public abstract class StartingKiRelic(int ki) : CustomRelicModel
+public abstract class SwitchRelic(int blow, int guard) : CustomRelicModel
 {
-    private const string KiVar = "Ki";
+    private const string Blow = "Blow", Guard = "Guard";
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar(KiVar, ki)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar(Blow, blow), new DynamicVar(Guard, guard)];
 
-    public override Task BeforeCombatStart()
+    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+        [HoverTipFactory.FromPower<DuoSisterBlow>(), HoverTipFactory.FromPower<DuoBrotherGuard>()];
+
+    public override async Task BeforeCombatStart()
     {
         Flash();
-        KiActions.Gain(Owner, KiColor.Red, DynamicVars[KiVar].IntValue);
-        KiActions.Gain(Owner, KiColor.Blue, DynamicVars[KiVar].IntValue);
-        return Task.CompletedTask;
+        var (choice, self) = (new ThrowingPlayerChoiceContext(), Owner.Creature);
+        await DragonPowers.Apply(DuoCards.SisterBlow, choice, self, DynamicVars[Blow].IntValue, self, null);
+        await DragonPowers.Apply(DuoCards.BrotherGuard, choice, self, DynamicVars[Guard].IntValue, self, null);
     }
 
     private string ImageName => Id.Entry.RemovePrefix().ToLowerInvariant();
@@ -34,14 +39,14 @@ public abstract class StartingKiRelic(int ki) : CustomRelicModel
 }
 
 /// <summary>対の龍佩</summary>
-public sealed class PairedDragonPendant() : StartingKiRelic(Balance.PendantKi)
+public sealed class PairedDragonPendant() : SwitchRelic(DuoCards.StartBlow, DuoCards.StartGuard)
 {
     public override RelicRarity Rarity => RelicRarity.Starter;
     public override RelicModel GetUpgradeReplacement() => ModelDb.Relic<TwinDragonPearl>();
 }
 
 /// <summary>双龍の宝珠(対の龍佩の強化版)</summary>
-public sealed class TwinDragonPearl() : StartingKiRelic(Balance.PearlKi)
+public sealed class TwinDragonPearl() : SwitchRelic(DuoCards.PearlBlow, DuoCards.PearlGuard)
 {
     public override RelicRarity Rarity => RelicRarity.Ancient;
 }

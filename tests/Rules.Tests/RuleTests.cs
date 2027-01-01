@@ -386,16 +386,56 @@ public class LocalizationTests
     [InlineData("eng")]
     public void Descriptions_only_use_existing_vars(string lang)
     {
-        var dir = AppContext.BaseDirectory;
-        while (!Directory.Exists(Path.Combine(dir, "src"))) dir = Path.GetDirectoryName(dir)!;
-        var file = Path.Combine(dir, $"src/TwinDragonsMod/TwinDragonsMod/localization/{lang}/cards.json");
-        var loc = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file))!;
-
-        foreach (var spec in Balance.All)
+        var loc = Load(lang, "cards");
+        foreach (var spec in DuoCards.All)
         {
-            var id = "TWINDRAGONSMOD-" + Regex.Replace(spec.Name, "(?<!^)([A-Z])", "_$1").ToUpperInvariant();
-            var used = Regex.Matches(loc[$"{id}.description"], @"\{(\w+)").Select(m => m.Groups[1].Value).Where(v => v != "IfUpgraded");
-            Assert.All(used, v => Assert.True(spec.Vars.ContainsKey(v), $"{id} に変数 {v} がない"));
+            var id = Id(spec.Name);
+            var used = Regex.Matches(loc[$"{id}.description"], @"\{(\w+)").Select(m => m.Groups[1].Value).Where(v => v != "IfUpgraded").ToArray();
+            // 今使った時の合計は、上乗せがあるカードにだけMODが付ける
+            Assert.Equal(spec.Extra != null, used.Contains("ShowsTotal"));
+            Assert.All(used.Except(["ShowsTotal", "Total"]), v => Assert.True(spec.Vars.ContainsKey(v), $"{id} に変数 {v} がない"));
+            Assert.Equal(spec.Type != DragonType.Neutral, loc.ContainsKey($"{id}.line"));
         }
     }
+
+    [Theory]
+    [InlineData("cards")]
+    [InlineData("powers")]
+    [InlineData("card_keywords")]
+    [InlineData("relics")]
+    [InlineData("static_hover_tips")]
+    public void Both_languages_have_the_same_entries(string file) =>
+        Assert.Equal(Load("jpn", file).Keys, Load("eng", file).Keys);
+
+    /// <summary>MOD側の書き忘れに、ゲームを起動せずに気づくため。</summary>
+    [Fact]
+    public void Every_card_and_power_has_a_class_in_the_mod()
+    {
+        var cards = File.ReadAllText(Path.Combine(Root, "src/TwinDragonsMod/TwinDragonsModCode/Cards/Cards.cs"));
+        Assert.All(DuoCards.All, c => Assert.Contains($"public sealed class {c.Name}", cards));
+
+        var powers = string.Concat(Directory.GetFiles(Path.Combine(Root, "src/TwinDragonsMod/TwinDragonsModCode/Powers")).Select(File.ReadAllText));
+        var loc = Load("jpn", "powers");
+        Assert.All(DuoCards.All.Where(c => c.Power != null).Select(c => c.Power!.Name), name =>
+        {
+            Assert.Contains($"public sealed class {name}()", powers);
+            Assert.Contains($"Apply<{name}>", powers);
+            Assert.True(loc.ContainsKey($"{Id(name)}.smartDescription"), name);
+        });
+    }
+
+    private static string Root
+    {
+        get
+        {
+            var dir = AppContext.BaseDirectory;
+            while (!Directory.Exists(Path.Combine(dir, "src"))) dir = Path.GetDirectoryName(dir)!;
+            return dir;
+        }
+    }
+
+    private static string Id(string name) => "TWINDRAGONSMOD-" + Regex.Replace(name, "(?<!^)([A-Z])", "_$1").ToUpperInvariant();
+
+    private static Dictionary<string, string> Load(string lang, string file) => JsonSerializer.Deserialize<Dictionary<string, string>>(
+        File.ReadAllText(Path.Combine(Root, $"src/TwinDragonsMod/TwinDragonsMod/localization/{lang}/{file}.json")))!;
 }
