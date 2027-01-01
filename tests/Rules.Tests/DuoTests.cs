@@ -36,11 +36,15 @@ public class DuoTests
     private static int Amount(Battle b, PowerSpec power) => b.Powers.FirstOrDefault(p => p.Spec == power)?.Amount ?? 0;
 
     [Fact]
+    public void Only_strike_and_defend_have_no_owner() =>
+        Assert.Equal([Strike, Defend], All.Where(c => c.Type == DragonType.Neutral));
+
+    [Fact]
     public void The_owner_of_the_last_card_stands_in_front()
     {
         Assert.Equal(DragonType.Red, UseAll().Front);
         Assert.Equal(DragonType.Blue, UseAll(PalmStrike).Front);
-        Assert.Equal(DragonType.Blue, UseAll(PalmStrike, Strike, Defend, LeapBack).Front);
+        Assert.Equal(DragonType.Blue, UseAll(PalmStrike, Strike, Defend).Front);
         Assert.Equal(DragonType.Red, UseAll(PalmStrike, StepIn).Front);
         Assert.Equal(DragonType.Blue, UseAll(BackToBack).Front);
         Assert.Equal(DragonType.Red, UseAll(BackToBack, BackToBack).Front);
@@ -52,7 +56,7 @@ public class DuoTests
     [Fact]
     public void Charge_grows_only_with_cards_of_the_one_in_front()
     {
-        Assert.Equal(2, UseAll(StepIn, Strike, LeapBack, StepIn).Charge);
+        Assert.Equal(2, UseAll(StepIn, Strike, Defend, StepIn).Charge);
         Assert.Equal(0, UseAll(StepIn, StepIn, Parry).Charge);
         Assert.Equal(1, UseAll(StepIn, StepIn, Parry, Parry).Charge);
         var b = UseAll(StepIn, StepIn);
@@ -311,12 +315,12 @@ public class DuoTests
     public void SiblingPractice_gives_strikes_and_defends_an_owner()
     {
         var b = UseAll(SiblingPractice, Strike, Strike);
-        Assert.Equal((DragonType.Red, 2), (b.Front, b.Charge));
+        Assert.Equal((DragonType.Red, 1), (b.Front, b.Charge));
         b.Hand = [new(Defend)];
         b.Play(0);
-        Assert.Equal((DragonType.Blue, 1000 - 12 - 3 * Blow), (b.Front, b.EnemyHp));
+        Assert.Equal((DragonType.Blue, 1000 - 12 - StartOpening - 3 * Blow), (b.Front, b.EnemyHp));
     }
-    [Fact] public void Initiation_upgrades_everything() => Damage(9, Initiation, Strike);
+    [Fact] public void Initiation_upgrades_everything() => Damage(4 + 9, Initiation, Strike);
     [Fact]
     public void Glance_fetches_one_of_each_color()
     {
