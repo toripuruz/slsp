@@ -106,10 +106,7 @@ public abstract class DragonCard : ConstructedCardModel
     protected sealed override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (cardPlay.IsFirstInSeries)
-        {
-            DuoActions.Say(this);
             await DuoActions.StepForward(choiceContext, this, cardPlay.Target);
-        }
         await Spec.Play(new GameCardContext(this, choiceContext, cardPlay));
         if (cardPlay.IsLastInSeries && Spec.HandsOver)
             await DuoActions.Switch(choiceContext, Owner, cardPlay.Target);

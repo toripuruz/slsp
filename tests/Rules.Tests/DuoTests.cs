@@ -538,7 +538,6 @@ public class DuoTests
             }
         PowerSpec?[] fixedPowers = [Unison.Power, Clarity.Power, Quarrel.Power, SiblingPractice.Power, Guts.Power, Lingering];
         Assert.All(CardSet.Duo.Powers.Except(fixedPowers), p => Assert.Contains("7", CardText.PowerDescription(new SimPower(p!, 7))));
-        Assert.All(All.Except([Strike, Defend]), c => Assert.NotNull(CardText.Line(new(c))));
         Assert.Equal(All.Count, All.Select(c => CardText.Name(new(c))).Distinct().Count());
     }
 }
