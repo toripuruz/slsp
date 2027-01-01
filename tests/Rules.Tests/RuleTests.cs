@@ -394,7 +394,6 @@ public class LocalizationTests
             // 今使った時の合計は、上乗せがあるカードにだけMODが付ける
             Assert.Equal(spec.Extra != null, used.Contains("ShowsTotal"));
             Assert.All(used.Except(["ShowsTotal", "Total"]), v => Assert.True(spec.Vars.ContainsKey(v), $"{id} に変数 {v} がない"));
-            Assert.Equal(spec.Type != DragonType.Neutral, loc.ContainsKey($"{id}.line"));
         }
     }
 

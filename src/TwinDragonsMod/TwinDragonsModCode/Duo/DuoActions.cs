@@ -5,10 +5,8 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
-using MegaCrit.Sts2.Core.Nodes.Vfx;
 using TwinDragons.Rules;
 using TwinDragonsMod.TwinDragonsModCode.Cards;
 using TwinDragonsMod.TwinDragonsModCode.Powers;
@@ -27,8 +25,6 @@ internal sealed class DuoState
     public bool ReleasesBoth { get; set; }
     /// <summary>今の交代を起こしたカードの対象。</summary>
     public Creature? SwitchTarget { get; set; }
-    /// <summary>この戦闘でもう一言しゃべったカード。</summary>
-    public HashSet<string> Spoken { get; } = [];
 }
 
 /// <summary>前に立つ方、ため、交代、自分の破滅を、ゲームのプレイヤーに対して読み書きする。</summary>
@@ -106,19 +102,6 @@ public static class DuoActions
         await PowerCmd.Apply<DoomPower>(choice, self, amount, self, source);
         foreach (var power in self.Powers.OfType<DragonPower>().ToArray())
             await power.OwnDoomed(choice);
-    }
-
-    /// <summary>カードの一言を吹き出しで出す。同じカードは、1回の戦闘で最初の1回だけ。</summary>
-    internal static void Say(DragonCard card)
-    {
-        if (State(card.Owner) is not { } state || !state.Spoken.Add(card.Spec.Name)) return;
-        if (LocString.GetIfExists("cards", $"{card.Id.Entry}.line") is not { } line) return;
-        TalkCmd.Play(line, card.Owner.Creature, card.Spec.Type switch
-        {
-            DragonType.Red => VfxColor.Red,
-            DragonType.Blue => VfxColor.Blue,
-            _ => VfxColor.Purple,
-        }, VfxDuration.Standard);
     }
 
     /// <summary>エナジーの近くの表示に、前に立つ方とためを映す。</summary>

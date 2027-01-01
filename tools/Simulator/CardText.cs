@@ -20,9 +20,6 @@ public static class CardText
 
     public static string Name(SimCard card) => Loc[Id(card.Spec.Name) + ".title"] + (card.Upgraded ? "+" : "");
 
-    /// <summary>「兄妹の版」で、使った時の一言。ほかの版にはない。</summary>
-    public static string? Line(SimCard card) => Loc.GetValueOrDefault(Id(card.Spec.Name) + ".line");
-
     /// <summary>[gold]…[/gold] は残す。</summary>
     public static string Description(SimCard card)
     {

@@ -99,9 +99,4 @@ textarea{width:100%;min-height:88px;font:inherit;padding:10px;border-radius:8px;
 [data-front=red] #redHero,[data-front=blue] #blueHero{translate:8px 0}
 [data-front=red] #blueHero,[data-front=blue] #redHero{translate:-6px 0;opacity:.5}
 @media (prefers-reduced-motion:reduce){#redHero,#blueHero{transition:none}#front.swap b{animation:none}}
-#say{position:absolute;left:3%;top:6px;max-width:58%;padding:3px 12px;border-radius:12px;border:3px solid var(--purple);background:var(--paper);color:var(--ink);font:400 17px/1.35 "Yuji Syuku","Hiragino Mincho ProN",serif;visibility:hidden}
-#say::after{content:"";position:absolute;left:30%;top:100%;border:7px solid transparent;border-top-color:var(--c,var(--purple))}
-#say.red{--c:var(--red);border-color:var(--red)}#say.blue{--c:var(--blue);border-color:var(--blue)}#say.purple{--c:var(--purple)}
-#say.on{animation:say 2.2s both}@keyframes say{0%{visibility:visible;opacity:0;transform:scale(.7)}8%{opacity:1;transform:scale(1.05)}14%,85%{transform:none;opacity:1}100%{visibility:visible;opacity:0}}
-@media (prefers-reduced-motion:reduce){#say.on{animation:say-still 2.2s both!important}@keyframes say-still{0%,99%{visibility:visible}100%{visibility:hidden}}}
 .card q{display:block;margin-top:4px;quotes:none;font:400 15px/1.4 "Yuji Syuku","Hiragino Mincho ProN",serif;color:#6b4a3a}
