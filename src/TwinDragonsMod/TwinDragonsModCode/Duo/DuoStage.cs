@@ -61,9 +61,9 @@ public sealed class DuoStage
         if (sister)
         {
             // 兄は守りの構えのまま滑って下がり、妹が勢いよく飛び出す
-            var hold = _brother.Posing ? 0.11 : 0;
+            var hold = HoldTime(_brother);
             _brother.MoveTo(Back, 0.34, hop: 0, Tween.TransitionType.Sine, hold);
-            if (_brother.Posing) _brother.Act(new(hold, _brother.Now) { Look = _brother.Look }, new(0.2, default));
+            if (hold > 0) _brother.Act(new(hold, _brother.Now) { Look = _brother.Due }, new(0.2, default));
             _sister.MoveTo(Front, 0.3, hop: 6, Tween.TransitionType.Back);
             _sister.Act(new(0.12, new() { Skew = 0.16f, Stretch = 0.05f, Gust = -26 }), new(0.24, default));
             Ghosts(_sister, 3);
@@ -72,9 +72,9 @@ public sealed class DuoStage
         {
             // 妹は軽く跳んで下がり、兄が静かに前へ出る
             // 突いたり踏み鳴らしたりしたばかりなら、その形を少し見せてから跳ぶ
-            var hold = _sister.Posing ? 0.11 : 0.01;
+            var hold = Math.Max(HoldTime(_sister), 0.01);
             _sister.MoveTo(Back, 0.34, hop: 62, Tween.TransitionType.Sine, hold);
-            _sister.Act(new(hold, _sister.Now) { Look = _sister.Look },
+            _sister.Act(new(hold, _sister.Now) { Look = _sister.Due },
                 new(0.14, new() { Skew = -0.1f, Stretch = 0.06f, Gust = 24 }), new(0.16, new() { Stretch = -0.07f, Gust = -8 }), new(0.14, default));
             _brother.MoveTo(Front, 0.36, hop: 0, Tween.TransitionType.Cubic);
             _brother.Act(new(0.16, new() { Skew = 0.05f, Gust = -16 }), new(0.26, default));
@@ -87,6 +87,9 @@ public sealed class DuoStage
             if (front == InFront) _visuals.MoveChild(front.Slot, -1);
         })).SetDelay(0.12);
     }
+
+    /// <summary>下がる前に、打つ絵やスキルの絵を見せておく秒数。まだ出ていない絵は、その分だけ長く見せる。</summary>
+    private static double HoldTime(Actor who) => who.Due == Look.Stance ? 0 : who.Look == who.Due ? 0.11 : 0.2;
 
     private void Attack(Actor who)
     {
@@ -123,7 +126,7 @@ public sealed class DuoStage
     {
         if (_down) return;
         _visuals.MoveChild(who.Slot, -1);
-        who.Flash(who.Glow, who == _sister ? 0.28f : 0.5f, 0.45);
+        who.Flash(who.Glow, 0.28f, 0.45);
         if (who == _sister)
         {
             // 軽く伸び上がり、震脚で地面を踏み鳴らす。髪は一度沈んで跳ね上がり、足元から炎が上がる
@@ -136,8 +139,15 @@ public sealed class DuoStage
             Burst(who, "SkillBurst", 0.11, 0.46, behind: true);
         }
         else
-            who.Act(new(0.12, new() { X = 8, Stretch = -0.05f, Gust = -8 }), new(0.16, new() { X = 8, Stretch = -0.05f }),
-                new(0.24, default));
+        {
+            // 静かに腰を沈め、両手で大きな円を描く。手の間に光の輪が残る
+            who.Act(new(0.09, new() { X = -6, Stretch = -0.03f, Gust = 4 }),
+                new(0.1, new() { X = 4, Gust = -14, Lift = 5 }, Tween.TransitionType.Cubic) { Look = Look.Skill },
+                new(0.26, new() { X = 9, Gust = 3 }) { Look = Look.Skill },
+                new(0.07, new() { X = 4, Stretch = -0.03f, Gust = 6 }),
+                new(0.2, default));
+            Burst(who, "SkillBurst", 0.09, 0.5, behind: true);
+        }
     }
 
     private void Hurt()
@@ -279,8 +289,8 @@ public sealed class DuoStage
             [slot.GetNode<Sprite2D>("Pose/Art"), slot.GetNodeOrNull<Sprite2D>("Pose/Strike"), slot.GetNodeOrNull<Sprite2D>("Pose/Skill")];
 
         public Look Look { get; private set; }
-        /// <summary>構えでない絵を見せているか。</summary>
-        public bool Posing => Look != Look.Stance;
+        /// <summary>今の動きで見せている、またはこれから見せる絵。見せ終わっていれば構え。</summary>
+        public Look Due { get; private set; }
         /// <summary>今見えている絵。</summary>
         public Sprite2D Shown => _arts[(int)Look]!;
         public Color Glow => glow;
@@ -311,12 +321,15 @@ public sealed class DuoStage
             _act?.Kill();
             _act = slot.CreateTween();
             var from = Now;
-            foreach (var key in keys)
+            Due = keys.FirstOrDefault(k => k.Look != Look.Stance).Look;
+            foreach (var (key, i) in keys.Select((k, i) => (k, i)))
             {
                 var start = from;
+                var due = keys.Skip(i).FirstOrDefault(k => k.Look != Look.Stance).Look;
                 _act.TweenMethod(Callable.From<float>(t =>
                     {
                         Show(key.Look);
+                        Due = due;
                         Apply(Pose.Lerp(start, key.Pose, t));
                     }), 0f, 1f, key.Time)
                     .SetTrans(key.Trans).SetEase(key.Ease);
