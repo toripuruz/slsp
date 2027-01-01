@@ -1,6 +1,6 @@
 """戦闘中の立ち絵(透明な背景のPNG)から、ゲームに入れる大きさの絵と、揺れる場所を示すマスクを作る。
 
-python tools/Art/make_combat_art.py 出力先 brother=兄.png sister=妹.png sister_strike=妹の突き.png brother_strike=兄の蹴り.png
+python tools/Art/make_combat_art.py 出力先 brother=兄.png sister=妹.png sister_strike=妹の突き.png brother_strike=兄の蹴り.png sister_skill=妹の震脚.png
 渡した絵だけを作り直す。
 
 マスク: 赤 = 髪、緑 = 布、青 = 呼吸で上下する上半身。濃いほど大きく動く。
@@ -41,6 +41,14 @@ SISTER_STRIKE = dict(guide=961, height=519, breath=(568, 348), still=[], parts=[
     (CLOTH, [(512, 558), (512, 638), (152, 818), (82, 708), (112, 538), (282, 528)], (572, 588), 480),
     (CLOTH, [(572, 728), (672, 748), (612, 938), (362, 893)], (632, 608), 420),
 ])
+SISTER_SKILL = dict(guide=1197, height=580, breath=(680, 400), still=[], parts=[
+    (HAIR, [(479, 247), (469, 397), (344, 442), (244, 492), (124, 492), (-11, 407), (-11, 207), (34, 37), (114, -13), (304, -13), (304, 177), (404, 257)], (479, 287), 560),
+    (HAIR, [(719, 267), (709, 397), (814, 437), (914, 487), (1034, 487), (1169, 387), (1169, 177), (1064, -13), (874, -13), (859, 227)], (714, 287), 560),
+    (HAIR, [(544, 37), (674, 37), (674, 102), (614, 127), (544, 107)], (609, 137), 130),
+    (CLOTH, [(374, 692), (204, 737), (176, 882), (-1, 862), (44, 767), (144, 637), (254, 657)], (484, 722), 480),
+    (CLOTH, [(284, 857), (479, 862), (479, 962), (394, 992), (272, 917)], (484, 807), 330),
+    (CLOTH, [(474, 837), (689, 837), (689, 1167), (474, 1167)], (584, 717), 520),
+])
 BROTHER_STRIKE = dict(guide=964, height=656, breath=(401, 211), still=[], parts=[
     (HAIR, [(431, 131), (441, 211), (231, 246), (-9, 281), (-19, 151), (231, 151)], (431, 171), 460),
     (HAIR, [(451, -19), (531, -19), (531, 26), (506, 43), (461, 31)], (509, 39), 90),
@@ -49,7 +57,7 @@ BROTHER_STRIKE = dict(guide=964, height=656, breath=(401, 211), still=[], parts=
     (CLOTH, [(591, 451), (611, 541), (521, 781), (311, 756), (411, 621)], (611, 401), 440),
     (CLOTH, [(591, 431), (631, 431), (516, 606), (421, 606), (451, 551)], (621, 401), 330),
 ])
-ARTS = dict(brother=BROTHER, brother_strike=BROTHER_STRIKE, sister=SISTER, sister_strike=SISTER_STRIKE)
+ARTS = dict(brother=BROTHER, brother_strike=BROTHER_STRIKE, sister=SISTER, sister_strike=SISTER_STRIKE, sister_skill=SISTER_SKILL)
 
 
 def mask_for(size, art):
@@ -79,7 +87,9 @@ def main(out, *pairs):
         # 透明な所の色がにじまないよう、透明度を掛けてから縮める
         small = src.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
         mask = mask_for(size, art)
-        small, mask = (ImageOps.expand(i, PAD, 0) for i in (small, mask))
+        small = ImageOps.expand(small, PAD, 0)
+        # マスクは余白へ端の値を伸ばす。0にすると、跳ね上がった髪が絵の端で平らに切れる
+        mask = Image.fromarray(np.pad(np.asarray(mask), ((PAD, PAD), (PAD, PAD), (0, 0)), mode="edge"))
         small.save(Path(out) / f"{name}.png", optimize=True)
         mask.save(Path(out) / f"{name}_sway.png", optimize=True)
 
