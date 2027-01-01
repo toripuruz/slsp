@@ -52,11 +52,11 @@ dotnet msbuild tests/GameTests/GameTests.csproj -restore -t:RunSts2Tests
 
 コンソール(`~` キー)でカードや戦闘を直接呼び出せるので、最初から遊び直す必要はありません。`help` で一覧、`help card` で使い方が出ます。
 
-本編ではまだ一度も動かしていません。
+本体0.115.0で、起動して戦闘が動くことを確かめました(2027-01-02)。カード1枚ずつの確認はまだです。
 
 ## ビルド
 
-必要なもの: .NET SDK 9以降、Slay the Spire 2 (0.111以降)、[BaseLib](https://github.com/Alchyr/BaseLib-StS2) 3.4.10以降。Godotは不要です。
+必要なもの: .NET SDK 9以降、Slay the Spire 2 (0.115以降)、[BaseLib](https://github.com/Alchyr/BaseLib-StS2) 3.4.10以降。Godotは不要です。
 
 ```
 dotnet build src/TwinDragonsMod
