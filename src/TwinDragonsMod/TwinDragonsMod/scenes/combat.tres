@@ -1,0 +1,129 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother.png" id="brother"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_sway.png" id="brother_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister.png" id="sister"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_sway.png" id="sister_sway"]
+
+[sub_resource type="Shader" id="sway"]
+code = "shader_type canvas_item;
+// One still picture that breathes. The mask says what moves: red hair, green cloth, blue upper body.
+uniform sampler2D sway : filter_linear;
+uniform float hair;
+uniform float cloth;
+uniform float breath;
+uniform float speed;
+uniform float phase;
+// Hair and cloth trailing behind a movement, in texture pixels. Positive trails to the right.
+uniform float gust;
+uniform vec4 flash : source_color;
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
+void fragment() {
+	vec3 m = texture(sway, UV).rgb;
+	float t = TIME * speed + phase;
+	float h = t * 1.3 - m.r * 2.5;
+	vec2 move = vec2(
+		m.r * (hair * sin(h) + gust) + m.g * (cloth * sin(t * 1.1 - m.g * 2.0) + gust * 0.6),
+		m.r * hair * 0.35 * sin(h + 1.0) + m.b * breath * sin(t));
+	vec4 c = texture(TEXTURE, UV - move * TEXTURE_PIXEL_SIZE);
+	COLOR = vec4(mix(c.rgb, flash.rgb, flash.a), c.a) * tint;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="sister_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("sister_sway")
+shader_parameter/hair = 11.0
+shader_parameter/cloth = 7.0
+shader_parameter/breath = 3.0
+shader_parameter/speed = 2.6
+shader_parameter/phase = 0.0
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="brother_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("brother_sway")
+shader_parameter/hair = 7.0
+shader_parameter/cloth = 5.0
+shader_parameter/breath = 2.2
+shader_parameter/speed = 1.7
+shader_parameter/phase = 1.4
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="Gradient" id="shadow_gradient"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0, 0, 0, 0.5, 0, 0, 0, 0.3, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="shadow"]
+gradient = SubResource("shadow_gradient")
+width = 230
+height = 230
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="TwinDragons" type="Node2D"]
+
+[node name="Visuals" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Brother" type="Node2D" parent="Visuals"]
+modulate = Color(0.6, 0.6, 0.72, 1)
+position = Vector2(-105, -24)
+scale = Vector2(0.84, 0.84)
+
+[node name="Shadow" type="Sprite2D" parent="Visuals/Brother"]
+position = Vector2(0, -8)
+scale = Vector2(1, 0.16)
+texture = SubResource("shadow")
+
+[node name="Pose" type="Node2D" parent="Visuals/Brother"]
+
+[node name="Art" type="Sprite2D" parent="Visuals/Brother/Pose"]
+material = SubResource("brother_material")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("brother")
+centered = false
+offset = Vector2(-272, -660)
+
+[node name="Sister" type="Node2D" parent="Visuals"]
+modulate = Color(1, 1, 1, 1)
+position = Vector2(20, 0)
+
+[node name="Shadow" type="Sprite2D" parent="Visuals/Sister"]
+position = Vector2(0, -8)
+scale = Vector2(1, 0.16)
+texture = SubResource("shadow")
+
+[node name="Pose" type="Node2D" parent="Visuals/Sister"]
+
+[node name="Art" type="Sprite2D" parent="Visuals/Sister/Pose"]
+material = SubResource("sister_material")
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("sister")
+centered = false
+offset = Vector2(-245, -660)
+
+[node name="Bounds" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = -140.0
+offset_top = -300.0
+offset_right = 140.0
+mouse_filter = 2
+
+[node name="CenterPos" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(20, -150)
+
+[node name="IntentPos" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, -360)
