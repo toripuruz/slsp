@@ -132,7 +132,86 @@ public class DuoTests
     }
 
     [Fact] public void Stomp_grows_the_blow() => Damage(6 + 2 * (StartBlow + 1), Stomp, Parry);
-    [Fact] public void AllOut_counts_its_own_charge() { Damage(5 + 10 + 2 * 4, StepIn, AllOut); Damage(StartBlow + 10, Parry, AllOut); }
+    [Fact]
+    public void AllOut_turns_own_doom_into_damage()
+    {
+        var b = UseAll(AllOut, AllOut);
+        Assert.Equal((1000 - 16 - 16 - 6, 12, 74), (b.EnemyHp, b.OwnDoom, b.Hp));
+    }
+
+    [Fact]
+    public void Own_doom_kills_at_the_end_of_the_own_turn_unless_Guts_helps()
+    {
+        var b = CardSet.Duo.NewBattle(Dummy, [], 9, 1);
+        b.Energy = 99;
+        b.Hand = [new(DrivingPunch), new(DrivingPunch), new(DrivingPunch)];
+        b.Play(0);
+        b.Play(0);
+        Assert.False(b.IsDoomed);
+        b.Play(0);
+        Assert.True(b.IsDoomed);
+        var guarded = b.Clone();
+        guarded.Hand = [new(Guts)];
+        guarded.Play(0);
+        guarded.EndTurn();
+        Assert.False(guarded.Lost);
+        Assert.True(guarded.IsDoomed); // 次のターンには守りが切れる
+        b.EndTurn();
+        Assert.True(b.Lost);
+    }
+
+    [Fact]
+    public void Winning_comes_before_own_doom()
+    {
+        var b = CardSet.Duo.NewBattle(new("的", 12, [(0, 0)]), [], 4, 1);
+        b.Hand = [new(DrivingPunch)];
+        b.Play(0);
+        Assert.Equal((true, false), (b.Won, b.Lost));
+    }
+
+    [Fact]
+    public void Rampage_rests_while_the_brother_is_in_front()
+    {
+        var b = UseAll(Rampage);
+        b.EndTurn();
+        Assert.Equal((1 + 3, 5), (b.Charge, b.OwnDoom));
+        b.Hand = [new(Parry)];
+        b.Play(0);
+        b.EndTurn();
+        Assert.Equal((0, 5), (b.Charge, b.OwnDoom));
+    }
+
+    [Fact]
+    public void Scolding_turns_own_doom_into_block()
+    {
+        var b = UseAll(AllOut, Scolding);
+        Assert.Equal((6 + 6, 0), (b.Block, b.OwnDoom));
+    }
+
+    [Fact] public void DeepBreath_calms_her_down() => Assert.Equal((1, 0), (UseAll(AllOut, DeepBreath).OwnDoom, UseAll(DeepBreath).OwnDoom));
+
+    [Fact]
+    public void HomeCooking_helps_only_the_next_turn()
+    {
+        var b = CardSet.Duo.NewBattle(Dummy, [.. Enumerable.Repeat(new SimCard(Strike), 30)], 74, 1);
+        b.Hand = [new(HomeCooking)];
+        b.Play(0);
+        b.EndTurn();
+        Assert.Equal((6, 4), (b.Hand.Count, b.Energy));
+        b.EndTurn();
+        Assert.Equal((5, 3), (b.Hand.Count, b.Energy));
+    }
+
+    [Fact]
+    public void OldTrade_finishes_at_once()
+    {
+        var b = UseAll(OldTrade);
+        Assert.False(b.Won);
+        b.EnemyDoom = b.EnemyHp - 14;
+        b.Hand = [new(OldTrade)];
+        b.Play(0);
+        Assert.True(b.Won);
+    }
     [Fact] public void Undaunted_counts_charge() => Block(6 + 2 * 2, StepIn, Undaunted);
     [Fact] public void Sunset_keeps_the_charge() => Damage(5 + 12 + 3 * StartBlow + 3 * StartBlow, StepIn, Sunset, Parry);
     [Fact] public void Signature_counts_red_cards()
@@ -167,13 +246,13 @@ public class DuoTests
     [Fact]
     public void Switch_cards_count_their_own_switch_in_hand_and_in_play()
     {
-        var b = Start(TwinDragonPalm, CircleWalk);
+        var b = Start(TwinDragonPalm, TwinDragonPalm);
         Assert.Equal(2, b.Extra(b.Hand[0]));
         b.Play(0);
         Assert.Equal(1000 - StartBlow - 5 - 2, b.EnemyHp);
-        Assert.Equal(6, b.Extra(b.Hand[0]));
+        Assert.Equal(4, b.Extra(b.Hand[0]));
         b.Play(0);
-        Assert.Equal(StartGuard + 4 + 6, b.Block);
+        Assert.Equal(1000 - StartBlow - 5 - 2 - 5 - 4, b.EnemyHp);
     }
 
     [Fact] public void YinYangPalm_counts_the_whole_combat() => Damage(StartBlow + StartBlow + 5 + 3, QuickChange, QuickChange, YinYangPalm);
@@ -245,15 +324,15 @@ public class DuoTests
     private static readonly EnemyPlan Striker = new("的", 1000, [(50, 2)]);
 
     [Fact]
-    public void SoreLoser_grows_with_every_loss_of_hp()
+    public void SoreLoser_grows_only_with_own_doom()
     {
-        Assert.Equal(1, Amount(UseAll(SoreLoser, DrivingPunch), Strength));
-        var b = CardSet.Duo.NewBattle(Dummy with { Attacks = [(5, 3)] }, [], 74, 1);
-        b.Hand = [new(SoreLoser), new(Defend)];
+        var b = UseAll(SoreLoser, DrivingPunch, DrivingPunch);
+        Assert.Equal((2, 1000 - 12 - 13), (Amount(b, Strength), b.EnemyHp));
+        b = CardSet.Duo.NewBattle(Dummy with { Attacks = [(5, 3)] }, [], 74, 1);
+        b.Hand = [new(SoreLoser)];
         b.Play(0);
-        b.Play(0);
-        b.EndTurn(); // 1発目は防いだ
-        Assert.Equal(2, Amount(b, Strength));
+        b.EndTurn();
+        Assert.Equal(0, Amount(b, Strength));
     }
     [Fact]
     public void Guts_keeps_one_hp_for_one_turn()
@@ -349,17 +428,6 @@ public class DuoTests
         var b = UseAll(ThreeLegged);
         Assert.Equal((DragonType.Red, 2, 3 + Gap, 1), (b.Front, b.CrossTotal, b.Block, b.CardsDrawnByEffects));
     }
-    [Fact]
-    public void Melee_gets_cheaper_with_every_switch()
-    {
-        var b = Start(QuickChange, QuickChange, Melee);
-        Assert.Equal(4, b.CostOf(b.Hand[2]));
-        b.Play(0);
-        b.Play(0);
-        Assert.Equal(2, b.CostOf(b.Hand[0]));
-        b.Play(0);
-        Assert.Equal(99 - 2, b.Energy);
-    }
     [Fact] public void Telepathy_draws_on_the_second_switch() => Assert.Equal(2, UseAll(Telepathy, QuickChange, QuickChange).CardsDrawnByEffects);
     [Fact] public void CoverEachOther_blocks_on_switches() => Block(2 + Gap + 3, CoverEachOther, QuickChange);
     [Fact] public void WildDance_gains_strength_on_switches() => Assert.Equal(2, Amount(UseAll(WildDance, QuickChange, QuickChange), Strength));
@@ -419,7 +487,6 @@ public class DuoTests
         b.Play(0);
         Assert.Equal((DragonType.Blue, 1000 - 12 - 3 * Blow), (b.Front, b.EnemyHp));
     }
-    [Fact] public void Initiation_upgrades_the_hand() => Damage(4 + 9, Initiation, Strike);
     [Fact] public void GroundStomp_hits_first_and_then_charges() => Assert.Equal((1000 - 7, 2), (UseAll(GroundStomp).EnemyHp, UseAll(GroundStomp).Charge));
     [Fact]
     public void SwallowReturn_gets_cheaper_with_switches()

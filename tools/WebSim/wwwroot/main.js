@@ -58,7 +58,8 @@ function draw() {
   const s = state, e = s.enemy;
   $('progress').textContent = s.mode !== 'practice' ? `${MODES[s.mode]} ${s.fight + 1}/${s.fights} ・ ${s.turn}ターン目` : `練習 ・ ${s.turn}ターン目`;
   $('hpFill').style.width = `${100 * s.hp / s.maxHp}%`;
-  $('hpText').textContent = `${s.hp}/${s.maxHp}` + (s.block ? ` 盾${s.block}` : '');
+  $('hpText').textContent = `${s.hp}/${s.maxHp}` + (s.ownDoom ? ` 滅${s.ownDoom}` : '') + (s.block ? ` 盾${s.block}` : '');
+  $('ownDoom').style.width = `${100 * Math.min(s.hp, s.ownDoom) / s.maxHp}%`;
   $('hpText').parentElement.classList.toggle('guard', s.block > 0);
   $('foeFill').style.width = `${100 * e.hp / e.maxHp}%`;
   $('foeText').textContent = `${e.name} ${e.hp}/${e.maxHp}` + (e.doom ? ` 滅${e.doom}` : '');
@@ -102,6 +103,8 @@ function draw() {
   }));
   drawDetail();
   $('undoBtn').disabled = !s.canUndo;
+  $('endBtn').textContent = s.doomed ? '終えると倒れる' : 'ターン終了';
+  $('endBtn').classList.toggle('danger', s.doomed);
   $('deckBtn').textContent = `山${s.draw} 捨${s.discard}`;
   if (s.phase === 'draft') showDraft();
   if (s.phase === 'shop') showShop();
@@ -308,6 +311,7 @@ const showDuoHelp = () => show(`<h1>遊び方（兄妹の版）</h1><ul>
   <li><b>交代</b>すると、下がる方がためを放ちます。妹は<b>妹の一撃</b>で敵にダメージ、兄は<b>兄の守り</b>でブロック。ため1つごとに、もう1回分強くなります。</li>
   <li><b>ため3以上</b>で放つと、妹の一撃は敵全体に当たり、兄の守りは同じ量の<b>破滅</b>も与えます。</li>
   <li><b>破滅</b>：敵のターンの終わりに、敵のHPが破滅以下なら倒れます。減らずに積み重なり、HPの棒に紫で出ます。</li>
+  <li><b>自分の破滅</b>：妹の捨て身の技は、自分にも破滅を与えます。自分のターンの終わりに、自分のHPが破滅以下だと倒れます。HPは減らず、戦闘が終われば消えます。兄が落ち着かせると減ります。</li>
   <li>放つのはカードの効果より先です。「交代する」と書かれたカードは、効果の後に交代します。</li>
   <li><b>筋力</b>：アタックのダメージが、1発ごとに増えます。戦闘が終わるまで残ります。<b>廃棄</b>：使うと、この戦闘ではもう出てきません。<b>保留</b>：ターンが終わっても手札に残ります。</li>
   <li><b>赤龍</b>はためた一撃を育てます。<b>青龍</b>は守りながら、破滅で追い詰めます。<b>紫龍</b>は交代するほど強くなります。戦闘は妹が前で始まります。</li>

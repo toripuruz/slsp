@@ -37,6 +37,10 @@ public sealed class Battle
     public int EnemyHp, Hp, Block, Energy, Red, Blue, Turn, AttacksThisTurn, EnemyVulnerable, EnemyWeak;
     /// <summary>破滅。敵のターンの終わりに、敵のHPが破滅以下なら倒れる。減らずに積み重なる。</summary>
     public int EnemyDoom;
+    /// <summary>自分の破滅。自分のターンの終わりに、HPが破滅以下なら倒れる。戦闘が終わると消える。</summary>
+    public int OwnDoom;
+    /// <summary>このままターンを終えると、自分の破滅で倒れるか。</summary>
+    public bool IsDoomed => OwnDoom >= Hp && !Powers.Any(p => p.Spec.KeepsAlive);
     public int CardsThisTurn;
     private bool _releasesBoth;
     public CrossTracker Cross = new();
@@ -101,7 +105,7 @@ public sealed class Battle
         (AttacksThisTurn, HidesDraws, CardsDrawnByEffects) = (b.AttacksThisTurn, b.HidesDraws, b.CardsDrawnByEffects);
         (DeckCounts, HasFront, Charge, ReleasedCharge, PendingDraws, _energySpent) = (b.DeckCounts, b.HasFront, b.Charge, b.ReleasedCharge, b.PendingDraws, b._energySpent);
         (KataUsed, LastKata, KeepsStance, RepeatCount, KindTotal) = (b.KataUsed, b.LastKata, b.KeepsStance, b.RepeatCount, b.KindTotal);
-        (EnemyVulnerable, EnemyWeak, EnemyDoom, CardsThisTurn) = (b.EnemyVulnerable, b.EnemyWeak, b.EnemyDoom, b.CardsThisTurn);
+        (EnemyVulnerable, EnemyWeak, EnemyDoom, OwnDoom, CardsThisTurn) = (b.EnemyVulnerable, b.EnemyWeak, b.EnemyDoom, b.OwnDoom, b.CardsThisTurn);
         Powers = [.. b.Powers];
         _rng = b._rng.Clone();
         LastHits = b.LastHits; // 書き換えずに毎回作り直すので、共有してよい
@@ -254,6 +258,11 @@ public sealed class Battle
         foreach (var power in Powers.ToArray())
             power.Spec.TurnEnd?.Invoke(new PowerContext(this, power.Spec, power.Amount)).GetAwaiter().GetResult();
         if (Won) return;
+        if (IsDoomed)
+        {
+            Hp = 0;
+            return;
+        }
 
         var (damage, hits) = EnemyAttack;
         for (var i = 0; i < hits; i++)
@@ -332,11 +341,7 @@ public sealed class Battle
     private void LoseHp(int amount)
     {
         if (amount <= 0) return;
-        var before = Hp;
         Hp = Powers.Any(p => p.Spec.KeepsAlive) ? Math.Max(1, Hp - amount) : Hp - amount;
-        if (Hp == before) return;
-        foreach (var p in Powers.ToArray())
-            p.Spec.AfterHpLoss?.Invoke(new PowerContext(this, p.Spec, p.Amount)).GetAwaiter().GetResult();
     }
 
     private void HitEnemy(int damage)
@@ -371,6 +376,14 @@ public sealed class Battle
         {
             B.CardsDrawnByEffects += amount;
             if (!B.HidesDraws) B.DrawCards(amount);
+            return Task.CompletedTask;
+        }
+        public Task GainCharge(int amount) { B.Charge += amount; return Task.CompletedTask; }
+        public Task DoomSelf(int amount)
+        {
+            B.OwnDoom += amount;
+            foreach (var p in B.Powers.ToArray())
+                p.Spec.AfterOwnDoom?.Invoke(new PowerContext(B, p.Spec, p.Amount)).GetAwaiter().GetResult();
             return Task.CompletedTask;
         }
     }
@@ -418,17 +431,19 @@ public sealed class Battle
         public bool EnemyWillAttack => B.IncomingDamage > 0;
         public int OtherCardsThisTurn => B.CardsThisTurn;
         public int EnemyDoom => B.EnemyDoom;
+        public int EnemyHp => B.EnemyHp;
+        public int OwnDoom => B.OwnDoom;
         public int Block => B.Block;
-        public Task GainCharge(int amount) { B.Charge += amount; return Task.CompletedTask; }
         public Task LoseCharge() { B.Charge = 0; return Task.CompletedTask; }
         public Task AddToHand(CardSpec spec, int count)
         {
             for (var i = 0; i < count && B.Hand.Count < MaxHand; i++) B.Hand.Add(new(spec, card.Upgraded));
             return Task.CompletedTask;
         }
-        public Task UpgradeHand()
+        public Task LoseOwnDoom(int amount) { B.OwnDoom = Math.Max(0, B.OwnDoom - amount); return Task.CompletedTask; }
+        public Task FinishDoomed()
         {
-            B.Hand = [.. B.Hand.Select(c => c with { Upgraded = true })];
+            if (B.EnemyDoom >= B.EnemyHp) B.EnemyHp = 0;
             return Task.CompletedTask;
         }
         public int AmountOf(PowerSpec power) => B.Powers.FirstOrDefault(p => p.Spec == power)?.Amount ?? 0;

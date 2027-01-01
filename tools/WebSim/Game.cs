@@ -98,7 +98,7 @@ public sealed partial class Game
 
     private void Note(string result) => _notes.Add(
         $"{_enemies[_fight].Name} {result} {_battle.Turn}ターン 残りHP{Math.Max(0, _battle.Hp)} "
-        + (IsDuo ? $"交代{_battle.CrossTotal} 放った時のため平均{(double)_battle.ReleasedCharge / Math.Max(1, _battle.CrossTotal):F1} 妹の一撃{Amount(DuoCards.SisterBlow)} 兄の守り{Amount(DuoCards.BrotherGuard)} 破滅{_battle.EnemyDoom}"
+        + (IsDuo ? $"交代{_battle.CrossTotal} 放った時のため平均{(double)_battle.ReleasedCharge / Math.Max(1, _battle.CrossTotal):F1} 妹の一撃{Amount(DuoCards.SisterBlow)} 兄の守り{Amount(DuoCards.BrotherGuard)} 破滅{_battle.EnemyDoom} 自分の破滅{_battle.OwnDoom}"
             : IsKata ? $"交差{_battle.CrossTotal} 重ね{_battle.RepeatCount} 型の種類は平均{(double)(_battle.KindTotal + (_battle.Lost ? 0 : _battle.KataKinds)) / _battle.Turn:F1}" :
             $"当てた回数{_battle.HitTotal} 発勁{_battle.HakkeiCount} 交差{_battle.CrossTotal} 得た気{_battle.KiGained} 使った気{_battle.KiSpent}"));
 
@@ -170,12 +170,15 @@ public sealed partial class Game
             ["maxHp"] = Balance.StartingHp,
             ["hp"] = Math.Max(0, _phase is not ("battle" or "won" or "lost") ? _hp : b.Hp),
             ["block"] = b.Block,
+            ["ownDoom"] = b.OwnDoom,
+            ["doomed"] = b.IsDoomed,
             ["energy"] = b.Energy,
             ["maxEnergy"] = Battle.EnergyPerTurn,
             ["red"] = b.Red,
             ["blue"] = b.Blue,
             ["kiCap"] = Balance.KiCap,
             ["powers"] = Array([
+                .. Debuff("自分の破滅", b.OwnDoom, "自分のターンの終わりに、自分のHPが破滅以下なら倒れる。戦闘が終わると消える。"),
                 .. Debuff("敵の破滅", b.EnemyDoom, "敵のターンの終わりに、敵のHPが破滅以下なら倒れる。破滅は減らずに積み重なる。"),
                 .. Debuff("敵の弱体", b.EnemyVulnerable, "敵が受けるアタックのダメージが1.5倍になる。数字は残りターン。"),
                 .. Debuff("敵の脱力", b.EnemyWeak, "敵のアタックのダメージが0.75倍になる。数字は残りターン。"),

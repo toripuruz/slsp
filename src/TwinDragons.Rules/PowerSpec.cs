@@ -39,9 +39,9 @@ public sealed record PowerSpec(string Name)
     public bool AddsCharge { get; init; }
     /// <summary>次のターンの始めにブロックが消えない。1回ごとに量が1減る。</summary>
     public bool KeepsBlock { get; init; }
-    /// <summary>HPを失うたび。</summary>
-    public Func<IPowerContext, Task>? AfterHpLoss { get; init; }
-    /// <summary>次の自分のターンまで、HPが1より下がらない。</summary>
+    /// <summary>自分に破滅を与えるたび。</summary>
+    public Func<IPowerContext, Task>? AfterOwnDoom { get; init; }
+    /// <summary>次の自分のターンまで、HPが1より下がらず、自分の破滅でも倒れない。</summary>
     public bool KeepsAlive { get; init; }
     /// <summary>次にターンを終える時、手札を捨てない。</summary>
     public bool KeepsHand { get; init; }
@@ -62,6 +62,7 @@ public interface IPowerContext : IEffects
     /// <summary>「兄妹の版」だけで使う。</summary>
     Task Switch() => throw new NotSupportedException();
     Task DoomAllEnemies(int amount) => throw new NotSupportedException();
+    Task GainCharge(int amount) => throw new NotSupportedException();
     int Amount { get; }
     /// <summary>このパワーだけの数え場所。戦闘が終わるまで残る。</summary>
     int Counter { get; set; }

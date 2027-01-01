@@ -108,6 +108,9 @@ public static class V
     public const string HpLoss = "HpLoss";
     /// <summary>「兄妹の版」だけで使う。与える破滅の量。敵のターンの終わりに、敵のHPが破滅以下なら倒れる。</summary>
     public const string Doom = "Doom";
+    /// <summary>「兄妹の版」だけで使う。自分に与える破滅の量と、減らす量。自分のターンの終わりに、HPが破滅以下なら倒れる。</summary>
+    public const string SelfDoom = "SelfDoom";
+    public const string Calm = "Calm";
     /// <summary>付けるパワーの量。</summary>
     public const string Power = "Power";
 }
@@ -147,6 +150,9 @@ public interface ICardState
     /// <summary>このターンに使った他のカードの枚数。</summary>
     int OtherCardsThisTurn => 0;
     int EnemyDoom => 0;
+    int EnemyHp => 0;
+    /// <summary>自分に付いている破滅。</summary>
+    int OwnDoom => 0;
     int Block => 0;
     /// <summary>「兄妹の版」だけで使う。付いているパワーの量。</summary>
     int AmountOf(PowerSpec power) => 0;
@@ -162,6 +168,8 @@ public interface IEffects
     Task GainEnergy(int amount);
     Task GainPower(PowerSpec power, int amount);
     Task Draw(int amount);
+    /// <summary>「兄妹の版」だけで使う。自分に破滅を与える。</summary>
+    Task DoomSelf(int amount) => throw new NotSupportedException();
 }
 
 /// <summary>カードの効果から呼べる操作。</summary>
@@ -181,8 +189,9 @@ public interface ICardContext : ICardState, IEffects
     Task GainCharge(int amount) => throw new NotSupportedException();
     Task LoseCharge() => throw new NotSupportedException();
     Task AddToHand(CardSpec card, int count) => throw new NotSupportedException();
-    /// <summary>この戦闘の間、自分のカードをすべて強化する。</summary>
-    Task UpgradeHand() => throw new NotSupportedException();
+    Task LoseOwnDoom(int amount) => throw new NotSupportedException();
+    /// <summary>HPが破滅以下の敵を、その場で倒す。</summary>
+    Task FinishDoomed() => throw new NotSupportedException();
     /// <summary>手札をすべて捨てる。</summary>
     Task DiscardHand() => throw new NotSupportedException();
     /// <summary>このカードの対象に付ける。TargetsAllなら敵全体。</summary>

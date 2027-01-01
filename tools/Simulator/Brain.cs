@@ -166,7 +166,7 @@ public sealed class Brain(ValueNet net)
         void Add(int v) => h = Mix(h ^ (uint)v);
         Add(b.Hp);
         Add(b.EnemyHp);
-        Add(b.EnemyDoom);
+        Add(b.EnemyDoom | b.OwnDoom << 16);
         Add(b.Block);
         Add(b.Energy | b.Red << 8 | b.Blue << 16 | b.AttacksThisTurn << 24);
         Add(b.EnemyVulnerable | b.EnemyWeak << 8 | b.CardsDrawnByEffects << 16);
