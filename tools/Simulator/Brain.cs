@@ -154,7 +154,7 @@ public sealed class Brain(ValueNet net)
     /// <summary>戦闘が始まる前の、デッキの見積もり。</summary>
     public double Foresee(EnemyPlan enemy, IEnumerable<SimCard> deck, int hp)
     {
-        Features.Extract(new Battle(enemy, deck, hp, Balance.PendantKi, 0, hidesDraws: true), _scratch.Input);
+        Features.Extract(CardSet.Current.NewBattle(enemy, deck, hp, 0, hidesDraws: true), _scratch.Input);
         return net.Eval(_scratch);
     }
 
@@ -166,9 +166,13 @@ public sealed class Brain(ValueNet net)
         void Add(int v) => h = Mix(h ^ (uint)v);
         Add(b.Hp);
         Add(b.EnemyHp);
+        Add(b.EnemyDoom | b.OwnDoom << 16);
         Add(b.Block);
         Add(b.Energy | b.Red << 8 | b.Blue << 16 | b.AttacksThisTurn << 24);
         Add(b.EnemyVulnerable | b.EnemyWeak << 8 | b.CardsDrawnByEffects << 16);
+        Add(b.KataUsed);
+        Add((int?)b.LastKata ?? -1);
+        Add(b.Charge);
         Add(b.Cross.GetState());
         foreach (var p in b.Powers) Add(HashCode.Combine(p.Spec.Name, p.Amount, p.Counter));
         return h;

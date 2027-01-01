@@ -25,6 +25,11 @@ public sealed class CrossTracker
     private DragonType? _last;
     private int _count;
 
+    /// <summary>「型の版」だけで使う。最後に使った色を次のターンに残す。</summary>
+    public bool KeepsColor { get; init; }
+    /// <summary>「兄妹の版」では、最後に使った色が、前に立っている方を表す。</summary>
+    public DragonType? LastColor { get => _last; init => _last = value; }
+
     /// <summary>この戦闘で交差した回数。</summary>
     public int Total { get; private set; }
 
@@ -39,7 +44,7 @@ public sealed class CrossTracker
         if (turn != _turn)
         {
             _turn = turn;
-            _last = null;
+            if (!KeepsColor) _last = null;
             _count = 0;
         }
         if (firstInSeries && type == DragonType.Purple) Purples++;
@@ -53,6 +58,15 @@ public sealed class CrossTracker
             Total++;
         }
         return crossed;
+    }
+
+    /// <summary>「型の版」だけで使う。色に関係なく1回交差させる。次に交差する色も入れ替わる。</summary>
+    public void Force(int turn)
+    {
+        Record(turn, DragonType.Neutral);
+        _count++;
+        Total++;
+        _last = _last switch { DragonType.Red => DragonType.Blue, DragonType.Blue => DragonType.Red, _ => null };
     }
 
     /// <summary>この後の戦闘に影響する状態を1つの数にまとめたもの。</summary>

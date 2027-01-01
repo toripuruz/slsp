@@ -4,8 +4,15 @@ using TwinDragons.Simulator;
 
 Console.OutputEncoding = Encoding.UTF8;
 
+// 最初に「型」か「兄妹」と付けると、試作中の版で動かす。他の部品が読み込まれる前に決める
+if (args.FirstOrDefault() is "型" or "兄妹")
+{
+    CardSet.Current = CardSet.Named(args[0] + "の版");
+    args = args[1..];
+}
+
 var enemies = Scenarios.Enemies;
-var decks = Scenarios.Decks;
+var decks = CardSet.Current.Decks;
 
 int Number(int at, int or) => args.Length > at ? int.Parse(args[at]) : or;
 
@@ -17,15 +24,17 @@ switch (args.FirstOrDefault())
     case "runs": ShowRuns(Number(1, 3000)); break;
     case "lean": ShowLean(Number(1, 1500)); break;
     case "rust": ExportRust(args[1]); break;
+    case "scale": ShowScale(Number(1, 1500)); break;
     case "duel": ShowDuel(Number(1, 2000)); break;
     case "train": Trainer.LoadOrTrain(again: true); break;
     default:
         Console.WriteLine("""
-            使い方:
+            使い方(先頭に「型」か「兄妹」を付けると、試作中の版になる。例: 兄妹 runs):
               balance [戦闘数]   3つの軸のデッキを比べる
               cards [デッキ数]   カードごとの強さと、AIが選ぶ割合を比べる
               runs [回数]        連戦を通しで遊ばせる
               lean [戦闘数]      1つの軸に寄せるほど強くなるか確かめる
+              scale [戦闘数]     ターンが進むほどダメージが伸びるか確かめる
               duel [戦闘数]      AIの強さと速さを確かめる
               rust [出力先]      本家を模した環境(tools/FullRun)で使う数値の表を書き出す
               train              AIを育て直す(カードの効果の書き方だけを変えた時に使う)
@@ -45,9 +54,8 @@ T Pick<T>(T[] items, int arg, Func<T, string> name)
     throw new InvalidOperationException();
 }
 
-Battle NewBattle(CardSpec[] added, EnemyPlan enemy, int seed, bool upgraded = false) => new(
-    enemy, Balance.StartingDeck.Concat(added).Select(s => new SimCard(s, upgraded)),
-    Balance.StartingHp, Balance.PendantKi, seed);
+Battle NewBattle(CardSpec[] added, EnemyPlan enemy, int seed, bool upgraded = false) => CardSet.Current.NewBattle(
+    enemy, CardSet.Current.StartingDeck.Concat(added).Select(s => new SimCard(s, upgraded)), Balance.StartingHp, seed);
 
 void ShowBalance(int fights)
 {
@@ -109,9 +117,9 @@ void ShowCards(int count)
         var results = Fight(net, bases.Length, battle);
         return (results.Average(r => r.Won ? 1.0 : 0), results.Average(r => Brain.Outcome(r.Won, r.HpLeft)));
     }
-    (double Win, double Score) InRuns(params CardSpec[] extra) => Measure(i => new Battle(boss,
+    (double Win, double Score) InRuns(params CardSpec[] extra) => Measure(i => CardSet.Current.NewBattle(boss,
         [.. bases[i].Deck, .. extra.Select(c => new SimCard(c))],
-        Math.Min(Balance.StartingHp, bases[i].HpAfter[3] + Runs.RestHeal), Balance.PendantKi, i));
+        Math.Min(Balance.StartingHp, bases[i].HpAfter[3] + Runs.RestHeal), i));
     double InAxis(CardSpec[] axis, params CardSpec[] extra) => Measure(i => NewBattle([.. axis, .. extra], boss, i, false)).Score;
     static string Signed(double v) => Math.Round(100 * v, 1).ToString("+0.0;-0.0;0.0");
 
@@ -152,6 +160,42 @@ void ShowLean(int fights)
             });
             return $"{100 * results.Average(r => Brain.Outcome(r.Won, r.HpLeft)):F1} ({results.Average(r => r.Won ? 1.0 : 0):P0})";
         })));
+    }
+}
+
+// 長い戦闘で、ターンごとに与えたダメージの平均。伸びるカードがあるデッキは右に行くほど大きくなる
+void ShowScale(int fights)
+{
+    var net = Trainer.LoadOrTrain();
+    var boss = Scenarios.Boss with { Hp = Scenarios.Boss.Hp * 3 / 2 };
+    const int turns = 10;
+    Console.WriteLine($"HPを1.5倍にしたボスとの戦闘で、ターンごとに与えたダメージの平均。初期デッキにその軸の8枚を足し、{fights}戦ずつ。最後のターンは含めない。");
+    Console.WriteLine("デッキ\t" + string.Join("\t", Enumerable.Range(1, turns).Select(t => $"{t}")) + "\t後半/前半" + (CardSet.Current.HasFront ? "\t1ターンの交代\t放った時のため" : ""));
+    foreach (var (name, added) in decks)
+    {
+        int ends = 0, switches = 0, charge = 0;
+        var sums = new double[fights, turns];
+        var reached = new int[fights];
+        Parallel.For(0, fights, () => new Brain(net), (i, _, brain) =>
+        {
+            var hp = boss.Hp;
+            var battle = NewBattle(added, boss, i, false);
+            brain.Run(battle, i, leaf =>
+            {
+                var turn = leaf.Turn - 2; // 終えた後の局面なので、1つ先のターンになっている
+                if (turn < turns) sums[i, turn] = hp - leaf.EnemyHp;
+                hp = leaf.EnemyHp;
+                reached[i] = Math.Min(turns, turn + 1);
+            });
+            Interlocked.Add(ref ends, battle.Turn);
+            Interlocked.Add(ref switches, battle.CrossTotal);
+            Interlocked.Add(ref charge, battle.ReleasedCharge);
+            return brain;
+        }, _ => { });
+        double On(int turn) => Enumerable.Range(0, fights).Where(i => reached[i] > turn).Select(i => sums[i, turn]).DefaultIfEmpty(double.NaN).Average();
+        var by = Enumerable.Range(0, turns).Select(On).ToArray();
+        // 1ターン目は手札を整えるだけになりやすいので除く
+        Console.WriteLine($"{name}\t{string.Join("\t", by.Select(v => v.ToString("F1")))}\t{by[5..9].Average() / by[1..5].Average():F2}{(CardSet.Current.HasFront ? $"\t{(double)switches / ends:F1}\t{(double)charge / Math.Max(1, switches):F1}" : "")}");
     }
 }
 

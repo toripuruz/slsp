@@ -19,6 +19,7 @@ dotnet run -c Release --project tools/Simulator -- play 紫龍 ボス  # 自分�
 dotnet run -c Release --project tools/Simulator -- cards           # カードごとの強さと、AIが選ぶ割合を比べる
 dotnet run -c Release --project tools/Simulator -- runs            # 5戦の連戦を3000回、カード選びと休憩所も含めて遊ばせる
 dotnet run -c Release --project tools/Simulator -- lean            # 1つの軸に寄せるほど強くなるか確かめる
+dotnet run -c Release --project tools/Simulator -- scale           # ターンが進むほどダメージが伸びるか確かめる
 dotnet run -c Release --project tools/Simulator -- duel            # AIの強さと速さを確かめる
 ```
 
@@ -27,6 +28,12 @@ dotnet run -c Release --project tools/Simulator -- duel            # AIの強さ
 自動プレイのAIは、15万回ほど自分で戦って「この局面からどれだけHPを残して勝てるか」を学び、1ターンの使い方をすべて調べて一番良いものを選びます。引く順番は見ません。カードや敵の数値を変えると、次に動かした時に自動で学び直します(4コアのPCで1分あまり)。効果の書き方だけを変えた時は気づけないので、`train` で学び直させてください。
 
 「自分で戦って学ぶ」「引きを何通りか想像して選ぶ」という考え方は、[AlphaDefect](https://arxiv.org/html/2611.31076v1) と [spire-mentor](https://github.com/tfriedel/spire-mentor) を参考にしました。コードは使っていません。
+
+もう1つの試作「兄妹の版」(同じ方のカードを続けて使うとたまり、交代した時に下がる方が放つ)は、先頭に `兄妹` を付けます。
+カードは `tools/Simulator/DuoCards.cs`、説明文は `tools/Simulator/duo.json` です。`scale` では、1ターンの交代の回数と、放った時のためも出ます。
+
+試作中の「型の版」(最後の型と色が次のターンに残る。赤龍は同じ型を重ねる、青龍は型の種類、紫龍は交差)は、どのコマンドも先頭に `型` を付けると動きます(例: `-- 型 runs`)。
+カードは `tools/Simulator/KataCards.cs`、説明文は `tools/Simulator/kata.json` にあり、MODにはまだ入っていません。
 
 スマホのブラウザで遊べる版: `tools/WebSim/build.sh 出力先` で作ります。
 

@@ -9,12 +9,12 @@ namespace TwinDragons.Simulator;
 public static class Features
 {
     private static readonly Dictionary<CardSpec, int> CardIndex =
-        Balance.All.Select((c, i) => (c, i)).ToDictionary(x => x.c, x => x.i, ReferenceEqualityComparer.Instance as IEqualityComparer<CardSpec>);
+        CardSet.Current.All.Select((c, i) => (c, i)).ToDictionary(x => x.c, x => x.i, ReferenceEqualityComparer.Instance as IEqualityComparer<CardSpec>);
     private static readonly PowerSpec[] Powers =
-        [Balance.CoiledForce, Balance.RisingViolet, .. Balance.All.Where(c => c.Power != null).Select(c => c.Power!)];
+        CardSet.Current.Powers;
 
-    private static readonly int Cards = Balance.All.Count;
-    private const int EnemyLook = 4, Scalars = 25 + 2 * EnemyLook;
+    private static readonly int Cards = CardSet.Current.All.Count;
+    private const int EnemyLook = 4, Scalars = 31 + 2 * EnemyLook;
     public static readonly int Count = 4 * Cards + 2 * Powers.Length + Scalars;
 
     /// <summary>0でない所だけを並べたもの。</summary>
@@ -84,15 +84,17 @@ public static class Features
         Scalar(enemyHp < 45 ? 1 : 0);
         Scalar(enemyHp < 90 ? 1 : 0);
         Scalar(MathF.Sqrt(enemyHp) / 14f);
-        Scalar(b.Red / 6f);
-        Scalar(b.Blue / 6f);
-        Scalar(Math.Min(b.Red, b.Blue) / 6f);
+        // 兄妹の版に気はないので、場所を借りて破滅と、倒すまでの残りを入れる。下の2か所も、自分の破滅と、倒れるまでの残りに使う
+        var left = Math.Max(0, enemyHp - b.EnemyDoom);
+        Scalar(b.HasFront ? b.EnemyDoom / 50f : b.Red / 6f);
+        Scalar(b.HasFront ? left / 100f : b.Blue / 6f);
+        Scalar(b.HasFront ? MathF.Sqrt(left) / 14f : Math.Min(b.Red, b.Blue) / 6f);
         Scalar(b.Cross.Total / 10f);
-        Scalar(b.Cross.Purples / 10f);
+        Scalar(b.HasFront ? b.OwnDoom / 20f : b.Cross.Purples / 10f);
         Scalar(b.EnemyVulnerable / 2f);
         Scalar(b.EnemyWeak / 2f);
         Scalar(growth / 10f);
-        Scalar(discount / 3f);
+        Scalar(b.HasFront ? (b.Hp - b.OwnDoom) / 74f : discount / 3f);
         Scalar(size / 20f);
         Scalar(b.Draw.Count / 10f);
         Scalar(b.Draw.Count < 5 ? 1 : 0);
@@ -106,6 +108,15 @@ public static class Features
         }
         Scalar(coming / 60f);
         Scalar(coming >= b.Hp ? 1 : 0);
+        for (var k = Kata.Fist; k <= Kata.Step; k++) Scalar(b.HasFront ? k switch
+            {
+                Kata.Fist => b.Charge / 4f,
+                Kata.Palm => (b.Energy - Battle.EnergyPerTurn) / 3f,
+                Kata.Kick => b.PendingDraws / 3f,
+                _ => b.Block / 20f,
+            } : b.KeepsStance && b.LastKata == k ? 1 : 0); // 兄妹の版に型はないので、場所を借りる
+        Scalar(b.KeepsStance && b.Cross.LastColor == DragonType.Red ? 1 : 0);
+        Scalar(b.KeepsStance && b.Cross.LastColor == DragonType.Blue ? 1 : 0);
         Scalar(1);
     }
 }

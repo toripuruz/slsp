@@ -9,10 +9,24 @@ public static class Runs
     public const int RestHeal = Balance.StartingHp * 30 / 100;
     /// <summary>1勝ごとにカードを選ぶ回数。5戦でボス前のデッキに近づけるため、本編より多い。</summary>
     public const int PicksPerWin = 2;
-    public static readonly CardSpec[] Rewards = [.. Balance.All.Where(s => s.Rarity != SpecRarity.Basic)];
+    public static readonly CardSpec[] Rewards = CardSet.Current.Rewards;
 
     /// <summary>この番号の戦闘の前に休憩所がある。エリートとボスの直前。</summary>
     public static bool HasRestBefore(int fight) => fight is 2 or 4;
+
+    /// <summary>勝った時に並ぶカード。本編の通常の戦闘と同じ、コモン60%、アンコモン37%、レア3%の割合で選ぶ。</summary>
+    public static CardSpec[] Offer(CardSpec[] pool, Func<int, int> next, int count = 3, int rare = 3, int uncommon = 37)
+    {
+        List<CardSpec> offered = [];
+        while (offered.Count < count)
+        {
+            var roll = next(100);
+            var rarity = roll < rare ? SpecRarity.Rare : roll < rare + uncommon ? SpecRarity.Uncommon : SpecRarity.Common;
+            var left = pool.Where(c => c.Rarity == rarity && !offered.Contains(c)).ToArray();
+            if (left.Length > 0) offered.Add(left[next(left.Length)]);
+        }
+        return [.. offered];
+    }
 
     public sealed record Pick(CardSpec[] Offered, CardSpec? Taken);
     public sealed record Result(bool Won, int Fights, List<SimCard> Deck, List<Pick> Picks, List<int> HpAfter, int Rests, int Smiths);
@@ -49,12 +63,12 @@ public static class Runs
     {
         var most = PicksPerWin * Scenarios.Run.Length;
         return [.. Enumerable.Range(0, count).Select(_ => Enumerable.Range(0, most).Select(_ =>
-            Enumerable.Range(0, 3).Select(_ => Rewards[random.Next(Rewards.Length)]).MaxBy(c => usefulness[c])!).ToArray())];
+            Offer(Rewards, random.Next).MaxBy(c => usefulness[c])!).ToArray())];
     }
 
     private static Dictionary<CardSpec, double> Usefulness(Brain brain)
     {
-        var deck = Balance.StartingDeck.Select(s => new SimCard(s)).ToList();
+        var deck = CardSet.Current.StartingDeck.Select(s => new SimCard(s)).ToList();
         return Rewards.ToDictionary(c => c, c => new[] { 0.5, 0.65, 0.8 }.Average(size =>
             brain.Foresee(Scenarios.Boss with { Hp = (int)(Scenarios.Boss.Hp * size) }, [.. deck, new SimCard(c)], Balance.StartingHp)));
     }
@@ -65,7 +79,7 @@ public static class Runs
         var rng = new SimRandom((ulong)seed);
         var other = new Random(seed);
         var usefulness = Usefulness(brain);
-        var deck = Balance.StartingDeck.Select(s => new SimCard(s)).ToList();
+        var deck = CardSet.Current.StartingDeck.Select(s => new SimCard(s)).ToList();
         List<Pick> picks = [];
         List<int> hps = [];
         int hp = Balance.StartingHp, rests = 0, smiths = 0;
@@ -94,14 +108,14 @@ public static class Runs
                 }
             }
 
-            var (won, _, left) = brain.Run(new Battle(Scenarios.Run[fight], deck, hp, Balance.PendantKi, rng.Next(int.MaxValue)), seed);
+            var (won, _, left) = brain.Run(CardSet.Current.NewBattle(Scenarios.Run[fight], deck, hp, rng.Next(int.MaxValue)), seed);
             if (!won) return new(false, fight, deck, picks, hps, rests, smiths);
             hps.Add(hp = left);
             if (fight == Scenarios.Run.Length - 1) break;
 
             for (var n = 0; n < PicksPerWin; n++)
             {
-                var offered = rng.Shuffled(Rewards).Take(3).ToArray();
+                var offered = Offer(Rewards, rng.Next);
                 CardSpec? taken = null;
                 if (thoughtful)
                 {
