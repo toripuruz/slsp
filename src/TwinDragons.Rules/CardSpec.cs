@@ -26,6 +26,9 @@ public sealed record CardSpec(
     IReadOnlyDictionary<string, Num> Vars,
     Func<ICardContext, Task> Play)
 {
+    // コストと数値は、カード調整ツール(src/TwinDragonsMod/TwinDragonsModCode/Editor)が後から入れ替える
+    public int Cost { get; set; } = Cost;
+    public IReadOnlyDictionary<string, Num> Vars { get; set; } = Vars;
     /// <summary>紫龍の気コスト。使う時に払う。</summary>
     public int RedCost { get; init; }
     public int BlueCost { get; init; }
@@ -34,7 +37,7 @@ public sealed record CardSpec(
     /// <summary>アタックが敵全体に当たる。</summary>
     public bool TargetsAll { get; init; }
     /// <summary>強化でコストが変わる量。</summary>
-    public int UpgradeCostBy { get; init; }
+    public int UpgradeCostBy { get; set; }
     /// <summary>このカードが付けるパワー。</summary>
     public PowerSpec? Power { get; init; }
 

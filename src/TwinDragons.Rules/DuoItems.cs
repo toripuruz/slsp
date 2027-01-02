@@ -4,21 +4,21 @@ namespace TwinDragons.Rules;
 public static class DuoItems
 {
     /// <summary>朝稽古の砂袋</summary>
-    public const int SandbagCharge = 2;
+    public static int SandbagCharge = 2;
     /// <summary>夜食の粥</summary>
-    public const int PorridgeHeal = 5;
+    public static int PorridgeHeal = 5;
     /// <summary>袖の暗器</summary>
-    public const int SleeveDoom = 3;
+    public static int SleeveDoom = 3;
     /// <summary>対の鈴。何回目の交代ごとに鳴るか。</summary>
-    public const int BellSwitches = 6;
-    public const int BellDamage = 10, BellBlock = 10;
+    public static int BellSwitches = 6;
+    public static int BellDamage = 10, BellBlock = 10;
     /// <summary>おかわりの椀</summary>
-    public const int BowlCharge = 3, BowlEnergy = 1;
+    public static int BowlCharge = 3, BowlEnergy = 1;
 
     /// <summary>龍の息吹</summary>
-    public const int BreathCharge = 3;
+    public static int BreathCharge = 3;
     /// <summary>鎮めの薬</summary>
-    public const int SootheDoom = 20;
+    public static int SootheDoom = 20;
 
     /// <summary>半分この饅頭。交代した後に残るため。</summary>
     public static int HalfKept(int charge) => charge / 2;

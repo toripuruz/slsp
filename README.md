@@ -11,6 +11,20 @@
 **`src/TwinDragons.Rules/DuoCards.cs`** だけを直します。`new(12, 16)` は「通常12、強化後16」です。
 MODとシミュレーターが同じファイルを読むので、片方だけがずれることはありません。説明文は `src/TwinDragonsMod/TwinDragonsMod/localization` にあります。
 
+### カード調整ツール
+
+ゲームを起動したまま、ブラウザで数値、コスト、名前、説明文を直せます。ビルドは要りません。
+
+1. ゲームを起動し、F8キーを押す(または `mods/TwinDragonsMod/card-editor.url` を開く)。
+2. 直して「保存して反映」を押す。図鑑、これから出るカード、今のランのデッキと手札がすぐ変わる。「基本の数値」だけは、次に起動した時から変わる。
+
+- 直した分は `mods/TwinDragonsMod/card-tuning.txt` に入り、起動のたびに読む。1つ前は `card-tuning.txt.bak`。消せば元に戻る。
+- このファイルは手元だけの調整。決まったら `DuoCards.cs` と `localization`(英語も)に写し、ファイルを消す。
+- 直せるのは日本語の文章だけ。カードの効果そのものは `DuoCards.cs` で直す。
+- 協力プレイでは、全員が同じ `card-tuning.txt` を持つ。
+- 編集画面は `card-editor.url` がある時だけ動き、このPCからしか開けない。人に配る時は、このファイルと `card-tuning.txt` を外す。
+- ゲームなしで画面だけ動かす: `dotnet run --project tools/CardEditor -- 調整のファイル`
+
 ## 試す
 
 ### 1. シミュレーター(ゲーム不要)

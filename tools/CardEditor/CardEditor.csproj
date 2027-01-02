@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/TwinDragons.Rules/*.cs" LinkBase="Rules"/>
+    <Compile Include="../../src/TwinDragonsMod/TwinDragonsModCode/Editor/*.cs" LinkBase="Editor" Exclude="../../src/TwinDragonsMod/TwinDragonsModCode/Editor/TuningInGame.cs"/>
+    <EmbeddedResource Include="../../src/TwinDragonsMod/CardEditor/index.html" LogicalName="editor.html"/>
+    <EmbeddedResource Include="../../src/TwinDragonsMod/TwinDragonsMod/localization/jpn/*.json" LogicalName="jpn.%(Filename).json"/>
+  </ItemGroup>
+</Project>

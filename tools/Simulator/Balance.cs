@@ -13,8 +13,8 @@ namespace TwinDragons.Simulator;
 public static class Balance
 {
     public const int KiCap = KiRules.KiCap;
-    public const int StartingHp = DuoCards.StartingHp;
-    public const int StartingGold = DuoCards.StartingGold;
+    public static int StartingHp => DuoCards.StartingHp;
+    public static int StartingGold => DuoCards.StartingGold;
     public const int PendantKi = 2; // 対の龍佩
     public const int PearlKi = 3;   // 双龍の宝珠
     public const int HeavyCost = 2; // 「重いカード」とみなすコスト
