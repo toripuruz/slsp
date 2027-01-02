@@ -17,6 +17,8 @@ public class TwinDragons : PlaceholderCharacterModel
     public static readonly Color Color = new("7a4fb5");
 
     public override Color NameColor => Color;
+    // 地図に描く線。地図の上で見えるように、キャラクターの色より鮮やかにする
+    public override Color MapDrawingColor => new("6f2dbd");
     public override CharacterGender Gender => CharacterGender.Neutral;
     public override int StartingHp => DuoCards.StartingHp;
     public override int StartingGold => DuoCards.StartingGold;
