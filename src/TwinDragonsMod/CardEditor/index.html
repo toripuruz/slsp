@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双龍 カード調整</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #17141d; --panel: #211d29; --raised: #2c2736; --line: #40394d;
+    --ink: #f1ecf5; --quiet: #ada4bb; --gold: #f2c75c; --changed: #7fd6a4; --bad: #ff9a8a;
+    --red: #d9564a; --blue: #4f8fd6; --purple: #9a6fd8; --neutral: #8d8799;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; background: var(--ground); color: var(--ink);
+    font: 15px/1.6 "Yu Gothic UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--quiet); }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  input, textarea, select { background: var(--ground); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; }
+  .changed { border-color: var(--changed) !important; }
+  .wrong { border-color: var(--bad) !important; }
+  .mistake { color: var(--bad); margin: 4px 0 0; }
+  .was { color: var(--quiet); font-size: 13px; padding: 2px 9px; }
+  .row .was { margin-top: 7px; }
+
+  header { display: flex; gap: 6px 20px; align-items: center; flex-wrap: wrap; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  h1 { font-size: 17px; margin: 0; }
+  nav { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav button { background: none; border-color: transparent; }
+  nav button[aria-current=true] { background: var(--raised); border-color: var(--line); }
+
+  main { min-height: 0; display: grid; grid-template-columns: 300px 1fr; }
+  main.single { grid-template-columns: 1fr; }
+  main.single #side { display: none; }
+  #side { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+  #filters { padding: 12px; display: grid; gap: 8px; }
+  #filters div { display: flex; flex-wrap: wrap; gap: 4px; }
+  #filters button { padding: 2px 9px; font-size: 13px; }
+  #filters button[aria-pressed=true] { background: var(--ink); color: var(--ground); }
+  #list { overflow-y: auto; flex: 1; margin: 0; padding: 0 8px 12px; list-style: none; }
+  #list button { width: 100%; text-align: left; display: flex; gap: 9px; align-items: center; background: none; border-color: transparent; padding: 4px 8px; }
+  #list button[aria-current=true] { background: var(--raised); border-color: var(--line); }
+  #list .cost { flex: none; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; font-weight: 700; font-size: 13px; background: var(--tone); color: #fff; }
+  #list .mark { margin-left: auto; color: var(--changed); font-size: 12px; }
+  .Red { --tone: var(--red); } .Blue { --tone: var(--blue); } .Purple { --tone: var(--purple); } .Neutral { --tone: var(--neutral); }
+
+  #detail { overflow-y: auto; padding: 20px 26px 40px; }
+  #card { display: grid; grid-template-columns: minmax(340px, 530px) minmax(0, 540px); gap: 28px 36px; align-items: start; }
+  h2 { font-size: 21px; margin: 0; }
+  h3 { font-size: 15px; margin: 24px 0 8px; }
+  .sub { color: var(--quiet); margin: 0; }
+  table { border-collapse: collapse; }
+  th { text-align: left; font-weight: 400; color: var(--quiet); font-size: 13px; padding: 2px 14px 2px 0; }
+  td { padding: 4px 14px 4px 0; }
+  .step { display: inline-flex; }
+  .step input { width: 58px; text-align: center; border-radius: 0; -moz-appearance: textfield; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .step input::-webkit-inner-spin-button { appearance: none; }
+  .step button { padding: 5px 10px; }
+  .step button:first-child { border-radius: 6px 0 0 6px; border-right: 0; }
+  .step button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+  textarea { width: 100%; resize: vertical; line-height: 1.7; }
+  input.title { width: 100%; }
+  .tools { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0 0; }
+  .tools button { padding: 2px 9px; font-size: 13px; }
+
+  .previews { display: flex; flex-wrap: wrap; gap: 24px 20px; margin-bottom: 16px; }
+  .preview { width: 230px; margin: 0; }
+  .preview figcaption { color: var(--quiet); font-size: 13px; margin-bottom: 10px; }
+  .face { position: relative; border: 3px solid var(--tone); border-radius: 12px; background: #29242f; padding: 14px 14px 16px; min-height: 270px; display: flex; flex-direction: column; }
+  .face .cost { position: absolute; top: -12px; left: -12px; width: 38px; height: 38px; line-height: 38px; border-radius: 50%; text-align: center; font-weight: 700; font-size: 19px; background: var(--tone); color: #fff; }
+  .face .name { text-align: center; font-weight: 700; font-size: 17px; padding-bottom: 8px; margin: 0 10px 10px; border-bottom: 1px solid var(--tone); }
+  .face .kind { text-align: center; color: var(--quiet); font-size: 12px; margin: 0 0 12px; }
+  .face .words { margin: auto 0; text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
+  .face .gold { color: var(--gold); }
+  .face .up { color: var(--changed); font-weight: 700; }
+  .face .combat { color: var(--quiet); font-size: 13px; }
+
+  .rows { display: grid; gap: 22px; max-width: 760px; }
+  .row > label { display: block; font-weight: 700; margin-bottom: 5px; }
+  #search { width: 100%; }
+
+  footer { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 11px 18px; background: var(--panel); border-top: 1px solid var(--line); }
+  #message { flex: 1; min-width: 240px; }
+  #message.bad { color: var(--bad); } #message.good { color: var(--changed); }
+  #save { background: var(--gold); color: #241c05; border-color: var(--gold); font-weight: 700; }
+  @media (max-width: 1100px) { #card { grid-template-columns: minmax(0, 620px); } }
+  @media (max-width: 720px) { body { height: auto; } main { grid-template-columns: 1fr; } #side { border-right: 0; } #list { max-height: 240px; } #detail { padding: 16px; } footer { position: sticky; bottom: 0; } }
+</style>
+</head>
+<body>
+<header><h1>双龍 カード調整</h1><nav id="tabs"></nav></header>
+<main id="main">
+  <section id="side">
+    <div id="filters">
+      <input id="search" type="search" placeholder="名前や説明文で探す" aria-label="カードを探す">
+      <div id="types"></div>
+    </div>
+    <ul id="list"></ul>
+  </section>
+  <section id="detail"><p class="sub">読み込んでいます…</p></section>
+</main>
+<footer>
+  <span id="message" role="status"></span>
+  <button id="copy">変更の一覧をコピー</button>
+  <button id="discard">保存前に戻す</button>
+  <button id="save">保存して反映</button>
+</footer>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const TYPES = { Red: '赤龍', Blue: '青龍', Purple: '紫龍', Neutral: '共通' };
+const KINDS = { Attack: 'アタック', Skill: 'スキル', Power: 'パワー' };
+const RARITIES = { Basic: '初期', Common: 'コモン', Uncommon: 'アンコモン', Rare: 'レア', Ancient: 'エンシェント', Token: '生成' };
+const TABLES = { powers: 'パワー', card_keywords: 'カードの用語', static_hover_tips: '画面の説明', relics: 'レリック', potions: 'ポーション' };
+const PARTS = { title: '名前', description: '説明文', smartDescription: '戦闘中の説明文', flavor: 'フレーバー' };
+const TABS = { cards: 'カード', words: 'パワーと用語', items: 'レリックとポーション', basics: '基本の数値' };
+
+let state, draft, mistakes = {}, tab = 'cards', type = 'all', current;
+
+// 項目ごとの「元の値」「保存した値」。draft は今の画面の値
+let fields = new Map();
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isNumber = f => 'min' in f;
+const changed = f => !same(draft.get(f.key), f.original);
+const unsaved = f => !same(draft.get(f.key), f.now);
+const cardFields = c => [c.cost, ...c.vars.map(v => v.item), c.title, c.text].filter(Boolean);
+
+function accept(next) {
+  state = next;
+  fields = new Map([...state.cards.flatMap(cardFields), ...state.basics, ...state.others].map(f => [f.key, f]));
+  draft = new Map([...fields].map(([key, f]) => [key, structuredClone(f.now)]));
+  current ??= state.cards[0].id;
+}
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props))
+    k.startsWith('on') ? node.addEventListener(k.slice(2), v) : k in node && k !== 'list' ? node[k] = v : node.setAttribute(k, v);
+  node.append(...children.filter(c => c != null));
+  return node;
+}
+
+// ---- 一覧 ----
+function drawTabs() {
+  $('tabs').replaceChildren(...Object.entries(TABS).map(([key, name]) =>
+    el('button', { ariaCurrent: String(tab === key), onclick() { tab = key; draw(); $('detail').scrollTop = 0; } }, name)));
+  const filters = { all: 'すべて', ...TYPES, changed: '変更あり' };
+  $('types').replaceChildren(...Object.entries(filters).map(([key, name]) =>
+    el('button', { ariaPressed: String(type === key), onclick() { type = key; drawTabs(); drawList(); } }, name)));
+}
+
+function drawList() {
+  const words = $('search').value.trim().toLowerCase();
+  const shown = state.cards.filter(c => (type === 'all' || (type === 'changed' ? cardFields(c).some(changed) : c.type === type))
+    && (!words || (draft.get(c.title.key) + draft.get(c.text.key)).toLowerCase().includes(words)));
+  $('list').replaceChildren(...shown.map(c => el('li', {}, el('button', {
+    className: c.type, ariaCurrent: String(c.id === current),
+    onclick() { current = c.id; drawList(); drawDetail(); $('detail').scrollTop = 0; },
+  }, el('span', { className: 'cost' }, c.costsAll ? 'X' : String(draft.get(c.cost.key)[0])), el('span', {}, draft.get(c.title.key) || '（名前なし）'),
+  cardFields(c).some(changed) ? el('span', { className: 'mark' }, '変更あり') : null))));
+  if (!shown.length) $('list').append(el('li', { className: 'sub' }, type === 'changed' ? 'まだ変更したカードはありません。' : '見つかりません。'));
+}
+
+// ---- 入力欄 ----
+const mistakeOf = f => el('p', { className: 'mistake', hidden: !mistakes[f.key] }, mistakes[f.key] ?? '');
+const look = (node, f) => { node.classList.toggle('changed', changed(f)); node.classList.toggle('wrong', !!mistakes[f.key]); };
+
+function touched(f) {
+  if (mistakes[f.key]) { delete mistakes[f.key]; document.querySelectorAll(`[data-key="${CSS.escape(f.key)}"] .mistake`).forEach(m => m.hidden = true); }
+  drawFooter(); refreshMarks();
+}
+
+/** 入力している欄を作り直さずに、見本、印、一覧だけを描き直す。 */
+function refreshMarks() {
+  document.querySelectorAll('[data-key]').forEach(box => {
+    const f = fields.get(box.dataset.key);
+    box.querySelectorAll('input, textarea').forEach(i => look(i, f));
+    const was = box.querySelector('.was');
+    if (was) was.hidden = !changed(f);
+  });
+  if (tab === 'cards') { drawList(); drawPreview(); }
+}
+
+function stepper(f, i, name) {
+  const input = el('input', { type: 'number', min: f.min, max: f.max, value: draft.get(f.key)[i], ariaLabel: name });
+  const put = v => {
+    const now = [...draft.get(f.key)];
+    now[i] = v;
+    draft.set(f.key, now);
+    touched(f);
+  };
+  // 空や小数は、直すまで間違いとして残す
+  input.addEventListener('input', () => put(input.value === '' || !Number.isInteger(+input.value) ? null : +input.value));
+  const move = d => { input.value = Math.min(f.max, Math.max(f.min, (+input.value || 0) + d)); put(+input.value); };
+  return el('span', { className: 'step' },
+    el('button', { type: 'button', ariaLabel: `${name}を1減らす`, onclick: () => move(-1) }, '−'), input,
+    el('button', { type: 'button', ariaLabel: `${name}を1増やす`, onclick: () => move(1) }, '＋'));
+}
+
+const resetButton = f => el('button', { className: 'was', hidden: !changed(f), title: '元の値に戻す', onclick() {
+  draft.set(f.key, structuredClone(f.original)); touched(f); drawDetail();
+} }, isNumber(f) ? `元は ${f.original.join(' → ')}（戻す）` : '元の文章に戻す');
+
+function numberTable(list, columns) {
+  return el('table', {}, el('tr', {}, el('th', {}, ''), ...columns.map(c => el('th', {}, c)), el('th', {}, '')),
+    ...list.map(f => {
+      const row = el('tr', {}, el('td', {}, f.label), ...columns.map((c, i) => el('td', {}, stepper(f, i, `${f.label} ${c}`))), el('td', {}, resetButton(f), mistakeOf(f)));
+      row.dataset.key = f.key;
+      row.querySelectorAll('input').forEach(i => look(i, f));
+      return row;
+    }));
+}
+
+function textBox(f, label, rows) {
+  const input = rows === 1 ? el('input', { className: 'title', type: 'text', value: draft.get(f.key) }) : el('textarea', { rows, value: draft.get(f.key) });
+  input.id = 'f-' + f.key;
+  input.addEventListener('input', () => { draft.set(f.key, input.value); touched(f); });
+  look(input, f);
+  const insert = (before, after = '') => {
+    const [a, b] = [input.selectionStart, input.selectionEnd];
+    input.setRangeText(before + input.value.slice(a, b) + after, a, b, 'end');
+    if (after && a === b) input.selectionStart = input.selectionEnd = a + before.length;
+    input.focus();
+    draft.set(f.key, input.value); touched(f);
+  };
+  const plain = f.part === 'title' || f.part === 'flavor';
+  const box = el('div', { className: 'row' }, el('label', { htmlFor: input.id }, label), input,
+    plain ? null : el('div', { className: 'tools' },
+      el('button', { onclick: () => insert('【', '】'), title: '選んだ文字を金色にする' }, '【金色】'),
+      ...f.numbers.map(n => el('button', { onclick: () => insert(`{${n.label}}`) }, `{${n.label}}`))),
+    resetButton(f), mistakeOf(f));
+  box.dataset.key = f.key;
+  return box;
+}
+
+// ---- カード ----
+function face(c, upgraded) {
+  const i = upgraded ? 1 : 0;
+  const values = Object.fromEntries(c.vars.map(v => [v.item.label, draft.get(v.item.key)]));
+  const words = el('p', { className: 'words' });
+  const number = label => {
+    if (label === '合計') return '?';
+    const up = label.match(/^強化後「([^」]*)」強化前「([^」]*)」$/);
+    if (up) return up[upgraded ? 1 : 2];
+    const v = values[label];
+    if (!v) return `{${label}}`;
+    return upgraded && v[1] !== v[0] ? el('span', { className: 'up' }, String(v[1] ?? '?')) : String(v[i] ?? '?');
+  };
+  const fill = (into, text) => {
+    for (const part of text.split(/(【[^】]*】|〈[^〉]*〉|\{[^}]*\})/)) {
+      if (!part) continue;
+      if (part[0] === '【') { const g = el('span', { className: 'gold' }); fill(g, part.slice(1, -1)); into.append(g); }
+      else if (part[0] === '〈') { const g = el('span', { className: 'combat' }, '\n'); fill(g, part.slice(1, -1)); into.append(g); }
+      else into.append(part[0] === '{' && part.length > 1 ? number(part.slice(1, -1)) : part);
+    }
+  };
+  fill(words, draft.get(c.text.key));
+  const marks = [c.retain && '保留', c.exhaust && '廃棄'].filter(Boolean).join('、');
+  return el('figure', { className: 'preview ' + c.type }, el('figcaption', {}, upgraded ? '強化後' : '通常'),
+    el('div', { className: 'face' }, el('span', { className: 'cost' }, c.costsAll ? 'X' : String(draft.get(c.cost.key)[i] ?? '?')),
+      el('div', { className: 'name' }, draft.get(c.title.key) + (upgraded ? '+' : '')),
+      el('p', { className: 'kind' }, [TYPES[c.type], KINDS[c.kind], marks].filter(Boolean).join('・')), words));
+}
+
+// 本家のカードから出した目安。ストライクと防御を1とする
+const WORTH = { Damage: 1 / 6, Block: 1 / 5, Cards: .65, Energy: .75, Vulnerable: .6, Weak: .4, Doom: .1, SelfDoom: -.08 };
+const USUAL = [1.0, 1.76, 2.9, 4.9], RARE = { Common: 0, Uncommon: .4, Rare: 1.1 };
+function strength(c) {
+  const cost = c.cost && draft.get(c.cost.key)[0];
+  if (c.kind === 'Power' || c.conditional || c.handsOver || c.retain || c.exhaust || !(c.rarity in RARE) || !(cost in USUAL)) return null;
+  const v = Object.fromEntries(c.vars.map(x => [x.name, draft.get(x.item.key)[0]]));
+  if (!Object.keys(v).length || Object.keys(v).some(k => k !== 'Hits' && !(k in WORTH))) return null;
+  let sum = 0;
+  for (const [k, n] of Object.entries(v)) if (k !== 'Hits') sum += n * WORTH[k] * (k === 'Damage' ? (v.Hits ?? 1) * (c.all ? 1.15 : 1) : 1);
+  return { sum, usual: USUAL[cost] + RARE[c.rarity] };
+}
+
+function drawPreview() {
+  const c = state.cards.find(x => x.id === current), at = $('previews');
+  if (!c || !at) return;
+  const s = strength(c);
+  at.replaceChildren(el('div', { className: 'previews' }, face(c, false), face(c, true)),
+    el('p', { className: 'sub' }, s
+      ? `強さの目安 ${s.sum.toFixed(2)}。本家の同じコスト、同じレアリティは ${s.usual.toFixed(2)} くらい（ストライク1枚が1）。通常時の数値だけで計算しています。`
+      : '条件や特別な効果があるカードなので、強さの目安は出していません。'));
+}
+
+function drawCard() {
+  const c = state.cards.find(x => x.id === current);
+  const numbers = [c.cost, ...c.vars.map(v => v.item)].filter(Boolean);
+  return el('div', { id: 'card' },
+    el('div', {}, el('h2', {}, c.title.original), el('p', { className: 'sub' }, `${TYPES[c.type]}・${KINDS[c.kind]}・${RARITIES[c.rarity]}`),
+      el('h3', {}, '数値'), numbers.length ? numberTable(numbers, ['通常', '強化後']) : el('p', { className: 'sub' }, '直せる数値はありません。'),
+      c.id === 'DuoShadowFist' ? el('p', { className: 'sub' }, '影拳のダメージは、影拳を加えるカードの説明文にも書いてあります。変えたら、そちらの文章も直してください。') : null,
+      el('h3', {}, '文章'), el('div', { className: 'rows' }, textBox(c.title, '名前', 1), textBox(c.text, '説明文', 6)),
+      el('p', { className: 'sub' }, '{ } は数値が入る所、【 】は金色の文字、〈 〉は戦闘中だけ最後に出る行です。説明文を変えても、カードの効果そのものは変わりません。')),
+    el('div', { id: 'previews' }));
+}
+
+function drawTexts(tables) {
+  const groups = Map.groupBy(state.others.filter(f => tables.includes(f.table)), f => f.table + '/' + f.entry.slice(0, f.entry.lastIndexOf('.')));
+  const out = el('div', { className: 'rows' });
+  let table;
+  for (const group of groups.values()) {
+    if (table !== group[0].table) out.append(el('h2', {}, TABLES[table = group[0].table]));
+    const title = group.find(f => f.part === 'title');
+    out.append(el('section', { className: 'rows' }, el('h3', {}, (title ?? group[0]).original),
+      ...group.map(f => textBox(f, PARTS[f.part] ?? f.part, f.part === 'title' ? 1 : 3))));
+  }
+  return out;
+}
+
+function drawDetail() {
+  $('detail').replaceChildren(tab === 'cards' ? drawCard() : tab === 'basics'
+    ? el('div', {}, el('h2', {}, '基本の数値'), el('p', { className: 'sub' }, 'ここの数値は、保存した後、次にゲームを起動した時から変わります。'), numberTable(state.basics, ['数値']))
+    : drawTexts(tab === 'words' ? ['powers', 'card_keywords', 'static_hover_tips'] : ['relics', 'potions']));
+  if (tab === 'cards') drawPreview();
+}
+
+// ---- 保存 ----
+function say(text, kind = '') { $('message').textContent = text; $('message').className = kind; }
+function drawFooter(keep) {
+  const waiting = [...fields.values()].filter(unsaved).length, all = [...fields.values()].filter(changed).length;
+  $('save').disabled = $('discard').disabled = !waiting;
+  $('copy').disabled = !all;
+  if (!keep) say(waiting ? `まだ保存していない変更が${waiting}か所あります。` : all ? `元から変えた所が${all}か所あります。すべて保存済みです。` : '変更はありません。');
+}
+function draw() { $('main').classList.toggle('single', tab !== 'cards'); drawTabs(); drawList(); drawDetail(); }
+
+async function save() {
+  if ($('save').disabled) return;
+  const diff = [...fields.values()].filter(changed);
+  const pick = test => Object.fromEntries(diff.filter(f => isNumber(f) === test).map(f => [f.key, draft.get(f.key)]));
+  const numbers = pick(true), blank = diff.filter(f => isNumber(f) && draft.get(f.key).includes(null));
+  if (blank.length) return showMistakes('直す所があります。まだ保存していません。', blank.map(f => ({ key: f.key, message: `${f.label}に整数を入れてください。` })));
+  const sent = new Map(draft), later = state.basics.some(unsaved);
+  $('save').disabled = true;
+  say('保存しています…');
+  let answer, body;
+  try {
+    answer = await fetch('/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision: state.revision, numbers, texts: pick(false) }) });
+    body = await answer.json();
+  } catch { drawFooter(true); return say('ゲームにつながりません。ゲームを起動してから、もう一度保存してください。入力した内容はこの画面に残っています。', 'bad'); }
+  if (!answer.ok) return showMistakes(body.message, body.mistakes ?? []);
+  mistakes = {};
+  const typed = [...draft].filter(([key, v]) => !same(v, sent.get(key)));
+  accept(body.state);
+  for (const [key, v] of typed) draft.set(key, v);
+  const at = $('detail').scrollTop;
+  draw(); $('detail').scrollTop = at;
+  drawFooter(true);
+  body.warning ? say(body.warning, 'bad') : say('保存して反映しました。' + (later ? '基本の数値は、次にゲームを起動した時から変わります。' : ''), 'good');
+}
+
+function showMistakes(message, list) {
+  mistakes = Object.fromEntries(list.map(m => [m.key, m.message]));
+  const first = list[0] && fields.get(list[0].key);
+  if (first) {
+    const card = state.cards.find(c => cardFields(c).includes(first));
+    if (card) { tab = 'cards'; current = card.id; }
+    else tab = state.basics.includes(first) ? 'basics' : ['relics', 'potions'].includes(first.table) ? 'items' : 'words';
+  }
+  draw();
+  if (first) document.querySelector(`[data-key="${CSS.escape(first.key)}"]`)?.scrollIntoView({ block: 'center' });
+  drawFooter(true);
+  say(message + (list.length ? ` ${list[0].message}` : ''), 'bad');
+}
+
+function summary() {
+  const lines = ['双龍のカード調整'];
+  const show = f => isNumber(f) ? `${f.label} ${f.original.join('→')} を ${draft.get(f.key).map(v => v ?? '?').join('→')} に` : `${PARTS[f.part] ?? f.part}を「${draft.get(f.key)}」に`;
+  for (const c of state.cards) {
+    const list = cardFields(c).filter(changed);
+    if (list.length) lines.push(`■ ${c.title.original}`, ...list.map(f => '・' + show(f)));
+  }
+  for (const f of state.basics.filter(changed)) lines.push('・' + show(f));
+  for (const f of state.others.filter(changed)) lines.push(`■ ${TABLES[f.table]} ${f.entry}`, '・' + show(f));
+  return lines.join('\n');
+}
+
+$('save').onclick = save;
+$('search').oninput = drawList;
+$('discard').onclick = () => { mistakes = {}; draft = new Map([...fields].map(([k, f]) => [k, structuredClone(f.now)])); draw(); drawFooter(); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(summary()); say('変更の一覧をコピーしました。', 'good'); }
+  catch { say('コピーできませんでした。ページを一度クリックしてから、もう一度押してください。', 'bad'); }
+};
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
+addEventListener('beforeunload', e => { if ([...fields.values()].some(unsaved)) e.preventDefault(); });
+
+fetch('/state').then(r => r.json()).then(s => { accept(s); draw(); drawFooter(); })
+  .catch(() => say('読み込めませんでした。ゲームを起動してから、このページを読み込み直してください。', 'bad'));
+</script>
+</body>
+</html>

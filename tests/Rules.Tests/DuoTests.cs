@@ -313,7 +313,7 @@ public class DuoTests
         Assert.Equal(CardSet.Duo.Powers.Length, CardSet.Duo.Powers.Distinct().Count());
     }
 
-    private const int Blow = StartBlow, Gap = StartGuard;
+    private static readonly int Blow = StartBlow, Gap = StartGuard;
 
     [Fact] public void Flex_adds_charge_on_top_of_its_own() => Assert.Equal(2, UseAll(Flex).Charge);
     [Fact] public void ExplosiveForce_spends_the_charge()

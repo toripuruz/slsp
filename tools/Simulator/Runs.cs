@@ -6,7 +6,7 @@ namespace TwinDragons.Simulator;
 public static class Runs
 {
     /// <summary>本編の休憩所と同じく、最大HPの30%。</summary>
-    public const int RestHeal = Balance.StartingHp * 30 / 100;
+    public static int RestHeal => Balance.StartingHp * 30 / 100;
     /// <summary>1勝ごとにカードを選ぶ回数。5戦でボス前のデッキに近づけるため、本編より多い。</summary>
     public const int PicksPerWin = 2;
     public static readonly CardSpec[] Rewards = CardSet.Current.Rewards;

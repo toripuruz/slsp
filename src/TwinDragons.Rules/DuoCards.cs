@@ -11,16 +11,17 @@ namespace TwinDragons.Rules;
 /// 前にいる方のカードを続けて使うとためが増え、交代する時に、下がる方がためを放つ。ためと交代は、カードの効果より先に起きる。
 /// 共通のカードはストライクと防御だけで、交代もためも起こさない。
 /// 説明文は localization の cards.json と powers.json。
+/// ここの数値は、カード調整ツールが起動時と保存時に上書きすることがある(MODのEditor)。
 /// </summary>
 public static class DuoCards
 {
-    public const int StartingHp = 74, StartingGold = 99;
+    public static int StartingHp = 74, StartingGold = 99;
     /// <summary>対の龍佩</summary>
-    public const int StartBlow = 4, StartGuard = 3;
+    public static int StartBlow = 4, StartGuard = 3;
     /// <summary>双龍の宝珠(対の龍佩の強化版)</summary>
-    public const int PearlBlow = 7, PearlGuard = 5;
+    public static int PearlBlow = 7, PearlGuard = 5;
     /// <summary>放つ時にこれだけためていれば、追加の効果が出る。妹の一撃は敵全体に当たり、兄の守りは破滅も与える。</summary>
-    public const int FullCharge = 3;
+    public static int FullCharge = 3;
 
     // ---- 初期レリック「対の龍佩」の2つの働き。阿吽の呼吸があれば、交代のたびに両方が働く ----
 

@@ -47,6 +47,9 @@
         <None Include="TwinDragonsMod/**"/>
         <!-- カードの数値と効果はシミュレーターと共用 -->
         <Compile Include="../TwinDragons.Rules/*.cs" LinkBase="Rules"/>
+        <!-- カード調整ツールの画面と、直す前の文章 -->
+        <EmbeddedResource Include="CardEditor/index.html" LogicalName="editor.html"/>
+        <EmbeddedResource Include="TwinDragonsMod/localization/jpn/*.json" LogicalName="jpn.%(Filename).json"/>
     </ItemGroup>
 
     <Target Name="WarnNoGame" BeforeTargets="BeforeBuild" Condition="'$(HasGame)' != 'true'">
@@ -54,7 +57,7 @@
     </Target>
 
     <Target Name="CopyToMods" AfterTargets="PackPck" Condition="'$(HasGame)' == 'true'">
-        <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(MSBuildProjectName).json" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
+        <Copy SourceFiles="$(TargetPath);$(TargetDir)$(TargetName).pdb;$(MSBuildProjectName).json;CardEditor/card-editor.url" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/"/>
         <Copy SourceFiles="$(PckPackerOutputPath)" DestinationFolder="$(ModsPath)$(MSBuildProjectName)/" Condition="Exists('$(PckPackerOutputPath)')"/>
         <Message Importance="high" Text="modsフォルダへコピーしました: $(ModsPath)$(MSBuildProjectName)"/>
     </Target>
