@@ -77,6 +77,7 @@ public static class DuoActions
     public static async Task Switch(PlayerChoiceContext choice, Player player, Creature? target = null, bool both = false)
     {
         if (State(player) is not { } state) return;
+        await ShowRelease(player);
         (state.ReleasesBoth, state.SwitchTarget) = (both, target);
         foreach (var power in player.Creature.Powers.OfType<DragonPower>().ToArray())
             await power.SwitchOut(choice);
@@ -84,6 +85,19 @@ public static class DuoActions
         state.Charge = 0;
         state.Switches.Force(player.PlayerCombatState!.TurnNumber);
         Refresh(player);
+    }
+
+    /// <summary>下がる方が、ためを放つ動きを見せる。妹は打ち、兄は構える。</summary>
+    private static async Task ShowRelease(Player player)
+    {
+        var self = player.Creature;
+        bool Has(PowerSpec spec) => self.Powers.OfType<DragonPower>().Any(p => p.Spec == spec);
+        if (Front(player) == DragonType.Blue)
+        {
+            if (Has(DuoCards.BrotherGuard)) DuoStages.Of(self)?.Play("Cast");
+        }
+        else if (Has(DuoCards.SisterBlow) && self.CombatState?.HittableEnemies.Count > 0)
+            await CreatureCmd.TriggerAnim(self, "Attack", player.Character.AttackAnimDelay);
     }
 
     public static void GainCharge(Player player, int amount)
@@ -104,10 +118,11 @@ public static class DuoActions
             await power.OwnDoomed(choice);
     }
 
-    /// <summary>エナジーの近くの表示に、前に立つ方とためを映す。</summary>
+    /// <summary>エナジーの近くの表示と立ち絵に、前に立つ方とためを映す。</summary>
     internal static void Refresh(Player player)
     {
         if (player.PlayerCombatState is not { } state) return;
+        DuoStages.Of(player.Creature)?.SetFront(sister: Front(player) == DragonType.Red);
         if (CustomResources<SisterCharge>.Get(state) is { } sister) sister.Show(Front(player) == DragonType.Red, Charge(player));
         if (CustomResources<BrotherCharge>.Get(state) is { } brother) brother.Show(Front(player) == DragonType.Blue, Charge(player));
     }

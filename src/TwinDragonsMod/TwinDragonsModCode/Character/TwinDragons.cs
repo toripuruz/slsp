@@ -10,7 +10,7 @@ using TwinDragonsMod.TwinDragonsModCode.Relics;
 
 namespace TwinDragonsMod.TwinDragonsModCode.Character;
 
-/// <summary>双龍。戦闘中の見た目などは、絵ができるまでゲーム本体の仮素材を使う。</summary>
+/// <summary>双龍。休憩所や商人での見た目などは、絵ができるまでゲーム本体の仮素材を使う。</summary>
 public class TwinDragons : PlaceholderCharacterModel
 {
     public const string CharacterId = "TwinDragons";
@@ -46,6 +46,8 @@ public class TwinDragons : PlaceholderCharacterModel
         }
     }
     public override string CustomIconTexturePath => "character_icon.png".CharacterUiPath();
+    /// <summary>戦闘中の兄妹。動かすのは <see cref="Duo.DuoStage"/>。</summary>
+    public override string CustomVisualPath => $"{MainFile.ResPath}/scenes/combat.tres";
     /// <summary>選択画面の背景。中身はシーンだが、PckPackerが.tscnを受け付けないため.tresにしている。</summary>
     public override string CustomCharacterSelectBg => $"{MainFile.ResPath}/scenes/char_select_bg.tres";
     public override string CustomCharacterSelectIconPath => "char_select.png".CharacterUiPath();

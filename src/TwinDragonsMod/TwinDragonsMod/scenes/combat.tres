@@ -1,0 +1,587 @@
+[gd_scene load_steps=36 format=3]
+
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother.png" id="brother"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_sway.png" id="brother_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister.png" id="sister"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_sway.png" id="sister_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_strike.png" id="sister_strike"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_strike_sway.png" id="sister_strike_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_strike.png" id="brother_strike"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_strike_sway.png" id="brother_strike_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_skill.png" id="sister_skill"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_skill_sway.png" id="sister_skill_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_skill.png" id="brother_skill"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_skill_sway.png" id="brother_skill_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_hurt.png" id="sister_hurt"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/sister_hurt_sway.png" id="sister_hurt_sway"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_hurt.png" id="brother_hurt"]
+[ext_resource type="Texture2D" path="res://TwinDragonsMod/images/combat/brother_hurt_sway.png" id="brother_hurt_sway"]
+
+[sub_resource type="Shader" id="sway"]
+code = "shader_type canvas_item;
+// One still picture that breathes. The mask says what moves: red hair, green cloth, blue upper body.
+uniform sampler2D sway : filter_linear;
+uniform float hair;
+uniform float cloth;
+uniform float breath;
+uniform float speed;
+uniform float phase;
+// Hair and cloth trailing behind a movement, in texture pixels. Positive trails to the right.
+uniform float gust;
+// Hair and cloth thrown up, in texture pixels. Negative presses them down.
+uniform float lift;
+uniform vec4 flash : source_color;
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
+void fragment() {
+	vec3 m = texture(sway, UV).rgb;
+	float t = TIME * speed + phase;
+	float h = t * 1.3 - m.r * 2.5;
+	vec2 move = vec2(
+		m.r * (hair * sin(h) + gust) + m.g * (cloth * sin(t * 1.1 - m.g * 2.0) + gust * 0.6),
+		m.r * (hair * 0.35 * sin(h + 1.0) - lift) - m.g * lift * 0.4 + m.b * breath * sin(t));
+	vec4 c = texture(TEXTURE, UV - move * TEXTURE_PIXEL_SIZE);
+	COLOR = vec4(mix(c.rgb, flash.rgb, flash.a), c.a) * tint;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="sister_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("sister_sway")
+shader_parameter/hair = 11.0
+shader_parameter/cloth = 7.0
+shader_parameter/breath = 3.0
+shader_parameter/speed = 2.6
+shader_parameter/phase = 0.0
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="sister_strike_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("sister_strike_sway")
+shader_parameter/hair = 11.0
+shader_parameter/cloth = 7.0
+shader_parameter/breath = 0.0
+shader_parameter/speed = 9.0
+shader_parameter/phase = 0.0
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="sister_skill_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("sister_skill_sway")
+shader_parameter/hair = 11.0
+shader_parameter/cloth = 7.0
+shader_parameter/breath = 0.0
+shader_parameter/speed = 9.0
+shader_parameter/phase = 0.0
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="sister_hurt_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("sister_hurt_sway")
+shader_parameter/hair = 11.0
+shader_parameter/cloth = 7.0
+shader_parameter/breath = 0.0
+shader_parameter/speed = 9.0
+shader_parameter/phase = 0.0
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="brother_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("brother_sway")
+shader_parameter/hair = 7.0
+shader_parameter/cloth = 5.0
+shader_parameter/breath = 2.2
+shader_parameter/speed = 1.7
+shader_parameter/phase = 1.4
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="brother_strike_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("brother_strike_sway")
+shader_parameter/hair = 7.0
+shader_parameter/cloth = 5.0
+shader_parameter/breath = 0.0
+shader_parameter/speed = 6.0
+shader_parameter/phase = 1.4
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="brother_skill_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("brother_skill_sway")
+shader_parameter/hair = 7.0
+shader_parameter/cloth = 5.0
+shader_parameter/breath = 0.0
+shader_parameter/speed = 3.0
+shader_parameter/phase = 1.4
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="ShaderMaterial" id="brother_hurt_material"]
+resource_local_to_scene = true
+shader = SubResource("sway")
+shader_parameter/sway = ExtResource("brother_hurt_sway")
+shader_parameter/hair = 7.0
+shader_parameter/cloth = 5.0
+shader_parameter/breath = 0.0
+shader_parameter/speed = 6.0
+shader_parameter/phase = 1.4
+shader_parameter/gust = 0.0
+shader_parameter/flash = Color(1, 1, 1, 0)
+
+[sub_resource type="Shader" id="glint"]
+code = "shader_type canvas_item;
+// The brother's kick: one thin line of light straight through the foot, a cross glint and a crescent.
+// Same flat colours and hard edges as the sister's burst, but quiet.
+uniform float progress : hint_range(0.0, 1.0);
+uniform float seed;
+const vec2 SIZE = vec2(560.0, 280.0);
+const vec3 WHITE = vec3(0.95, 0.99, 1.0);
+const vec3 ICE = vec3(0.52, 0.80, 0.98);
+const vec3 DEEP = vec3(0.17, 0.36, 0.80);
+float rand(float n) {
+	return fract(sin(n * 91.17 + seed * 7.31) * 4375.85);
+}
+float inside(float d) {
+	return 1.0 - smoothstep(-1.0, 1.0, d);
+}
+// A sliver of light: length to the back and front, half thickness at its root.
+float sliver(vec2 p, float back, float front, float thick) {
+	float x = p.x < 0.0 ? -p.x / max(back, 0.01) : p.x / max(front, 0.01);
+	return abs(p.y) - thick * pow(max(1.0 - x, 0.0), 1.6) + step(1.0, x) * 4.0 + 0.6;
+}
+void paint(inout vec4 c, vec3 rgb, float a) {
+	c = vec4(mix(c.rgb, rgb, a), max(c.a, a));
+}
+void fragment() {
+	vec2 p = (UV - vec2(0.35, 0.5)) * SIZE;
+	float a = -0.14;
+	p = vec2(p.x * cos(a) + p.y * sin(a), p.y * cos(a) - p.x * sin(a));
+	float t = progress;
+	float fast = 1.0 - pow(1.0 - t, 5.0);
+	float left = pow(max(1.0 - t * 1.1, 0.0), 1.5);
+	vec4 c = vec4(DEEP, 0.0);
+
+	// crescent pushed ahead of the foot
+	vec2 q = vec2((p.x - 10.0 - 190.0 * fast) * 2.4 + 70.0 * fast, p.y);
+	float l = length(q);
+	float face = clamp(q.x / max(l, 0.01), 0.0, 1.0);
+	float edge = abs(l - (20.0 + 78.0 * fast)) - 15.0 * left * face * face + 0.6;
+	paint(c, DEEP, inside(edge - 4.0 * left * face));
+	paint(c, ICE, inside(edge));
+
+	// the line through the foot
+	float back = 150.0 * fast;
+	float front = 40.0 + 290.0 * fast;
+	paint(c, DEEP, inside(sliver(p, back, front, 20.0 * left)));
+	paint(c, ICE, inside(sliver(p, back * 0.9, front * 0.92, 14.0 * left)));
+	paint(c, WHITE, inside(sliver(p, back * 0.8, front * 0.85, 8.0 * left)));
+
+	// cross glint, gone quickly
+	float g = 1.0 - smoothstep(0.05, 0.5, t);
+	vec2 u = vec2(p.y, p.x);
+	paint(c, DEEP, inside(sliver(u, 118.0 * g, 118.0 * g, 19.0 * g)));
+	paint(c, ICE, inside(sliver(u, 100.0 * g, 100.0 * g, 13.0 * g)));
+	paint(c, WHITE, inside(min(sliver(u, 84.0 * g, 84.0 * g, 8.0 * g), length(p) - 15.0 * g + 0.6)));
+
+	// a few drops of light
+	for (int i = 0; i < 6; i++) {
+		float n = float(i);
+		vec2 at = vec2(60.0 + 230.0 * rand(n) * fast, (rand(n + 20.0) - 0.5) * 130.0 * (0.4 + 0.6 * fast));
+		vec2 d = abs(p - at) * vec2(0.45, 1.6);
+		paint(c, rand(n + 40.0) > 0.5 ? ICE : WHITE, inside(d.x + d.y - (4.0 + 4.0 * rand(n + 60.0)) * left + 0.6));
+	}
+	COLOR = c;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="glint_material"]
+shader = SubResource("glint")
+shader_parameter/progress = 0.0
+shader_parameter/seed = 0.0
+
+[sub_resource type="Shader" id="burst"]
+code = "shader_type canvas_item;
+// The blow bursting from the fist: a spiky flash, a shock ring that flies forward, and sparks.
+// Flat colours with hard edges, so that it sits next to the painted art. Shapes shrink away instead of fading.
+uniform float progress : hint_range(0.0, 1.0);
+uniform float seed;
+const vec2 SIZE = vec2(460.0, 320.0);
+const vec3 CREAM = vec3(1.0, 0.96, 0.82);
+const vec3 GOLD = vec3(0.98, 0.72, 0.25);
+const vec3 FLAME = vec3(0.89, 0.27, 0.16);
+float rand(float n) {
+	return fract(sin(n * 91.17 + seed * 7.31) * 4375.85);
+}
+// 1 inside, 0 outside, with a soft pixel at the edge. d is a distance in pixels, negative inside.
+float inside(float d) {
+	return 1.0 - smoothstep(-1.0, 1.0, d);
+}
+void paint(inout vec4 c, vec3 rgb, float a) {
+	c = vec4(mix(c.rgb, rgb, a), max(c.a, a));
+}
+void fragment() {
+	vec2 p = (UV - vec2(0.3, 0.5)) * SIZE;
+	float t = progress;
+	float fast = 1.0 - pow(1.0 - t, 4.0);
+	vec4 c = vec4(FLAME, 0.0);
+
+	// shock ring, seen almost from the side
+	vec2 q = vec2((p.x - 20.0 - 150.0 * fast) * 2.9, p.y);
+	float ring = abs(length(q) - (18.0 + 112.0 * fast));
+	float turn = atan(q.y, q.x);
+	float left = max(1.0 - t * 1.35, 0.0);
+	float thick = 16.0 * left * (0.55 + 0.45 * sin(turn * 3.0 + seed) * sin(turn * 7.0 + 1.0)) - 1.0;
+	paint(c, FLAME, inside(ring - thick - 4.0 * left));
+	paint(c, GOLD, inside(ring - thick));
+
+	// sparks, mostly forward
+	for (int i = 0; i < 11; i++) {
+		float n = float(i);
+		float a = (rand(n) - 0.5) * 2.5;
+		vec2 dir = vec2(cos(a), sin(a));
+		float reach = (110.0 + 190.0 * rand(n + 20.0)) * fast * (0.55 + 0.45 * dir.x);
+		float along = dot(p, dir) - reach;
+		float len = (22.0 + 34.0 * rand(n + 40.0)) * (1.0 - t);
+		float width = (2.0 + 3.5 * rand(n + 60.0)) * (1.0 - t) * clamp(1.0 + along / max(len, 0.01), 0.0, 1.0);
+		float d = max(abs(dot(p, vec2(-dir.y, dir.x))) - width, max(along, -along - len));
+		paint(c, rand(n + 80.0) > 0.5 ? GOLD : FLAME, inside(d) * step(0.02, t));
+	}
+
+	// flash, longest forward, hollowed out from the middle
+	float spot = atan(p.y, p.x) / TAU * 13.0;
+	float cell = mod(floor(spot), 13.0);
+	float tip = pow(1.0 - abs(2.0 * fract(spot) - 1.0), 1.4);
+	float ahead = 0.72 + 0.5 * p.x / max(length(p), 0.01);
+	float star = min(t / 0.12, 1.0) * (1.0 - smoothstep(0.3, 0.75, t)) * (26.0 + (40.0 + 85.0 * rand(cell)) * tip) * ahead;
+	float hole = 70.0 * smoothstep(0.18, 0.6, t);
+	float l = length(p);
+	paint(c, FLAME, inside(max(l - star, hole - l)) * step(1.0, star));
+	paint(c, GOLD, inside(max(l - star * 0.78, hole * 1.15 - l)) * step(1.0, star));
+	paint(c, CREAM, inside(max(l - star * 0.54, hole * 1.3 - l)) * step(1.0, star));
+	COLOR = c;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="burst_material"]
+shader = SubResource("burst")
+shader_parameter/progress = 0.0
+shader_parameter/seed = 0.0
+
+[sub_resource type="Shader" id="flare"]
+code = "shader_type canvas_item;
+// The sister's stomp: a shock ring running along the ground, and flames bursting up from it.
+// Same flat colours and hard edges as the burst of her punch.
+uniform float progress : hint_range(0.0, 1.0);
+uniform float seed;
+const vec2 SIZE = vec2(460.0, 340.0);
+const vec3 CREAM = vec3(1.0, 0.96, 0.82);
+const vec3 GOLD = vec3(0.98, 0.72, 0.25);
+const vec3 FLAME = vec3(0.89, 0.27, 0.16);
+float rand(float n) {
+	return fract(sin(n * 91.17 + seed * 7.31) * 4375.85);
+}
+float inside(float d) {
+	return 1.0 - smoothstep(-1.0, 1.0, d);
+}
+void paint(inout vec4 c, vec3 rgb, float a) {
+	c = vec4(mix(c.rgb, rgb, a), max(c.a, a));
+}
+// Distance to a tongue of flame between its foot and its tip, as a share of its full size.
+float tongue(vec2 p, float foot, float tip, float width, float bend) {
+	float v = (p.y - foot) / max(tip - foot, 1.0);
+	float body = width * smoothstep(-0.12, 0.3, v) * pow(clamp(1.0 - v, 0.0, 1.0), 0.8);
+	float d = abs(p.x - bend * v * v) - body;
+	return max(d, max(foot - p.y, p.y - tip));
+}
+void fragment() {
+	vec2 p = (UV - vec2(0.5, 0.88)) * SIZE;
+	p.y = -p.y;
+	float t = progress;
+	float fast = 1.0 - pow(1.0 - t, 4.0);
+	vec4 c = vec4(FLAME, 0.0);
+
+	// ring on the ground
+	float l = length(vec2(p.x, p.y * 6.0));
+	float ring = abs(l - (50.0 + 165.0 * fast)) - 24.0 * max(1.0 - t * 1.3, 0.0) + 1.0;
+	paint(c, FLAME, inside(ring - 7.0 * max(1.0 - t * 1.3, 0.0)));
+	paint(c, GOLD, inside(ring));
+
+	// flames: shoot up, then leave the ground and shrink. Three layers of colour
+	float up = 1.0 - pow(1.0 - min(t / 0.45, 1.0), 3.0);
+	float gone = smoothstep(0.25, 1.0, t);
+	for (int layer = 0; layer < 3; layer++) {
+		float k = float(layer);
+		float d = 1000.0;
+		for (int i = 0; i < 11; i++) {
+			float n = float(i);
+			float side = (n - 5.0) / 5.0;
+			float high = (95.0 + 125.0 * rand(n)) * (1.0 - 0.3 * abs(side)) * up;
+			float x = side * (105.0 + 50.0 * fast) + (rand(n + 20.0) - 0.5) * 18.0;
+			float foot = high * gone * 0.9;
+			float tip = high * (1.0 - 0.22 * k) * (1.0 + 0.15 * gone);
+			float width = (19.0 + 11.0 * rand(n + 40.0)) * (1.0 - 0.34 * k) * (1.0 - gone);
+			float bend = side * 22.0 + sin(t * 9.0 + n * 2.0) * 9.0;
+			d = min(d, tongue(p - vec2(x, (rand(n + 60.0) - 0.5) * 22.0), foot, tip, width, bend));
+		}
+		paint(c, layer == 0 ? FLAME : (layer == 1 ? GOLD : CREAM), inside(d + 1.4 + k) * step(t, 0.97));
+	}
+
+	// embers
+	for (int i = 0; i < 12; i++) {
+		float n = float(i) + 100.0;
+		vec2 at = vec2((rand(n) - 0.5) * (260.0 + 130.0 * fast), (50.0 + 230.0 * rand(n + 20.0)) * fast);
+		vec2 d = abs(p - at) * vec2(1.3, 0.7);
+		paint(c, rand(n + 40.0) > 0.5 ? GOLD : FLAME, inside(d.x + d.y - (4.0 + 4.0 * rand(n + 60.0)) * (1.0 - t) + 0.6));
+	}
+	COLOR = c;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="flare_material"]
+shader = SubResource("flare")
+shader_parameter/progress = 0.0
+shader_parameter/seed = 0.0
+
+[sub_resource type="Shader" id="ring"]
+code = "shader_type canvas_item;
+// The brother's circle: two strokes of light chase each other round the sphere he holds,
+// meet, and the closed ring thins away. Same flat colours as the glint of his kick.
+uniform float progress : hint_range(0.0, 1.0);
+uniform float seed;
+const float SIZE = 260.0;
+const vec3 WHITE = vec3(0.95, 0.99, 1.0);
+const vec3 ICE = vec3(0.52, 0.80, 0.98);
+const vec3 DEEP = vec3(0.17, 0.36, 0.80);
+float rand(float n) {
+	return fract(sin(n * 91.17 + seed * 7.31) * 4375.85);
+}
+float inside(float d) {
+	return 1.0 - smoothstep(-0.8, 0.8, d);
+}
+void paint(inout vec4 c, vec3 rgb, float a) {
+	c = vec4(mix(c.rgb, rgb, a), max(c.a, a));
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * SIZE;
+	float t = progress;
+	float l = length(p);
+	float draw = 1.0 - pow(1.0 - min(t / 0.5, 1.0), 2.2);
+	float gone = smoothstep(0.55, 1.0, t);
+	float radius = 80.0 + 16.0 * gone;
+	vec4 c = vec4(DEEP, 0.0);
+
+	// the still air inside the circle
+	c.a = 0.3 * draw * (1.0 - gone) * inside(l - radius);
+
+	// two strokes, half a turn each, thick at the head and thin at the tail
+	float turn = atan(p.y, p.x) + PI * 0.5;
+	for (int i = 0; i < 2; i++) {
+		float since = mod(turn + PI * float(i), TAU);
+		float reach = PI * draw * 1.02;
+		float on = step(since, reach);
+		float head = pow(clamp(since / max(reach, 0.01), 0.0, 1.0), 1.5);
+		float thick = mix(2.5 + 10.0 * head, 4.0, smoothstep(0.35, 0.6, t)) * (1.0 - gone);
+		float wave = 3.0 * sin(since * 3.0 - t * 8.0) * (1.0 - draw);
+		float d = abs(l - radius - wave) - thick + 0.8;
+		paint(c, DEEP, inside(d - 2.5 * (1.0 - gone)) * on);
+		paint(c, ICE, inside(d) * on);
+		paint(c, WHITE, inside(d + thick * 0.55) * on);
+		// bead of light at the head of the stroke
+		float a = reach - PI * 0.5 - PI * float(i);
+		float bead = length(p - radius * vec2(cos(a), sin(a))) - 13.0 * (1.0 - smoothstep(0.35, 0.6, t));
+		paint(c, ICE, inside(bead));
+		paint(c, WHITE, inside(bead + 4.5));
+	}
+
+	// ripple that leaves the finished ring
+	float r = clamp((t - 0.45) / 0.55, 0.0, 1.0);
+	float ripple = abs(l - (radius + 30.0 * (1.0 - pow(1.0 - r, 2.0)))) - 3.0 * (1.0 - r) + 0.8;
+	paint(c, ICE, inside(ripple) * step(0.01, r));
+
+	// drops of light shaken off along the way
+	for (int i = 0; i < 8; i++) {
+		float n = float(i);
+		float a = TAU * rand(n);
+		vec2 at = vec2(cos(a), sin(a)) * (radius + (rand(n + 20.0) - 0.3) * 34.0 * draw);
+		vec2 d = abs(p - at) * vec2(1.5, 0.6);
+		paint(c, rand(n + 40.0) > 0.5 ? ICE : WHITE, inside(d.x + d.y - (3.0 + 3.5 * rand(n + 60.0)) * (1.0 - t) + 0.6) * step(0.2, t));
+	}
+	COLOR = c;
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ring_material"]
+shader = SubResource("ring")
+shader_parameter/progress = 0.0
+shader_parameter/seed = 0.0
+
+[sub_resource type="Gradient" id="shadow_gradient"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0, 0, 0, 0.5, 0, 0, 0, 0.3, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="shadow"]
+gradient = SubResource("shadow_gradient")
+width = 230
+height = 230
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="TwinDragons" type="Node2D"]
+
+[node name="Visuals" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="Brother" type="Node2D" parent="Visuals"]
+modulate = Color(0.6, 0.6, 0.72, 1)
+position = Vector2(-105, -24)
+scale = Vector2(0.84, 0.84)
+
+[node name="Shadow" type="Sprite2D" parent="Visuals/Brother"]
+position = Vector2(0, -8)
+scale = Vector2(1, 0.16)
+texture = SubResource("shadow")
+
+[node name="Pose" type="Node2D" parent="Visuals/Brother"]
+
+[node name="Art" type="Sprite2D" parent="Visuals/Brother/Pose"]
+material = SubResource("brother_material")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("brother")
+centered = false
+offset = Vector2(-272, -660)
+
+[node name="Strike" type="Sprite2D" parent="Visuals/Brother/Pose"]
+visible = false
+material = SubResource("brother_strike_material")
+position = Vector2(-45, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("brother_strike")
+centered = false
+offset = Vector2(-398, -676)
+
+[node name="Skill" type="Sprite2D" parent="Visuals/Brother/Pose"]
+visible = false
+material = SubResource("brother_skill_material")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("brother_skill")
+centered = false
+offset = Vector2(-317, -600)
+
+[node name="Hurt" type="Sprite2D" parent="Visuals/Brother/Pose"]
+visible = false
+material = SubResource("brother_hurt_material")
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("brother_hurt")
+centered = false
+offset = Vector2(-284, -572)
+
+[node name="SkillBurst" type="Sprite2D" parent="Visuals/Brother"]
+visible = false
+material = SubResource("ring_material")
+position = Vector2(92, -195)
+scale = Vector2(1.1304, 1.1304)
+texture = SubResource("shadow")
+
+[node name="Burst" type="Sprite2D" parent="Visuals/Brother"]
+visible = false
+z_index = 1
+material = SubResource("glint_material")
+position = Vector2(252, -218)
+scale = Vector2(2.4348, 1.2174)
+texture = SubResource("shadow")
+centered = false
+offset = Vector2(-80.5, -115)
+
+[node name="Sister" type="Node2D" parent="Visuals"]
+modulate = Color(1, 1, 1, 1)
+position = Vector2(20, 0)
+
+[node name="Shadow" type="Sprite2D" parent="Visuals/Sister"]
+position = Vector2(0, -8)
+scale = Vector2(1, 0.16)
+texture = SubResource("shadow")
+
+[node name="Pose" type="Node2D" parent="Visuals/Sister"]
+
+[node name="Art" type="Sprite2D" parent="Visuals/Sister/Pose"]
+material = SubResource("sister_material")
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("sister")
+centered = false
+offset = Vector2(-245, -660)
+
+[node name="Strike" type="Sprite2D" parent="Visuals/Sister/Pose"]
+visible = false
+material = SubResource("sister_strike_material")
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("sister_strike")
+centered = false
+offset = Vector2(-347, -539)
+
+[node name="Skill" type="Sprite2D" parent="Visuals/Sister/Pose"]
+visible = false
+material = SubResource("sister_skill_material")
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("sister_skill")
+centered = false
+offset = Vector2(-312, -600)
+
+[node name="Hurt" type="Sprite2D" parent="Visuals/Sister/Pose"]
+visible = false
+material = SubResource("sister_hurt_material")
+scale = Vector2(0.46, 0.46)
+texture = ExtResource("sister_hurt")
+centered = false
+offset = Vector2(-283, -588)
+
+[node name="SkillBurst" type="Sprite2D" parent="Visuals/Sister"]
+visible = false
+material = SubResource("flare_material")
+position = Vector2(0, -6)
+scale = Vector2(2, 1.4783)
+texture = SubResource("shadow")
+centered = false
+offset = Vector2(-115, -202.4)
+
+[node name="Burst" type="Sprite2D" parent="Visuals/Sister"]
+visible = false
+z_index = 1
+material = SubResource("burst_material")
+position = Vector2(226, -146)
+scale = Vector2(2, 1.3913)
+texture = SubResource("shadow")
+centered = false
+offset = Vector2(-69, -115)
+
+[node name="Bounds" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = -140.0
+offset_top = -300.0
+offset_right = 140.0
+mouse_filter = 2
+
+[node name="CenterPos" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(20, -150)
+
+[node name="IntentPos" type="Marker2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(0, -360)
