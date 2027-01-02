@@ -1,6 +1,7 @@
 using BaseLib.Abstracts;
 using BaseLib.Extensions;
 using BaseLib.Utils;
+using Godot;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -141,6 +142,28 @@ public abstract class DragonCard : ConstructedCardModel
 
     protected override bool ShouldGlowGoldInternal => Spec.IsPrimed != null && IsInCombat
         && CombatState!.HittableEnemies.Any(enemy => Spec.IsPrimed(new GameCardState(this, enemy)));
+
+    /// <summary>
+    /// 枠の色。赤龍は赤、青龍は青、ストライクと防御は灰色の、本編の枠をそのまま使う。紫龍はカードプールの紫。
+    /// エンシェントのカードは枠が無いので、絵の色だけで見分ける。
+    /// </summary>
+    public override Material? CreateCustomFrameMaterial => Spec.Type switch
+    {
+        DragonType.Red => GameFrame("red"),
+        DragonType.Blue => GameFrame("blue"),
+        DragonType.Neutral => GameFrame("colorless"),
+        _ => null,
+    };
+
+    private static readonly Dictionary<string, Material> Frames = [];
+
+    /// <summary>ゲームは使っていない素材を片付けるので、写しを持っておく。</summary>
+    private static Material GameFrame(string color)
+    {
+        if (!Frames.TryGetValue(color, out var frame))
+            Frames[color] = frame = (Material)ResourceLoader.Load<Material>($"res://materials/cards/frames/card_frame_{color}_mat.tres").Duplicate();
+        return frame;
+    }
 
     private string ImageFile => $"{Id.Entry.RemovePrefix().ToLowerInvariant()}.png";
     protected override string PortraitPngPath => ImageFile.BigCardImagePath(Spec.Type);
