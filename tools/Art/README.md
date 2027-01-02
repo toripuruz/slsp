@@ -17,3 +17,11 @@ python tools/Art/make_combat_art.py src/TwinDragonsMod/TwinDragonsMod/images/com
 ```
 
 ポーズが変わった時は、スクリプトの中の揺れる範囲と、`scenes/combat.tres` の足元の位置(`offset`)も直す。
+
+# エネルギーの玉とアイコンの縁取りを作り直す
+
+```
+python tools/Art/make_energy_orb.py src/TwinDragonsMod/TwinDragonsMod/images/charui
+```
+
+休憩所と商人の兄妹は、`scenes/combat.tres` の絵をそのまま並べている。位置と大きさは `scenes/rest_site.tres` と `scenes/merchant.tres` で直す。

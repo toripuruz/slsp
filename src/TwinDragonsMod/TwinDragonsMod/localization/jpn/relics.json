@@ -4,5 +4,6 @@
   "TWINDRAGONSMOD-PAIRED_DRAGON_PENDANT.flavor": "二つに割れた玉佩。兄と妹が半分ずつ持っている。",
   "TWINDRAGONSMOD-TWIN_DRAGON_PEARL.title": "双龍の宝珠",
   "TWINDRAGONSMOD-TWIN_DRAGON_PEARL.description": "[gold]交代[/gold]する時、妹が下がるなら{Blow}ダメージを与え、兄が下がるなら{Guard}[gold]ブロック[/gold]を得る。",
-  "TWINDRAGONSMOD-TWIN_DRAGON_PEARL.flavor": "割れた玉佩が一つに戻り、熱と静けさを同時に放つ。"
+  "TWINDRAGONSMOD-TWIN_DRAGON_PEARL.flavor": "割れた玉佩が一つに戻り、熱と静けさを同時に放つ。",
+  "SEA_GLASS.TWINDRAGONSMOD-TWIN_DRAGONS.title": "双龍のシーグラス"
 }
