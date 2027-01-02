@@ -67,5 +67,8 @@
   "TWINDRAGONSMOD-DUO_GUTS_POWER.smartDescription": "次の自分のターンまで、HPが1より下がらず、自分の[gold]破滅[/gold]でも倒れない。",
   "TWINDRAGONSMOD-DUO_PRESSURE_POINT_POWER.title": "点穴",
   "TWINDRAGONSMOD-DUO_PRESSURE_POINT_POWER.description": "3ターン後の始めに、[gold]破滅[/gold]Xを受ける。",
-  "TWINDRAGONSMOD-DUO_PRESSURE_POINT_POWER.smartDescription": "[blue]{Turns}[/blue]ターン後の始めに、[gold]破滅[/gold][blue]{Amount}[/blue]を受ける。"
+  "TWINDRAGONSMOD-DUO_PRESSURE_POINT_POWER.smartDescription": "[blue]{Turns}[/blue]ターン後の始めに、[gold]破滅[/gold][blue]{Amount}[/blue]を受ける。",
+  "TWINDRAGONSMOD-DUO_UNISON_DRAUGHT.title": "阿吽の霊薬",
+  "TWINDRAGONSMOD-DUO_UNISON_DRAUGHT.description": "このターン、[gold]交代[/gold]するたびに、[gold]妹の一撃[/gold]と[gold]兄の守り[/gold]の両方が出る。",
+  "TWINDRAGONSMOD-DUO_UNISON_DRAUGHT.smartDescription": "このターン、[gold]交代[/gold]するたびに、[gold]妹の一撃[/gold]と[gold]兄の守り[/gold]の両方が出る。"
 }

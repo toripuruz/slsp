@@ -1,0 +1,8 @@
+{
+  "TWINDRAGONSMOD-DRAGONS_BREATH.title": "龍の息吹",
+  "TWINDRAGONSMOD-DRAGONS_BREATH.description": "[gold]ため[/gold]{Charge}を得る。",
+  "TWINDRAGONSMOD-UNISON_ELIXIR.title": "阿吽の霊薬",
+  "TWINDRAGONSMOD-UNISON_ELIXIR.description": "このターン、[gold]交代[/gold]するたびに、[gold]妹の一撃[/gold]と[gold]兄の守り[/gold]の両方が出る。",
+  "TWINDRAGONSMOD-SOOTHING_MEDICINE.title": "鎮めの薬",
+  "TWINDRAGONSMOD-SOOTHING_MEDICINE.description": "自分の[gold]破滅[/gold]をすべて消す。敵全体に、[gold]破滅[/gold]{DoomPower}と、消した分の[gold]破滅[/gold]を与える。"
+}

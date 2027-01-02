@@ -20,6 +20,7 @@ public sealed class DuoFlowingWaterPower() : DragonPower(DuoCards.FlowingWater.P
 public sealed class DuoClarityPower() : DragonPower(DuoCards.Clarity.Power!);
 public sealed class DuoResonancePower() : DragonPower(DuoCards.Resonance.Power!);
 public sealed class DuoUnisonPower() : DragonPower(DuoCards.Unison.Power!);
+public sealed class DuoUnisonDraught() : DragonPower(DuoCards.UnisonDraught);
 public sealed class DuoTelepathyPower() : DragonPower(DuoCards.Telepathy.Power!);
 public sealed class DuoCoverEachOtherPower() : DragonPower(DuoCards.CoverEachOther.Power!);
 public sealed class DuoWildDancePower() : DragonPower(DuoCards.WildDance.Power!);
@@ -37,6 +38,7 @@ public static class DragonPowers
         [DuoCards.SisterBlow] = Apply<DuoSisterBlow>,
         [DuoCards.BrotherGuard] = Apply<DuoBrotherGuard>,
         [DuoCards.Encore] = Apply<DuoEncore>,
+        [DuoCards.UnisonDraught] = Apply<DuoUnisonDraught>,
         // 本編に同じ働きのパワーがあるもの
         [DuoCards.Vigor] = Apply<VigorPower>,
         [DuoCards.Strength] = Apply<StrengthPower>,

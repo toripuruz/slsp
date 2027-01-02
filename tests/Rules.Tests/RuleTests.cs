@@ -402,6 +402,7 @@ public class LocalizationTests
     [InlineData("powers")]
     [InlineData("card_keywords")]
     [InlineData("relics")]
+    [InlineData("potions")]
     [InlineData("static_hover_tips")]
     public void Both_languages_have_the_same_entries(string file) =>
         Assert.Equal(Load("jpn", file).Keys, Load("eng", file).Keys);
@@ -421,6 +422,24 @@ public class LocalizationTests
             Assert.Contains($"Apply<{name}>", powers);
             Assert.True(loc.ContainsKey($"{Id(name)}.smartDescription"), name);
         });
+    }
+
+    [Theory]
+    [InlineData("relics", "Relics", "DragonRelic", "flavor")]
+    [InlineData("potions", "Potions", "DragonPotion", "description")]
+    public void Every_relic_and_potion_has_a_text_and_an_icon(string file, string folder, string parent, string last)
+    {
+        var code = string.Concat(Directory.GetFiles(Path.Combine(Root, "src/TwinDragonsMod/TwinDragonsModCode", folder)).Select(File.ReadAllText));
+        var names = Regex.Matches(code, $@"public sealed class (\w+) : {parent}\b").Select(m => m.Groups[1].Value).ToArray();
+        Assert.NotEmpty(names);
+        var loc = Load("jpn", file);
+        foreach (var name in names)
+        {
+            foreach (var part in new[] { "title", "description", last }) Assert.Contains($"{Id(name)}.{part}", loc.Keys);
+            var image = Id(name)["TWINDRAGONSMOD-".Length..].ToLowerInvariant();
+            foreach (var end in new[] { "", "_outline" })
+                Assert.True(File.Exists(Path.Combine(Root, $"src/TwinDragonsMod/TwinDragonsMod/images/{file}/{image}{end}.png")), image + end);
+        }
     }
 
     private static string Root
