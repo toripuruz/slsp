@@ -83,6 +83,9 @@ public static class DuoCards
     /// <summary>先の先</summary>
     public static readonly PowerSpec Encore = new("DuoEncore") { RepeatsNextCard = true };
 
+    /// <summary>阿吽の霊薬。このターンだけ、阿吽の呼吸と同じ働きをする。</summary>
+    public static readonly PowerSpec UnisonDraught = new("DuoUnisonDraught") { HasNoAmount = true, TurnEnd = p => p.Lose(p.Amount) };
+
     // ---- 初期デッキ ----
 
     public static readonly CardSpec Strike = Hit("DuoStrike", Neutral, Basic, 1, new(6, 9));
@@ -723,7 +726,7 @@ public static class DuoCards
         ("紫龍", [QuickChange, TwinDragonPalm, ThreeLegged, PairedWings, CrimsonAzureKick, HomeCooking, YinYangPalm, Resonance]),
     ];
 
-    private static bool Acts(IPowerContext p, DragonType side) => p.Front == side || p.ReleasesBoth || p.Has(Unison.Power!);
+    private static bool Acts(IPowerContext p, DragonType side) => p.Front == side || p.ReleasesBoth || p.Has(Unison.Power!) || p.Has(UnisonDraught);
     private static bool Often(ICardState s) => s.CrossingsThisTurn >= 2;
     private static int PerCharge(ICardState s) => s[V.PerCharge] * s.Charge;
     private static int BlowNow(ICardState s) => s.AmountOf(SisterBlow) * (1 + s.Charge);

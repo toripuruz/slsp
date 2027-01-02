@@ -102,11 +102,7 @@ public abstract class DragonPower(PowerSpec spec) : CustomPowerModel
 
         public Task Switch() => DuoActions.Switch(choice, Player);
 
-        public Task GainCharge(int value)
-        {
-            DuoActions.GainCharge(Player, value);
-            return Task.CompletedTask;
-        }
+        public Task GainCharge(int value) => DuoActions.GainCharge(Player, value);
 
         public async Task GainBlock(int value)
         {

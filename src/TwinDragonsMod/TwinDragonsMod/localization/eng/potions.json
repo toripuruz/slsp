@@ -1,0 +1,8 @@
+{
+  "TWINDRAGONSMOD-DRAGONS_BREATH.title": "Dragon's Breath",
+  "TWINDRAGONSMOD-DRAGONS_BREATH.description": "Gain {Charge} [gold]Charge[/gold].",
+  "TWINDRAGONSMOD-UNISON_ELIXIR.title": "Unison Elixir",
+  "TWINDRAGONSMOD-UNISON_ELIXIR.description": "This turn, whenever you [gold]Switch[/gold], both [gold]Sister's Blow[/gold] and [gold]Brother's Guard[/gold] trigger.",
+  "TWINDRAGONSMOD-SOOTHING_MEDICINE.title": "Soothing Medicine",
+  "TWINDRAGONSMOD-SOOTHING_MEDICINE.description": "Remove all of your [gold]Doom[/gold]. Apply {DoomPower} [gold]Doom[/gold] plus the amount removed to ALL enemies."
+}

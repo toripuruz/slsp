@@ -131,6 +131,35 @@ public class DuoTests
         Assert.Equal(6 + 2 * StartGuard, b.Block);
     }
 
+    [Fact]
+    public void Unison_draught_releases_both_for_one_turn()
+    {
+        var b = Start(Parry, StepIn);
+        b.Powers.Add(new SimPower(UnisonDraught, 1));
+        b.Play(0);
+        Assert.Equal((1000 - StartBlow, 6 + StartGuard), (b.EnemyHp, b.Block));
+        b.EndTurn();
+        Assert.Equal(0, Amount(b, UnisonDraught));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(5, 2)]
+    public void Shared_bun_keeps_half(int charge, int kept) => Assert.Equal(kept, DuoItems.HalfKept(charge));
+
+    [Fact]
+    public void Paired_bells_ring_every_sixth_switch() =>
+        Assert.Equal([6, 12], Enumerable.Range(0, 15).Where(DuoItems.BellRings));
+
+    [Theory]
+    [InlineData(2, 3, true)]
+    [InlineData(1, 5, true)]
+    [InlineData(1, 2, false)]
+    [InlineData(3, 4, false)]
+    public void Bowl_fills_only_when_charge_reaches_three(int before, int after, bool fills) =>
+        Assert.Equal(fills, DuoItems.BowlFills(before, after));
+
     [Fact] public void Stomp_grows_the_blow() => Damage(6 + 2 * (StartBlow + 1), Stomp, Parry);
     [Fact]
     public void AllOut_turns_own_doom_into_damage()

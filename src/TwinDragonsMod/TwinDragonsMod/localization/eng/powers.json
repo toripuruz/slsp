@@ -67,5 +67,8 @@
   "TWINDRAGONSMOD-DUO_GUTS_POWER.smartDescription": "Until your next turn, your HP cannot drop below 1, and your own [gold]Doom[/gold] cannot kill you.",
   "TWINDRAGONSMOD-DUO_PRESSURE_POINT_POWER.title": "Pressure Point",
   "TWINDRAGONSMOD-DUO_PRESSURE_POINT_POWER.description": "In 3 turns, gains X [gold]Doom[/gold] at the start of the attacker's turn.",
-  "TWINDRAGONSMOD-DUO_PRESSURE_POINT_POWER.smartDescription": "In [blue]{Turns}[/blue] {Turns:plural:turn|turns}, gains [blue]{Amount}[/blue] [gold]Doom[/gold] at the start of the attacker's turn."
+  "TWINDRAGONSMOD-DUO_PRESSURE_POINT_POWER.smartDescription": "In [blue]{Turns}[/blue] {Turns:plural:turn|turns}, gains [blue]{Amount}[/blue] [gold]Doom[/gold] at the start of the attacker's turn.",
+  "TWINDRAGONSMOD-DUO_UNISON_DRAUGHT.title": "Unison Elixir",
+  "TWINDRAGONSMOD-DUO_UNISON_DRAUGHT.description": "This turn, whenever you [gold]Switch[/gold], both [gold]Sister's Blow[/gold] and [gold]Brother's Guard[/gold] trigger.",
+  "TWINDRAGONSMOD-DUO_UNISON_DRAUGHT.smartDescription": "This turn, whenever you [gold]Switch[/gold], both [gold]Sister's Blow[/gold] and [gold]Brother's Guard[/gold] trigger."
 }

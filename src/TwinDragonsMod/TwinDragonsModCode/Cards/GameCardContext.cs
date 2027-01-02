@@ -32,7 +32,7 @@ internal class GameCardState(DragonCard card, Creature? target, bool playing = f
     public int CrossingsThisCombat => DuoActions.SwitchesThisCombat(Owner) + Upcoming;
 
     public int Charge => playing ? DuoActions.Charge(Owner)
-        : Upcoming > 0 ? 0
+        : Upcoming > 0 ? DuoActions.ChargeAfterSwitch(Owner)
         : DuoActions.Charge(Owner) + (DuoActions.TypeOf(Card) == DuoActions.Front(Owner) ? 1 : 0);
 
     public int EnergySpent => Card.Spec.CostsAll ? Card.ResolveEnergyXValue() : 0;
@@ -105,11 +105,7 @@ internal sealed class GameCardContext(DragonCard card, PlayerChoiceContext choic
             await PowerCmd.Apply<T>(choice, target, amount, Self, Card);
     }
 
-    public Task GainCharge(int amount)
-    {
-        DuoActions.GainCharge(Owner, amount);
-        return Task.CompletedTask;
-    }
+    public Task GainCharge(int amount) => DuoActions.GainCharge(Owner, amount);
 
     public Task LoseCharge()
     {
