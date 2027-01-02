@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Resource" path="res://TwinDragonsMod/scenes/combat.tres" id="combat"]
+
+[node name="TwinDragonsMerchant" type="Node2D"]
+
+[node name="Pair" parent="." instance=ExtResource("combat")]
+position = Vector2(0, 0)
+scale = Vector2(1.1, 1.1)
+
+[node name="Brother" parent="Pair/Visuals" index="0"]
+modulate = Color(1, 1, 1, 1)
+position = Vector2(-112, -14)
+scale = Vector2(0.92, 0.92)
+
+[editable path="Pair"]
